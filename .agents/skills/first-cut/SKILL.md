@@ -5,7 +5,7 @@ description: Make a first cut of a raw video recording with Frameflow, acting as
 
 # First cut, with you as the editor
 
-Frameflow handles the mechanical work (frame-rate normalization, transcription, silence measurement, validation, building the Shotcut project). You make the editorial decisions.
+Frameflow handles the mechanical work (frame-rate normalization, transcription, silence measurement, validation, building the OpenShot project). You make the editorial decisions. If the user asks for a Shotcut project, add `--editor shotcut` to both commands. If they ask for captions or subtitles, add `--captions` to both: what is said pops in word by word on a Captions track. If they ask for a reel, a Short, a TikTok or a vertical video, add `--vertical` to both: the recording fills a 9:16 frame, framed on their face, and they can move the crop in OpenShot. If they recorded their screen and their face as two files for a builder video, give the face recording as `<video>` and add `--screen "<screen recording>"` to both: the screen fills a 16:9 frame with their face small in its corner, lined up by the voice both files recorded. If they want several shorts or clips picked out of a long recording, use the `shorts` skill instead.
 
 1. **Prepare.** Run from the repository root:
 
@@ -25,4 +25,4 @@ Frameflow handles the mechanical work (frame-rate normalization, transcription, 
 
    If it reports problems with the plan, fix `edit_plan.json` and run the build again until it succeeds.
 
-4. **Report.** Tell the user the kept duration against the original, and list each removed span with its reason, so they know what to review in Shotcut. Lead with the decisions you marked `"confidence": "low"` - those are what they should check first, and the build prints them back for the same reason.
+4. **Report.** Tell the user the kept duration against the original, and list each removed span with its reason, so they know what to review in OpenShot. Lead with the decisions you marked `"confidence": "low"` - those are what they should check first, and the build prints them back for the same reason - and anything the build flagged with `!`: a join that doesn't sound clean, a black frame, a caption off the screen or a graphic over a face.

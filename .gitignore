@@ -39,3 +39,8 @@ tools/
 
 # The product facts stay on this PC - the repository is public (Satwik, 2026-11-19)
 PRODUCT.md
+
+# Claude app files for this PC: the impeccable skill's own agents and skill copy, and the preview servers
+.claude/agents/
+.claude/launch.json
+.claude/skills/impeccable/
