@@ -13,10 +13,11 @@ import type {
   EditOp,
   Settings,
   SettingsView,
+  Speech,
   ThinkRequest,
   Video
 } from '../shared/types'
-import { createChosen } from './chosen'
+import { checkable, createChosen, materialPaths } from './chosen'
 import { thinkArgs, type Engine } from './engine'
 import { ownPage } from './guard'
 import { inside, previewAt, rangeOf, thumbnailAt } from './media'
@@ -104,9 +105,16 @@ export function registerIpc(engine: Engine, root: string, page: string): void {
   })
 
   handle('ff:videos', () => engine.call<Video[]>('videos', { root: videos }))
-  handle('ff:describe', async (_, folder: string) =>
-    shown(await engine.call<Described>('describe', { folder: video(folder) }))
+  handle('ff:describe', async (_, folder: string) => {
+    const described = await engine.call<Described>('describe', { folder: video(folder) })
+    materialPaths(described).forEach(chosen.add) // its own files may be sent again with a change
+    return shown(described)
+  })
+  // A recording is checked for talking when it is added; only a file picked here or a video holds.
+  handle('ff:speech', (_, path: string) =>
+    engine.call<Speech>('speech', { path: checkable(path, chosen.list()) })
   )
+  handle('ff:speech-ready', () => engine.call<boolean>('speech_ready', {}))
   handle('ff:thumbnail', async (_, folder: string, key: string) => {
     const path = await engine.call<string | null>('thumbnail', { folder: video(folder), key })
     return path && `${MEDIA}://thumb/?p=${encodeURIComponent(path)}`

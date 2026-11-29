@@ -1,4 +1,3 @@
-import { Plus } from 'lucide-react'
 import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -7,6 +6,7 @@ import { cn } from '@/lib/utils'
 import type { Described, SettingsView, ThinkRequest } from '@shared/types'
 import { say } from '../shell/say'
 import { StopButton } from '../storyboard/BuildBar'
+import { MaterialList } from './MaterialList'
 import { Figures, Label, PlanView } from './PlanView'
 import {
   forgetFailure,
@@ -18,21 +18,23 @@ import {
   type Start
 } from './thinking'
 
-type Kind = 'footage' | 'assets' | 'music' | 'script' | 'looks'
-const MATERIAL: [Kind, string][] = [
-  ['footage', 'Recording'],
-  ['assets', 'Pictures or clips'],
-  ['music', 'Music'],
-  ['script', 'Script'],
-  ['looks', 'Look']
-]
 const NOTHING: Start = { kind: 'start', prompt: '', footage: [], assets: [], music: [], looks: [] }
+const FILES = ['footage', 'assets', 'music', 'looks'] as const
+
+/** What a video was prepared from, to change and send again: its files by their full paths. */
+const prepared = (d: Described): Start => ({
+  ...NOTHING,
+  prompt: d.prompt ?? '',
+  ...d.material?.paths,
+  ...(d.material?.script && { keepScript: true })
+})
+/** Whether a request names its material: files, a script, or exactly none. */
+const named = (a: Start): boolean =>
+  !!a.exact || !!a.script || !!a.keepScript || FILES.some((kind) => a[kind].length)
 const SECOND = 'h-10 rounded-lg border border-ink px-[18px] text-[13px] font-bold text-ink'
 // The main action; off, it is drawn as the sketch draws it rather than faded.
 const MAIN =
   'ml-auto h-10 flex-none rounded-lg px-[22px] text-[13px] font-bold disabled:bg-off disabled:text-quiet disabled:opacity-100'
-
-const named = (path: string): string => path.split(/[\\/]/).pop() ?? path
 
 /** The thinker's steps as they happen, numbered, the one it is on in ink. */
 function Steps({ steps }: { steps: string[] }): React.JSX.Element {
@@ -90,6 +92,7 @@ export function PromptStep({
   const [making, setMaking] = useState(false)
   const top = useRef<HTMLHeadingElement>(null) // the plan's heading, where the focus waits while a job runs
   const again = useRef<HTMLButtonElement>(null) // a failure's Try again or Open Settings
+  const seeded = useRef(false) // later reads leave what the creator has changed
 
   const read = useCallback(() => {
     if (!folder) return
@@ -97,8 +100,10 @@ export function PromptStep({
       (d) => {
         setDescribed(d)
         setProblem(null) // a read caught half-written is past once one reads well
-        // Asked from nothing in this run, the idea is the one the video was prepared from.
-        setAsked((a) => (a === NOTHING ? { ...NOTHING, prompt: d.prompt ?? '' } : a))
+        // On the first read, a request naming no files meant the material as prepared: those are its files.
+        if (!seeded.current)
+          setAsked((a) => (named(a) ? a : { ...prepared(d), prompt: a.prompt || (d.prompt ?? '') }))
+        seeded.current = true
       },
       (e: Error) => setProblem(e.message)
     )
@@ -129,20 +134,18 @@ export function PromptStep({
   const unopened = described?.plan_unopened ?? []
   const opened = facts - unopened.filter((n) => n <= facts).length
   const { running, failure, steps } = thought
-  // Material from before this run is shown as it is: only files picked in this run can be sent. A plan
-  // asked for with none keeps it; then the plan changes in words.
-  const start = thought.start
-  const picked =
-    !!start &&
-    (!!start.script ||
-      start.footage.length + start.assets.length + start.music.length + start.looks.length > 0)
-  const kept = picked ? null : described?.material
-  const locked =
-    !!kept &&
-    (kept.script ||
-      kept.footage.length + kept.assets.length + kept.music.length + kept.looks.length > 0)
+  const material = described?.material
+  const had = !!material && (material.script || FILES.some((kind) => material[kind].length))
+  // As prepared, the material goes unsaid and the engine keeps it, a recording whose original is gone too.
+  const unchanged =
+    had &&
+    !asked.script &&
+    !!asked.keepScript === material.script &&
+    FILES.every((kind) => asked[kind].join('\n') === (material.paths?.[kind] ?? []).join('\n'))
   const loaded = !folder || described !== null
-  const editable = loaded && !locked // nothing to change before the video is read
+  // Nothing to change before the video is read, nor over a storyboard: preparing again would replace the
+  // material it was written from.
+  const editable = loaded && (!described || !!described.no_storyboard)
   const fresh = loaded && !plan && !running && failure === null // nothing asked yet
   // A draft, or an approved plan with no storyboard yet, as a chat leaves one.
   const approvable = !!described?.plan_is_draft || !!described?.no_storyboard
@@ -158,7 +161,11 @@ export function PromptStep({
     })
   }
   const writePlan = async (): Promise<void> => {
-    const request = { ...asked, prompt: asked.prompt.trim() }
+    const prompt = asked.prompt.trim()
+    // Changed, the files given are all of it: none means none, not the material prepared before.
+    const request: Start = unchanged
+      ? { ...NOTHING, prompt }
+      : { ...asked, prompt, ...(had && { exact: true }) }
     if (folder) return run(folder, request)
     setMaking(true)
     try {
@@ -170,34 +177,6 @@ export function PromptStep({
       setMaking(false)
     }
   }
-  const pick = async (kind: Kind): Promise<void> => {
-    const paths = await window.frameflow.chooseFiles(kind).catch((e: Error) => {
-      say(e.message)
-      return []
-    })
-    if (!paths.length) return
-    setAsked((a) =>
-      kind === 'script'
-        ? { ...a, script: paths[0] }
-        : { ...a, [kind]: [...a[kind], ...paths.filter((p) => !a[kind].includes(p))] }
-    )
-  }
-  const added =
-    locked && kept
-      ? [
-          ...kept.footage,
-          ...kept.assets,
-          ...kept.music,
-          ...(kept.script ? ['Script'] : []),
-          ...kept.looks
-        ]
-      : [
-          ...asked.footage,
-          ...asked.assets,
-          ...asked.music,
-          ...(asked.script ? [asked.script] : []),
-          ...asked.looks
-        ]
 
   const left = running
     ? thought.kind === 'approve' || thought.kind === 'change' // a change in words, from another step
@@ -241,53 +220,17 @@ export function PromptStep({
             onChange={(e) => setAsked({ ...asked, prompt: e.target.value })}
             className="min-h-[250px] resize-none rounded-xl border-dim px-[18px] py-4 text-[17px] leading-[1.4] text-ink placeholder:text-quiet md:text-[17px] dark:bg-transparent"
           />
-          <div className="mt-[22px]">
-            <Label n={2} id={`${id}-material`}>
-              Your material
-            </Label>
-            {editable && (
-              <div className="flex flex-wrap gap-2">
-                {MATERIAL.map(([kind, name]) => (
-                  <Button
-                    key={kind}
-                    variant="ghost"
-                    onClick={() => void pick(kind)}
-                    className="h-8 gap-2 rounded-md border border-dim px-3 text-[12px] font-normal text-ink"
-                  >
-                    <Plus aria-hidden className="size-3.5" />
-                    {name}
-                  </Button>
-                ))}
-              </div>
-            )}
-            {added.length ? (
-              <ul aria-labelledby={`${id}-material`} className="mt-3 text-[12px] leading-[1.6]">
-                {added.map((path, i) => (
-                  <li key={i} title={path} className="truncate">
-                    {named(path)}
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <p className="mt-3 text-[12px] leading-[1.4] text-quiet">
-                Nothing added. Frameflow makes it from titles, graphics and a voiceover.
-              </p>
-            )}
-          </div>
-          {/* Not over a storyboard: preparing again would replace the material it was written from. */}
-          {!running &&
-            editable &&
-            (plan || failure !== null) &&
-            (!described || described.no_storyboard) && (
-              <Button
-                variant="ghost"
-                disabled={!asked.prompt.trim()}
-                onClick={() => void writePlan()}
-                className="mt-[22px] h-8 rounded-none border-b border-dim px-0 text-[12px] font-normal text-quiet hover:bg-transparent hover:text-ink"
-              >
-                Write the plan again from this
-              </Button>
-            )}
+          <MaterialList editable={editable} asked={asked} setAsked={setAsked} material={material} />
+          {!running && editable && (plan || failure !== null) && (
+            <Button
+              variant="ghost"
+              disabled={!asked.prompt.trim()}
+              onClick={() => void writePlan()}
+              className="mt-[22px] h-8 rounded-none border-b border-dim px-0 text-[12px] font-normal text-quiet hover:bg-transparent hover:text-ink"
+            >
+              Write the plan again from this
+            </Button>
+          )}
         </div>
 
         <section aria-labelledby={`${id}-plan`} className="overflow-y-auto px-8 pb-10 pt-7">

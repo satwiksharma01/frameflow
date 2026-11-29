@@ -41,6 +41,7 @@ from pathlib import Path
 from project import look, screen, vad
 from project.captions import add as add_captions, runs_from_cut
 from project.editor_agent import (
+    MIN_AUDIBLE_SECONDS,
     NoSpeechError,
     build_agent_request,
     check_plan,
@@ -116,10 +117,18 @@ def prepare(video: Path, out_dir: Path, language: str) -> dict:
     else:
         print(f"    constant {info.measured_fps:.2f} fps")
 
+    heard = vad.speech(source) if vad.installed() else None
+    if heard is not None:   # before transcription, which takes minutes: no talking is refused in seconds
+        seconds = sum(r["end"] - r["start"] for r in heard)
+        if seconds < MIN_AUDIBLE_SECONDS:
+            raise NoSpeechError(f"no usable speech: {seconds:.1f}s of speech in the {round(info.duration_seconds, 3)}s "
+                                f"recording. If this clip has no talking, add it as a picture or clip, not as a "
+                                f"recording.")
+
     _step("Transcribing and measuring silences")
     transcript = transcribe(source, language=language)
-    if vad.installed():
-        transcript["speech"] = vad.speech(source)
+    if heard is not None:
+        transcript["speech"] = heard
         if dropped := drop_outside_speech(transcript):
             print(f"    {dropped} segment(s) over no speech dropped")
     _write_json(out_dir / TRANSCRIPT_FILE, transcript)

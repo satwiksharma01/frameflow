@@ -515,6 +515,37 @@ class TestProviderSelection(unittest.TestCase):
             get_provider("gemini-direct")
 
 
+class TestNoTalkingFirst(unittest.TestCase):
+    """The speech model runs before transcription, so a recording with no talking is refused in seconds."""
+    TRANSCRIPT = {"segments": [{"start": 0.5, "end": 3.0, "text": " hello"}], "silences": []}
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.clip, self.out = Path(tmp.name) / "talk.mp4", Path(tmp.name) / "out"
+        subprocess.run([media._find_tool("ffmpeg"), "-v", "error", "-y", "-f", "lavfi", "-i", "color=red:s=180x320:d=4",
+                        "-f", "lavfi", "-t", "4", "-i", "sine=frequency=330", "-r", "30", "-shortest", str(self.clip)],
+                       check=True)
+
+    def test_a_recording_with_no_talking_is_refused_before_transcription(self):
+        with mock.patch.object(first_cut.vad, "installed", return_value=True), \
+             mock.patch.object(first_cut.vad, "speech", return_value=[{"start": 0.0, "end": 1.0}]), \
+             mock.patch.object(first_cut, "transcribe") as heard, self.assertRaises(first_cut.NoSpeechError) as cm:
+            first_cut.prepare(self.clip, self.out, "auto")
+        heard.assert_not_called()
+        self.assertIn("add it as a picture or clip", str(cm.exception))
+
+    def test_a_recording_with_talking_is_measured_once(self):
+        talk = [{"start": 0.0, "end": 3.5}]
+        with mock.patch.object(first_cut.vad, "installed", return_value=True), \
+             mock.patch.object(first_cut.vad, "speech", return_value=talk) as measured, \
+             mock.patch.object(first_cut, "transcribe", return_value=dict(self.TRANSCRIPT)), \
+             mock.patch.object(first_cut, "ensure_speech"), \
+             mock.patch.object(first_cut, "build_timing_map", return_value={"words": [], "pauses": []}):
+            found = first_cut.prepare(self.clip, self.out, "auto")
+        self.assertEqual((measured.call_count, found["speech"]), (1, talk))
+
+
 class TestCommandLine(unittest.TestCase):
     def test_a_speech_model_error_ends_as_a_message(self):
         with tempfile.TemporaryDirectory() as tmp:

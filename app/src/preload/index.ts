@@ -50,7 +50,9 @@ const api: FrameflowApi = {
   think: (folder, request, onEvent) => job('ff:think', folder, onEvent, request),
   stop: (which, folder) => ask('ff:stop', which, folder),
   editPlan: (folder, fields) => ask('ff:edit-plan', folder, fields),
-  chooseFiles: (kind) => ask('ff:choose-files', kind)
+  chooseFiles: (kind) => ask('ff:choose-files', kind),
+  speech: (path) => ask('ff:speech', path),
+  speechReady: () => ask('ff:speech-ready')
 }
 
 contextBridge.exposeInMainWorld('frameflow', api)

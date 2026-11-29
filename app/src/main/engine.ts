@@ -62,6 +62,8 @@ export function thinkArgs(folder: string, request: ThinkRequest, picked: string[
       }
       args.push(`--shape=${request.shape}`)
     }
+    if (request.exact) args.push('--exact')
+    if (request.keepScript) args.push('--keep-script')
   } else if (request.kind !== 'approve') {
     if (request.kind === 'answer') {
       if (!Number.isInteger(request.question))

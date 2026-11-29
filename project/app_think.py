@@ -185,13 +185,15 @@ def _request(folder: Path, thinker: Thinker, draft: dict, ask: str) -> str:
             + LAST_STEP)
 
 
-def _prepared_from(folder: Path, footage, assets, music, looks, script: Path | None) -> dict | None:
-    """The folder's material, when it was prepared from exactly these files, each recording unchanged since."""
+def _prepared_from(folder: Path, footage, assets, music, looks, script: Path | None,
+                   script_text: str | None = None) -> dict | None:
+    """The folder's material, when it was prepared from exactly these files, each recording unchanged since.
+    `script_text` stands for a script kept as text, which has no file."""
     try:
         kept = produce._read(folder, produce.INPUTS_FILE)
         given = ([produce.stamp(p) for p in footage],
                  *([Path(p).resolve().as_posix() for p in files] for files in (assets, music, looks)),
-                 script.read_text(encoding="utf-8") if script else None)
+                 script.read_text(encoding="utf-8") if script else script_text)
     except (OSError, produce.ProduceError):
         return None     # none yet, or something prepare will say is wrong
     # A recording prepared before its size and time were kept has no stamp, so it is prepared again.
@@ -214,20 +216,27 @@ def _describe(folder: Path, thinker: Thinker, inputs: dict, step: Callable[[str]
 
 
 def start(folder: Path, prompt: str, thinker: Thinker, *, footage=(), assets=(), music=(), looks=(),
-          script: Path | None = None, shape: str | None = None, step: Callable[[str], None] = _quiet) -> dict:
+          script: Path | None = None, shape: str | None = None, step: Callable[[str], None] = _quiet,
+          exact: bool = False, keep_script: bool = False) -> dict:
     """Prepare the material, then have the thinker write the plan's draft. With no files given, the material
-    the folder already holds is kept: after a restart the app cannot send the files it picked before. With the
-    very files it was prepared from, it is kept too: Try again must not transcribe a recording again."""
+    the folder already holds is kept, unless `exact`: then the files given are all of it, none meaning none.
+    With the very files it was prepared from, it is kept too: Try again must not transcribe a recording again.
+    `keep_script` keeps the script the folder was prepared with, which the app holds as text, not as a file."""
     step("Preparing the material")
     _check_material([*footage, *assets, *music, *looks, *([script] if script else [])])
+    kept_text = (produce._read(folder, produce.INPUTS_FILE).get("script")
+                 if keep_script and script is None and (folder / produce.INPUTS_FILE).is_file() else None)
     given = footage or assets or music or looks or script
-    kept = (_prepared_from(folder, footage, assets, music, looks, script) if given
+    kept = (_prepared_from(folder, footage, assets, music, looks, script, kept_text) if given or exact
             else produce._read(folder, produce.INPUTS_FILE) if (folder / produce.INPUTS_FILE).is_file() else None)
     if kept and (given or kept.get("script") is not None
                  or any(kept.get(k) for k in ("footage", "assets", "music", "looks"))):
         storyboard_edit._write(folder / produce.INPUTS_FILE, dict(kept, prompt=prompt))
     else:
         produce.prepare(folder, prompt, script, footage, assets, music, looks=looks)
+        if kept_text is not None:       # the kept script has no file for prepare to read
+            inputs = produce._read(folder, produce.INPUTS_FILE)
+            storyboard_edit._write(folder / produce.INPUTS_FILE, dict(inputs, script=kept_text))
     inputs = produce._read(folder, produce.INPUTS_FILE)
     if thinker.can_see and any(not (folder / rel / produce.MOMENTS_FILE).is_file()
                                for _, rel in produce._clips(inputs)):
@@ -517,6 +526,8 @@ def main(argv: list[str], env: Mapping[str, str] = os.environ) -> int:
         added["start"].add_argument(f"--{files}", type=Path, action="append", default=[])
     added["start"].add_argument("--script", type=Path)
     added["start"].add_argument("--shape", choices=("9:16", "16:9", "1:1"))
+    added["start"].add_argument("--exact", action="store_true", help="the files given are all of the material")
+    added["start"].add_argument("--keep-script", action="store_true", help="keep the script prepared before")
     added["answer"].add_argument("--question", type=int, required=True)
     for name in ("plan-change", "answer", "change"):
         added[name].add_argument("--words", required=True)
@@ -529,7 +540,8 @@ def main(argv: list[str], env: Mapping[str, str] = os.environ) -> int:
             print(f"Ready: {thinker.name}")
         elif args.command == "start":
             _wrote(start(args.folder, args.prompt, thinker, footage=args.footage, assets=args.asset,
-                         music=args.music, looks=args.look, script=args.script, shape=args.shape, step=_step))
+                         music=args.music, looks=args.look, script=args.script, shape=args.shape, step=_step,
+                         exact=args.exact, keep_script=args.keep_script))
         elif args.command == "plan-change":
             _wrote(change_plan(args.folder, args.words, thinker, _step))
         elif args.command == "answer":

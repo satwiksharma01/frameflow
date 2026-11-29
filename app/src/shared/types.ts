@@ -106,7 +106,19 @@ export interface Described {
     music: string[]
     looks: string[]
     script: boolean
+    /** Each file's full path, so the material can be sent again with a change; a recording's is its original. */
+    paths?: { footage: string[]; assets: string[]; music: string[]; looks: string[] }
+    /** The recordings whose original file is gone since they were prepared: kept as prepared, or taken out. */
+    gone?: string[]
   }
+}
+
+/** Whether someone talks in a file added as a recording, by the local speech model. Not measured when the
+ *  model could not be fetched. */
+export interface Speech {
+  measured: boolean
+  seconds?: number
+  talking?: boolean
 }
 
 /** The plan is the brief (project/schema/brief.schema.json). */
@@ -186,6 +198,10 @@ export type ThinkRequest =
       looks: string[]
       script?: string
       shape?: string
+      /** The files given are all of the material: none means none, not the material prepared before. */
+      exact?: boolean
+      /** Keep the script the video was prepared with, which the app holds as text, not as a file. */
+      keepScript?: boolean
     }
   | { kind: 'plan-change'; words: string }
   | { kind: 'answer'; question: number; words: string }
@@ -224,4 +240,9 @@ export interface FrameflowApi {
   editPlan(folder: string, fields: Record<string, unknown>): Promise<Described>
   /** The files the creator picks in the file dialog; none when they cancel. Only these may start a video. */
   chooseFiles(kind: 'footage' | 'assets' | 'music' | 'looks' | 'script'): Promise<string[]>
+  /** Whether someone talks in a picked file, checked by the engine's speech model when it is added as a
+   *  recording; the model is fetched the first time. */
+  speech(path: string): Promise<Speech>
+  /** Whether the speech model is on this PC, so the first check can say it is being fetched. */
+  speechReady(): Promise<boolean>
 }

@@ -7,6 +7,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import threading
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -16,6 +17,7 @@ from project import app_api, app_think, editors, produce, storyboard_edit
 REPO = Path(__file__).resolve().parent.parent
 BRIEF = {"title": "Nomad reel", "format": "product reel", "aspect": "9:16", "target_seconds": 15,
          "audience": "a", "tone": "t", "summary": "s"}
+NO_PATHS = {"footage": [], "assets": [], "music": [], "looks": []}
 
 
 class _Folder(unittest.TestCase):
@@ -215,7 +217,8 @@ class TestDescribe(_Folder):
         self.assertEqual(app_api.describe(self.video("v")),
                          {"title": "Nomad reel", "scenes": [], "no_storyboard": True, "plan": BRIEF,
                           "plan_is_draft": False, "plan_unopened": [], "prompt": None,
-                          "material": {"footage": [], "assets": [], "music": [], "looks": [], "script": False}})
+                          "material": {"footage": [], "assets": [], "music": [], "looks": [], "script": False,
+                                       "paths": NO_PATHS, "gone": []}})
 
     def test_describe_gives_the_prompt_and_the_material_by_file_name(self):
         inputs = {"prompt": "A launch reel", "script": "Meet Nomad.",
@@ -223,8 +226,12 @@ class TestDescribe(_Folder):
                   "assets": [{"path": "C:/x/shot.png", "kind": "image"},
                              {"path": "C:/x/walk.mp4", "kind": "clip", "duration": 3.0, "size": "320x568"}],
                   "music": [{"path": "C:/x/song.mp3", "duration": 60.0}], "looks": [{"path": "C:/x/warm.cube"}]}
-        given = {"prompt": "A launch reel", "material": {"footage": ["talk.mp4"], "assets": ["shot.png", "walk.mp4"],
-                                                         "music": ["song.mp3"], "looks": ["warm.cube"], "script": True}}
+        given = {"prompt": "A launch reel", "material": {
+            "footage": ["talk.mp4"], "assets": ["shot.png", "walk.mp4"], "music": ["song.mp3"], "looks": ["warm.cube"],
+            "script": True,
+            "paths": {"footage": ["C:/x/talk.mp4"], "assets": ["C:/x/shot.png", "C:/x/walk.mp4"],
+                      "music": ["C:/x/song.mp3"], "looks": ["C:/x/warm.cube"]},
+            "gone": ["C:/x/talk.mp4"]}}     # no stamp: its source stands for it, and is not on this PC
         for name, board in (("planned", None), ("boarded", {"script": "s", "scenes": [TITLE]})):
             with self.subTest(name):
                 described = app_api.describe(self.video(name, board, inputs))
@@ -233,7 +240,8 @@ class TestDescribe(_Folder):
         (bare / "inputs.json").unlink()
         described = app_api.describe(bare)
         self.assertEqual((described["prompt"], described["material"]),
-                         (None, {"footage": [], "assets": [], "music": [], "looks": [], "script": False}))
+                         (None, {"footage": [], "assets": [], "music": [], "looks": [], "script": False,
+                                 "paths": NO_PATHS, "gone": []}))
 
     def plan(self, folder: Path) -> tuple:
         described = app_api.describe(folder)
@@ -379,6 +387,78 @@ class TestOpen(_Folder):
         with self.assertRaises(SystemExit) as raised:
             self.opened(folder, False)
         self.assertEqual(raised.exception.code, f"OpenShot was not found. Open {project} yourself.")
+
+
+class _Recorder:
+    """An engine's output stood in for: each line written is handed on as it comes."""
+
+    def __init__(self, on_write):
+        self.on_write = on_write
+
+    def write(self, line: str) -> None:
+        self.on_write(line)
+
+    def flush(self) -> None:
+        pass
+
+
+class TestSpeechAndPaths(_Folder):
+    """The check for talking when a recording is added, and each file's path for the app to send again."""
+
+    def test_speech_says_whether_someone_talks(self):
+        with mock.patch.object(app_api.vad, "installed", return_value=True), \
+             mock.patch.object(app_api.vad, "speech", return_value=[{"start": 0.0, "end": 1.5}]):
+            self.assertEqual(app_api._answer("speech", {"path": "x.mp4"}),
+                             {"measured": True, "seconds": 1.5, "talking": False})
+
+    def test_speech_fetches_the_model_first(self):
+        with mock.patch.object(app_api.vad, "installed", return_value=False), \
+             mock.patch.object(app_api.vad, "install") as fetched, \
+             mock.patch.object(app_api.vad, "speech", return_value=[{"start": 0.0, "end": 4.0}]):
+            self.assertTrue(app_api._answer("speech", {"path": "x.mp4"})["talking"])
+        fetched.assert_called_once()
+
+    def test_speech_without_the_model_and_no_way_to_fetch_it_is_not_measured(self):      # Review Focus 5
+        with mock.patch.object(app_api.vad, "installed", return_value=False), \
+             mock.patch.object(app_api.vad, "install", side_effect=OSError("offline")):
+            self.assertEqual(app_api._answer("speech", {"path": "x.mp4"}), {"measured": False})
+
+    def test_speech_ready_says_whether_the_model_is_there(self):
+        with mock.patch.object(app_api.vad, "installed", return_value=False):
+            self.assertIs(app_api._answer("speech_ready", {}), False)
+
+    def test_a_slow_speech_check_does_not_hold_up_other_requests(self):                  # Review Focus 4
+        release, answers = threading.Event(), []
+
+        def answer(method, params):
+            if method == "speech":
+                release.wait(5)
+            return method
+
+        def written(line):
+            answers.append(json.loads(line)["id"])
+            release.set()
+
+        lines = [json.dumps({"id": 1, "method": "speech", "params": {"path": "x"}}) + "\n",
+                 json.dumps({"id": 2, "method": "thinkers", "params": {}}) + "\n"]
+        with mock.patch.object(app_api, "_answer", side_effect=answer):
+            app_api.serve(lines, _Recorder(written))
+        self.assertEqual(answers, [2, 1])
+
+    def test_describe_gives_each_files_path_and_the_recordings_gone(self):
+        kept = self.root / "talk.mp4"
+        kept.write_bytes(b"")
+        gone, asset = self.root / "old.mp4", self.root / "shot.png"
+        inputs = {"prompt": "p", "script": None,
+                  "footage": [{"name": "talk.mp4", "source": "f/talk.mp4", "duration": 2.0, "folder": "f",
+                               "stamp": {"path": kept.as_posix(), "bytes": 0, "mtime_ns": 0}},
+                              {"name": "old.mp4", "source": "g/old.mp4", "duration": 2.0, "folder": "g",
+                               "stamp": {"path": gone.as_posix(), "bytes": 0, "mtime_ns": 0}}],
+                  "assets": [{"path": asset.as_posix(), "kind": "image"}], "music": [], "looks": []}
+        material = app_api.describe(self.video("v", None, inputs))["material"]
+        self.assertEqual(material["paths"], {"footage": [kept.as_posix(), gone.as_posix()],
+                                             "assets": [asset.as_posix()], "music": [], "looks": []})
+        self.assertEqual(material["gone"], [gone.as_posix()])
 
 
 class TestServe(_Folder):
