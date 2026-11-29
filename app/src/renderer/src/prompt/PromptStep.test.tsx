@@ -1,6 +1,6 @@
 import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import type { BuildEvent, Described, SettingsView, ThinkRequest } from '@shared/types'
+import type { BuildEvent, Described, SettingsView, Speech, ThinkRequest } from '@shared/types'
 import { Toasts } from '../shell/Toasts'
 import {
   claudeCode,
@@ -58,11 +58,38 @@ function api(
     newVideo: vi.fn(async () => FOLDER),
     chooseFiles: vi.fn(async () => []),
     editPlan: vi.fn(async () => planned()),
+    speech: vi.fn(async (): Promise<Speech> => ({ measured: true, seconds: 12, talking: true })),
+    speechReady: vi.fn(async () => true),
     ...more
   }
   window.frameflow = frameflow as never
   return { ...frameflow, ...fake } as never
 }
+
+/** A speech check that answers when the test says. */
+function slowSpeech(): { speech: ReturnType<typeof vi.fn>; hear(s: Speech): Promise<void> } {
+  let answer: (s: Speech) => void = () => {}
+  return {
+    speech: vi.fn(() => new Promise<Speech>((resolve) => (answer = resolve))),
+    hear: (s) => act(async () => answer(s))
+  }
+}
+
+const KINDS = ['Recording', 'Pictures or clips', 'Music', 'Script', 'Look']
+/** The material list: the file names under each kind's name, for each kind that has any. */
+const material = (): Record<string, string[]> =>
+  Object.fromEntries(
+    KINDS.flatMap((kind) => {
+      const list = screen.queryByRole('list', { name: kind })
+      // A row's first line is its name and its controls, which have no text of their own.
+      const names =
+        list &&
+        within(list)
+          .getAllByRole('listitem')
+          .map((f) => f.firstChild?.textContent ?? '')
+      return names ? [[kind, names]] : []
+    })
+  )
 
 const button = (name: string): HTMLElement => screen.getByRole('button', { name })
 const idea = (): HTMLElement => screen.getByRole('textbox', { name: 'What you want' })
@@ -117,10 +144,13 @@ it('Write the plan makes the video, then writes its plan from the idea and the p
     'script',
     'looks'
   ])
-  const added = within(screen.getByRole('list', { name: 'Your material' }))
-    .getAllByRole('listitem')
-    .map((f) => f.textContent)
-  expect(added).toEqual(['talk.mp4', 'desk.png', 'walk.mp4', 'bed.mp3', 'script.txt', 'warm.cube'])
+  expect(material()).toEqual({
+    Recording: ['talk.mp4'],
+    'Pictures or clips': ['desk.png', 'walk.mp4'],
+    Music: ['bed.mp3'],
+    Script: ['script.txt'],
+    Look: ['warm.cube']
+  })
   expect(screen.queryByText(/^Nothing added/)).toBeNull()
 
   await userEvent.click(idea())
@@ -153,7 +183,7 @@ it('Write the plan makes the video, then writes its plan from the idea and the p
   expect(screen.getByText('Writing the plan…')).toBeInTheDocument()
   expect(button('Approve and write the storyboard')).toBeDisabled()
   expect(idea()).toHaveValue(IDEA) // what it was asked from stays on the left
-  expect(screen.getByRole('list', { name: 'Your material' })).toHaveTextContent('talk.mp4')
+  expect(material().Recording).toEqual(['talk.mp4'])
 })
 
 it('leaving while it thinks keeps it running; coming back shows its steps, then the plan', async () => {
@@ -372,28 +402,112 @@ it('back a step, the approved plan is a draft: Approve comes on once it changes,
   expect(onThought).toHaveBeenCalledWith(FOLDER, 'approve', expect.anything(), true)
 })
 
+// The engine reads a video's material by name, with each file's full path; a recording's is its original.
 const MATERIAL = {
   footage: ['talk.mp4'],
   assets: ['desk.png'],
   music: [],
   looks: ['warm.cube'],
-  script: true
+  script: true,
+  paths: {
+    footage: ['E:/recordings/talk.mp4'],
+    assets: ['E:/pictures/desk.png'],
+    music: [],
+    looks: ['E:/looks/warm.cube']
+  },
+  gone: []
 }
 const NONE = { footage: [], assets: [], music: [], looks: [], script: false }
+const KEPT = {
+  Recording: ['talk.mp4'],
+  'Pictures or clips': ['desk.png'],
+  Script: ['Script'],
+  Look: ['warm.cube']
+}
 
-it('after a restart, a video shows the idea and the material it was prepared from, as they are', async () => {
-  api({ ...planned(), prompt: IDEA, material: MATERIAL })
+it('after a restart, a video with a storyboard shows the idea and the material it was made from, as they are', async () => {
+  api({ ...planned(), no_storyboard: undefined, prompt: IDEA, material: MATERIAL })
   render(<PromptStep folder={FOLDER} />)
   await waitFor(() => expect(idea()).toHaveValue(IDEA))
-  // Only files picked in this run can be sent, and preparing again would drop the rest.
+  // Preparing again would replace the material the storyboard was written from.
   expect(idea()).toHaveAttribute('readonly')
-  const added = within(screen.getByRole('list', { name: 'Your material' }))
-    .getAllByRole('listitem')
-    .map((f) => f.textContent)
-  expect(added).toEqual(['talk.mp4', 'desk.png', 'Script', 'warm.cube'])
+  expect(material()).toEqual(KEPT)
   expect(screen.queryByRole('button', { name: 'Recording' })).toBeNull()
+  expect(screen.queryByRole('button', { name: /^Take out/ })).toBeNull()
+  expect(screen.queryByRole('button', { name: /^Move/ })).toBeNull()
   expect(screen.queryByRole('button', { name: 'Write the plan again from this' })).toBeNull()
   expect(screen.getByRole('textbox', { name: 'Change the plan in words' })).toBeEnabled()
+})
+
+it('after a restart, a video without a storyboard is editable and sends its kept files', async () => {
+  const fake = api({ ...planned(), prompt: IDEA, material: MATERIAL })
+  render(<PromptStep folder={FOLDER} />)
+  await waitFor(() => expect(idea()).toHaveValue(IDEA))
+  expect(idea()).not.toHaveAttribute('readonly')
+  expect(material()).toEqual(KEPT)
+  expect(button('Move talk.mp4 to Pictures or clips')).toBeInTheDocument()
+  await userEvent.click(button('Take out desk.png'))
+  await userEvent.click(button('Write the plan again from this'))
+  // The files given are all of it; the kept script, which the app holds as text, is kept.
+  expect(fake.think).toHaveBeenCalledWith(
+    FOLDER,
+    {
+      kind: 'start',
+      prompt: IDEA,
+      footage: ['E:/recordings/talk.mp4'],
+      assets: [],
+      music: [],
+      looks: ['E:/looks/warm.cube'],
+      keepScript: true,
+      exact: true
+    },
+    expect.any(Function)
+  )
+  expect(fake.speech).not.toHaveBeenCalled() // a recording prepared before this run is not checked again
+})
+
+it('coming back to a video whose plan was asked from its material as prepared, that material is still there', async () => {
+  const fake = api({ ...unplanned, prompt: IDEA, material: MATERIAL })
+  const first = render(<PromptStep folder={FOLDER} />)
+  await waitFor(() => expect(idea()).toHaveValue(IDEA))
+  await userEvent.click(button('Write the plan')) // unchanged: sent with no files
+  first.unmount()
+  render(<PromptStep folder={FOLDER} />)
+  await waitFor(() => expect(material()).toEqual(KEPT))
+  await fake.end({ type: 'done', ok: false, message: 'The answer still had problems' })
+  await userEvent.click(button('Write the plan again from this'))
+  // Still as prepared: no files, so the engine keeps it, rather than none at all.
+  expect(fake.think).toHaveBeenLastCalledWith(
+    FOLDER,
+    { kind: 'start', prompt: IDEA, footage: [], assets: [], music: [], looks: [] },
+    expect.any(Function)
+  )
+})
+
+it('every file taken out after a restart, the plan is written from none', async () => {
+  const fake = api({ ...planned(), prompt: IDEA, material: MATERIAL })
+  render(<PromptStep folder={FOLDER} />)
+  await waitFor(() => expect(idea()).toHaveValue(IDEA))
+  for (const name of ['talk.mp4', 'desk.png', 'Script', 'warm.cube'])
+    await userEvent.click(button(`Take out ${name}`))
+  expect(
+    screen.getByText('Nothing added. Frameflow makes it from titles, graphics and a voiceover.')
+  ).toBeInTheDocument()
+  await userEvent.click(button('Write the plan again from this'))
+  expect(fake.think).toHaveBeenCalledWith(
+    FOLDER,
+    { kind: 'start', prompt: IDEA, footage: [], assets: [], music: [], looks: [], exact: true },
+    expect.any(Function)
+  )
+})
+
+it('a recording whose original is gone can be taken out, not moved', async () => {
+  api({ ...planned(), prompt: IDEA, material: { ...MATERIAL, gone: ['E:/recordings/talk.mp4'] } })
+  render(<PromptStep folder={FOLDER} />)
+  await waitFor(() => expect(idea()).toHaveValue(IDEA))
+  expect(screen.queryByRole('button', { name: /^Move talk.mp4/ })).toBeNull()
+  await userEvent.click(button('Take out talk.mp4'))
+  expect(material().Recording).toBeUndefined()
 })
 
 it('after a restart, a video with no material shows its idea, and material can still be added', async () => {
@@ -534,15 +648,116 @@ it('a video from before this run with no plan has its plan written from its idea
   const write = button('Write the plan')
   expect(write).toBeEnabled()
   await userEvent.click(write)
-  // No files: the engine keeps the material the video was prepared with.
+  // Unchanged, no files: the engine keeps the material as prepared, a recording whose original is gone too.
   expect(fake.think).toHaveBeenCalledWith(
     FOLDER,
     { kind: 'start', prompt: IDEA, footage: [], assets: [], music: [], looks: [] },
     expect.any(Function)
   )
-  expect(idea()).toHaveAttribute('readonly')
-  expect(screen.queryByRole('button', { name: 'Recording' })).toBeNull()
-  expect(screen.getByRole('list', { name: 'Your material' })).toHaveTextContent('talk.mp4')
+  expect(material()).toEqual(KEPT)
+})
+
+it('the list shows each kind under its name, and a file is taken out', async () => {
+  const picked: Record<string, string[]> = {
+    footage: ['E:\\recordings\\talk.mp4'],
+    assets: ['E:\\pictures\\desk.png']
+  }
+  const fake = api(unplanned, { chooseFiles: vi.fn(async (kind: string) => picked[kind] ?? []) })
+  render(<PromptStep folder={null} />)
+  await userEvent.click(button('Recording'))
+  await userEvent.click(button('Pictures or clips'))
+  expect(material()).toEqual({ Recording: ['talk.mp4'], 'Pictures or clips': ['desk.png'] })
+  expect(screen.getByRole('heading', { name: 'Pictures or clips' })).toBeInTheDocument()
+  expect(fake.speech).toHaveBeenCalledTimes(1) // the recording only
+  expect(fake.speech).toHaveBeenCalledWith('E:\\recordings\\talk.mp4')
+  await userEvent.click(button('Take out desk.png'))
+  expect(material()).toEqual({ Recording: ['talk.mp4'] })
+  expect(screen.queryByRole('heading', { name: 'Pictures or clips' })).toBeNull() // an empty kind has none
+})
+
+it('a video moves between Recording and Pictures or clips, and a picture never offers it', async () => {
+  const picked: Record<string, string[]> = {
+    footage: ['E:\\recordings\\talk.mp4'],
+    assets: ['E:\\pictures\\desk.png', 'E:\\pictures\\walk.mp4']
+  }
+  const fake = api(unplanned, { chooseFiles: vi.fn(async (kind: string) => picked[kind] ?? []) })
+  render(<PromptStep folder={null} />)
+  await userEvent.click(button('Recording'))
+  await userEvent.click(button('Pictures or clips'))
+  expect(screen.queryByRole('button', { name: /^Move desk.png/ })).toBeNull()
+  const move = button('Move walk.mp4 to Recording')
+  expect(move).toHaveAttribute('title', 'Move to Recording') // its name on hover
+  await userEvent.click(move)
+  expect(material()).toEqual({
+    Recording: ['talk.mp4', 'walk.mp4'],
+    'Pictures or clips': ['desk.png']
+  })
+  expect(fake.speech).toHaveBeenLastCalledWith('E:\\pictures\\walk.mp4') // into Recording: checked
+  await userEvent.click(button('Move talk.mp4 to Pictures or clips'))
+  expect(material()).toEqual({
+    Recording: ['walk.mp4'],
+    'Pictures or clips': ['desk.png', 'talk.mp4']
+  })
+})
+
+it('an added recording is checked: Listening, then No talking with the move', async () => {
+  const slow = slowSpeech()
+  api(unplanned, {
+    chooseFiles: vi.fn(async () => ['E:\\clips\\VID-20260830-WA0021.mp4']),
+    speech: slow.speech
+  })
+  render(<PromptStep folder={null} />)
+  await userEvent.click(button('Recording'))
+  const row = (): HTMLElement =>
+    within(screen.getByRole('list', { name: 'Recording' })).getByRole('listitem')
+  expect(row()).toHaveTextContent('Listening…')
+  await slow.hear({ measured: true, seconds: 0.4, talking: false })
+  expect(row()).not.toHaveTextContent('Listening…')
+  expect(within(row()).getByText('No talking')).toHaveClass('text-signal-ink')
+  await userEvent.click(button('Move to Pictures or clips'))
+  expect(material()).toEqual({ 'Pictures or clips': ['VID-20260830-WA0021.mp4'] })
+  expect(screen.queryByText('No talking')).toBeNull()
+})
+
+it('a recording with talking, or one the check cannot measure, says nothing', async () => {
+  const slow = slowSpeech()
+  api(unplanned, { chooseFiles: vi.fn(async () => ['E:\\clips\\talk.mp4']), speech: slow.speech })
+  render(<PromptStep folder={null} />)
+  await userEvent.click(button('Recording'))
+  await slow.hear({ measured: false }) // the speech model could not be fetched
+  const row = within(screen.getByRole('list', { name: 'Recording' })).getByRole('listitem')
+  expect(row).toHaveTextContent(/^talk\.mp4$/)
+})
+
+it('a late answer for a file taken out is ignored, and the file is checked once', async () => {
+  const slow = slowSpeech()
+  const fake = api(unplanned, {
+    chooseFiles: vi.fn(async () => ['E:\\clips\\VID-20260830-WA0025.mp4']),
+    speech: slow.speech
+  })
+  render(<PromptStep folder={null} />)
+  await userEvent.click(button('Recording'))
+  await userEvent.click(button('Take out VID-20260830-WA0025.mp4'))
+  await slow.hear({ measured: true, seconds: 0, talking: false })
+  expect(screen.queryByText('No talking')).toBeNull()
+  expect(material()).toEqual({})
+  await userEvent.click(button('Recording')) // added again: what was heard stands
+  expect(await screen.findByText('No talking')).toBeInTheDocument()
+  expect(fake.speech).toHaveBeenCalledTimes(1)
+})
+
+it('the first check says the speech model is being fetched', async () => {
+  const slow = slowSpeech()
+  api(unplanned, {
+    chooseFiles: vi.fn(async () => ['E:\\clips\\talk.mp4']),
+    speech: slow.speech,
+    speechReady: vi.fn(async () => false)
+  })
+  render(<PromptStep folder={null} />)
+  await userEvent.click(button('Recording'))
+  expect(await screen.findByText('Getting the speech model, 2.3 MB')).toBeInTheDocument()
+  await slow.hear({ measured: true, seconds: 12, talking: true })
+  expect(screen.queryByText('Getting the speech model, 2.3 MB')).toBeNull()
 })
 
 it('nothing can be edited before the video is read', () => {

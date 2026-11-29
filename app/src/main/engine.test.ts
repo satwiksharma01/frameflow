@@ -470,6 +470,21 @@ it('thinkArgs gives each free text as one argument, so words starting with a das
   ])
 })
 
+it('thinkArgs passes the material as given, and a kept script', () => {
+  const start = {
+    kind: 'start' as const,
+    prompt: 'p',
+    footage: [],
+    assets: [],
+    music: [],
+    looks: []
+  }
+  const args = thinkArgs('C:/v', { ...start, exact: true, keepScript: true }, [])
+  expect(args).toContain('--exact')
+  expect(args).toContain('--keep-script')
+  expect(thinkArgs('C:/v', start, [])).not.toContain('--exact')
+})
+
 it('thinkArgs starts a video with the files the creator picked', () => {
   const picked = [
     'C:/me/a.mp4',

@@ -114,6 +114,17 @@ def asset_entry(path: Path) -> dict:
             "size": f"{width}x{height}"}     # as it plays: a phone clip stored on its side is upright
 
 
+def _prepared_recordings(folder: Path) -> dict[str, dict]:
+    """The recordings last prepared in this folder whose transcript and timing are still there, by their stamp."""
+    try:
+        previous = json.loads((folder / INPUTS_FILE).read_text(encoding="utf-8"))
+        return {json.dumps(f["stamp"], sort_keys=True): f for f in previous.get("footage", [])
+                if f.get("stamp") and all((folder / f["folder"] / name).is_file()
+                                          for name in (first_cut.TRANSCRIPT_FILE, first_cut.TIMING_FILE))}
+    except (OSError, ValueError, TypeError, AttributeError, KeyError):
+        return {}       # none prepared yet, or a file this build cannot read: prepare everything
+
+
 def prepare(folder: Path, prompt: str, script: Path | None, footage: list[Path],
             assets: list[Path], music: list[Path], language: str = "auto", looks: list[Path] = (),
             project: str | None = None) -> Path:
@@ -131,9 +142,16 @@ def prepare(folder: Path, prompt: str, script: Path | None, footage: list[Path],
     if project is not None:
         inputs["project"] = project
     measured: dict[Path, list[dict] | None] = {}       # each recording's speech, measured once with its transcript
+    before = _prepared_recordings(folder)
     for video in footage:
         # Each recording is transcribed exactly as for a first cut, into its own folder.
         out, given = folder / "footage" / video.stem, stamp(video)     # as it was before it was transcribed
+        kept = before.get(json.dumps(given, sort_keys=True))
+        if kept is not None:    # unchanged since it was last prepared here: its transcript stands
+            transcript = json.loads((folder / kept["folder"] / first_cut.TRANSCRIPT_FILE).read_text(encoding="utf-8"))
+            measured[video] = transcript.get("speech")
+            inputs["footage"].append(kept)
+            continue
         transcript = first_cut.prepare(video.resolve(), out, language)
         measured[video] = transcript.get("speech")
         inputs["footage"].append({"name": video.name, "source": transcript["source"],

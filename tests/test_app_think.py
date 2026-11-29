@@ -286,6 +286,32 @@ class TestWritingThePlan(_Plan):
         self.assertEqual(self.inputs()["prompt"], "The same idea, again")
         self.assertIn("recording `talk.mp4`", thinker.asked[0][1])
 
+    def test_with_every_file_taken_out_the_material_is_none(self):                     # Review Focus 1
+        material = self.material()
+        with self.preparing():
+            self.started(DRAFT, **material)
+            app_think.start(self.folder, PROMPT, StandInThinker([DRAFT]), exact=True)
+        inputs = self.inputs()
+        self.assertEqual((inputs["footage"], inputs["assets"], inputs["script"]), ([], [], None))
+
+    def test_a_kept_script_is_carried_without_its_file(self):
+        material = self.material()
+        walk = self.root / "walk.png"
+        walk.write_bytes(b"another picture")
+        with self.preparing():
+            self.started(DRAFT, **material)
+            material["script"].unlink()                 # kept as text: the app has no file to send
+            app_think.start(self.folder, PROMPT, StandInThinker([DRAFT]), footage=material["footage"],
+                            assets=[*material["assets"], walk], exact=True, keep_script=True)
+        inputs = self.inputs()
+        self.assertEqual((inputs["script"], len(inputs["assets"])), ("Meet Nomad.", 2))
+
+    def test_the_command_line_passes_exact_and_keep_script(self):
+        with mock.patch.object(app_think, "start", return_value=DRAFT) as started, \
+             mock.patch.object(app_think, "thinker_from_env"), mock.patch.object(app_think, "_wrote"):
+            app_think.main(["start", str(self.folder), "--prompt", "p", "--exact", "--keep-script"], env={})
+        self.assertEqual((started.call_args.kwargs["exact"], started.call_args.kwargs["keep_script"]), (True, True))
+
     def test_a_changed_or_added_file_or_no_material_prepares_again(self):
         material = self.material()
         talk, song = material["footage"][0], self.root / "song.mp3"

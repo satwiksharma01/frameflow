@@ -19,8 +19,9 @@ import traceback
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-from project import app_think, produce, thinkers
+from project import app_think, produce, thinkers, vad
 from project.cutpoints import kept_pieces, trim_edges
+from project.editor_agent import MIN_AUDIBLE_SECONDS
 from project.editors import DEFAULT, EDITORS
 from project.media import IMAGE_SUFFIXES, _find_tool
 from project.validate import ValidationError, validate
@@ -80,10 +81,30 @@ def _given(inputs: dict) -> dict:
     def names(kind: str) -> list[str]:
         return [Path(item["path"]).name for item in inputs.get(kind, [])]
 
+    def paths(kind: str) -> list[str]:
+        return [item["path"] for item in inputs.get(kind, [])]
+
+    # Each file's full path, so the app can send the material again with a change; a recording's is its original.
+    originals = [(f.get("stamp") or {}).get("path") or f["source"] for f in inputs.get("footage", [])]
     return {"prompt": inputs.get("prompt"),
             "material": {"footage": [f["name"] for f in inputs.get("footage", [])], "assets": names("assets"),
                          "music": names("music"), "looks": names("looks"),
-                         "script": inputs.get("script") is not None}}
+                         "script": inputs.get("script") is not None,
+                         "paths": {"footage": originals, "assets": paths("assets"), "music": paths("music"),
+                                   "looks": paths("looks")},
+                         "gone": [p for p in originals if not Path(p).exists()]}}
+
+
+def speech(path: str) -> dict:
+    """Whether someone talks in a file added as a recording, by the local speech model: no tokens spent. The
+    model is fetched the first time; without it (offline), the file is not measured."""
+    if not vad.installed():
+        try:
+            vad.install()
+        except Exception:       # offline, or the download refused: the check is skipped, not failed
+            return {"measured": False}
+    seconds = round(sum(r["end"] - r["start"] for r in vad.speech(path)), 3)
+    return {"measured": True, "seconds": seconds, "talking": seconds >= MIN_AUDIBLE_SECONDS}
 
 
 def videos(root: Path) -> list[dict]:
@@ -294,6 +315,10 @@ def _answer(method: str, params: dict):
     if method == "edit_plan":
         app_think.edit_plan(folder, params["fields"])
         return describe(folder)
+    if method == "speech":
+        return speech(params["path"])
+    if method == "speech_ready":
+        return vad.installed()
     if method in ("undo", "redo"):
         return _changed(folder, lambda: getattr(storyboard_edit, method)(folder, params["version"]))
     raise ValueError(f"unknown method {method!r}")
@@ -316,7 +341,8 @@ def serve(lines=sys.stdin, out=sys.stdout) -> None:
             traceback.print_exc(file=sys.stderr)
             reply(request.get("id"), error=str(e) or type(e).__name__)
 
-    with ThreadPoolExecutor(max_workers=2) as pictures:
+    # A recording's check for talking runs on a thread of its own too, one at a time: a long one holds up nothing.
+    with ThreadPoolExecutor(max_workers=2) as pictures, ThreadPoolExecutor(max_workers=1) as checks:
         for line in lines:
             if not line.strip():
                 continue
@@ -327,6 +353,8 @@ def serve(lines=sys.stdin, out=sys.stdout) -> None:
                 continue
             if request.get("method") == "thumbnail":
                 pictures.submit(run, request)
+            elif request.get("method") == "speech":
+                checks.submit(run, request)
             else:
                 run(request)
 

@@ -998,6 +998,31 @@ class TestEyesInProduce(_Clips):
         self.red_blue = self.clip("red-blue.mp4", ["color=red:s=180x320:d=2", "color=blue:s=180x320:d=2"])
         self.red = self.clip("red.mp4", ["color=red:s=180x320:d=1"])
 
+    def _transcribed(self, calls):
+        """first_cut.prepare stood in for: it writes the transcript and timing files and counts its calls."""
+        def prepare(video, out, language):
+            calls.append(video)
+            out.mkdir(parents=True, exist_ok=True)
+            (out / produce.first_cut.TRANSCRIPT_FILE).write_text("{}", encoding="utf-8")
+            (out / produce.first_cut.TIMING_FILE).write_text("{}", encoding="utf-8")
+            return {"source": Path(video).as_posix()}
+        return prepare
+
+    def test_an_unchanged_recording_keeps_its_transcript(self):
+        talk, calls = self.clip("talk.mp4", ["color=red:s=180x320:d=1"]), []
+        with mock.patch.object(produce.first_cut, "prepare", side_effect=self._transcribed(calls)):
+            produce.prepare(self.video, "a reel", None, [talk], [], [])
+            produce.prepare(self.video, "a reel", None, [talk], [self.red], [])     # a clip added, the recording kept
+        self.assertEqual(len(calls), 1)
+
+    def test_a_changed_recording_is_transcribed_again(self):
+        talk, calls = self.clip("talk.mp4", ["color=red:s=180x320:d=1"]), []
+        with mock.patch.object(produce.first_cut, "prepare", side_effect=self._transcribed(calls)):
+            produce.prepare(self.video, "a reel", None, [talk], [], [])
+            self.clip("talk.mp4", ["color=blue:s=180x320:d=2"])                   # the creator replaced it
+            produce.prepare(self.video, "a reel", None, [talk], [], [])
+        self.assertEqual(len(calls), 2)
+
     def test_a_recordings_speech_is_measured_once(self):
         talk = self.clip("talk.mp4", ["color=red:s=180x320:d=1"])
         transcript = {"source": talk.as_posix(), "speech": [{"start": 0.1, "end": 0.8}]}
