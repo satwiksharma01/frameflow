@@ -26,6 +26,18 @@ NORMALIZED_MEDIA = REPO_ROOT / "media" / "meet-recording-cfr30.mp4"
 SECOND_MEDIA = REPO_ROOT / "media" / "synthetic-talk.mp4"
 
 
+class TestShotcutRefusesMoves(unittest.TestCase):
+    def test_shotcut_refuses_speed(self):
+        from project.compile_mlt import build_mlt
+        ir = json.loads(EXAMPLE_IR.read_text(encoding="utf-8"))
+        clip = ir["tracks"][0]["clips"][0]
+        clip["speed"] = [{"at": 0.0, "value": 2.0, "curve": "hold"}]
+        clip["timeline_duration"] = (clip["source_out"] - clip["source_in"]) / 2
+        with self.assertRaises(NotImplementedError) as cm:
+            build_mlt(ir, REPO_ROOT / "examples")
+        self.assertIn("speed", str(cm.exception))
+
+
 class TestParseTime(unittest.TestCase):
     def test_plain_frame_count(self):
         self.assertEqual(parse_time("150", 30), 150)

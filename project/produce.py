@@ -35,14 +35,15 @@ import sys
 from pathlib import Path
 
 from project import (beats, broll, captions, direction, eyes, first_cut, generate, hyperframes, look, openshot_build,
-                     preview, projects, reference, reframe, research, vad, voiceover)
+                     motion, preview, projects, reference, reframe, research, vad, voiceover)
 from project.cutpoints import frame_align, kept_pieces, place_in_pause, trim_edges
+from project.editor_agent import MIN_AUDIBLE_SECONDS
 from project.editors import DEFAULT, EDITORS
 from project.eyes import stamp
 from project.media import IMAGE_SUFFIXES, MediaError, analyze, level_db, loudness, probe, still_to_clip
 from project.openshot_template import ProfileError
 from project.transcribe import TranscriptionError
-from project.validate import ValidationError, load_schema, validate
+from project.validate import IR_SCHEMA_VERSION, ValidationError, load_schema, validate
 from project.verify_cuts import VerificationError, tokenize, verify_joins
 
 INPUTS_FILE = "inputs.json"
@@ -490,6 +491,7 @@ Write the video scene by scene to `{(folder / STORYBOARD_FILE).as_posix()}`, mat
 {length_note}- Narration is read by a voice on this machine: {', '.join(voices) or 'none installed'}. Write it to be heard: short sentences, no symbols.
 {facts_note}- Use the creator's own footage and assets wherever they fit; a `title` scene or a HyperFrames `composition` covers what they did not provide.
 {generated_note}{brand_note}{music_note}{look_note}- For a reel or a short, set `spoken_captions` to true unless the brief says otherwise: what is said pops in word by word. A scene's own `caption` replaces them for that scene.
+- A scene over footage or a clip can carry `moves`: a `punch` in at a moment (`at`, words said or seconds, `zoom`, `until`), a slow `push` in or `pull` out (`zoom`, `from`, `to`; an image takes these two), and a speed `ramp` (`speed`, `from`, `to`) on a clip nobody talks in. Use them where the direction's Camera or Signature move asks, or where a moment earns it; without a direction, no moves unless the brief asks for them. The signature move may repeat; any other is rare, and never the same move on every cut. `caption_style` puts the scenes' own captions where a world sets its type: a `place` and a `size`.
 - When a product is named over footage or an image, give that scene a `product` card (its name, price and a line under it) with `when` set to the words that name it. A `lower_third` introduces a person on camera.
 - Over footage of the creator talking, cut away to their images and clips as `broll` where what is said matches what they show (look at each image); the recording keeps playing underneath.
 - For a video of more than about 12 scenes, group the scenes into `sections`, its chapters: each a short title and the number of its first scene.
@@ -568,11 +570,51 @@ def check_storyboard(board: dict, inputs: dict, present: frozenset[str] = frozen
                 problems.append(f"{label}: B-roll {b['path']!r} is not one of the creator's assets")
         if "broll" in scene and visual["type"] != "footage":
             problems.append(f"{label}: B-roll goes over footage; make the asset a scene of its own instead")
+        problems += [f"{label}: {problem}" for problem in _move_problems(scene, a if visual["type"] == "asset" else None)]
         if (visual["type"] in ("title", "composition") or (visual["type"] == "asset" and a and a["kind"] == "image")
                 or (visual["type"] == "generated" and visual["kind"] == "picture")):
             if "duration" not in scene and "narration" not in scene:
                 problems.append(f"{label}: give it a duration, or narration to set one")
     return problems
+
+
+_NOT_MOVED = {"title": "a title", "composition": "a composition", "generated": "a generated picture or clip"}
+
+
+def _span(move: dict) -> tuple[float, float] | None:
+    """The seconds of source a zoom covers, when its times are numbers; None while words name them."""
+    start, end = (move.get("at"), move.get("until")) if move["move"] == "punch" else (move.get("from", 0.0), move.get("to"))
+    end = float("inf") if end is None else end
+    return (start, end) if all(isinstance(x, (int, float)) for x in (start, end)) else None
+
+
+def _move_problems(scene: dict, asset: dict | None) -> list[str]:
+    """What is wrong with a scene's moves that the storyboard alone shows."""
+    moves, kind = scene.get("moves", []), scene["visual"]["type"]
+    if not moves:
+        return []
+    if kind in _NOT_MOVED:
+        return [f"moves go on footage or a clip, not {_NOT_MOVED[kind]}"]
+    problems = []
+    if asset and asset["kind"] == "image" and any(m["move"] in ("punch", "ramp") for m in moves):
+        problems.append("an image takes a push or a pull only")
+    for move in moves:
+        if move["move"] == "ramp" and kind == "footage":
+            problems.append("a ramp would change the voice; ramp a clip nobody talks in")
+        elif move["move"] == "ramp" and move["to"] <= move["from"]:
+            problems.append("its ramp ends before it starts")
+    zooms = [(m["move"], _span(m)) for m in moves if m["move"] != "ramp"]
+    for i, (first, a) in enumerate(zooms):
+        for second, b in zooms[i + 1:]:
+            if a and b and max(a[0], b[0]) < min(a[1], b[1]):
+                problems.append(f"its {first} and {second} overlap; one zoom at a time")
+    return problems
+
+
+def _talking(folder: Path, asset: dict) -> float:
+    """Seconds of talking the eyes' study heard in a clip; 0 when it was not studied."""
+    study = folder / asset.get("eyes", "") / eyes.STUDY
+    return json.loads(study.read_text(encoding="utf-8")).get("speech_seconds", 0.0) if asset.get("eyes") and study.is_file() else 0.0
 
 
 def _cached(folder: Path, kind: str, key: str, suffix: str) -> Path:
@@ -664,6 +706,9 @@ def build_ir(folder: Path, board: dict, brief: dict, inputs: dict, spans: list |
     lut = look and {"path": _match(look["path"], _looks(inputs), "path")["path"],
                     **({"intensity": look["intensity"]} if "intensity" in look else {})}
     overlay = board.get("overlay")
+    if board.get("caption_style", {}).get("place") == "bottom_right" and brief["aspect"] == "9:16":
+        problems.append("caption_style: bottom_right is where the platform's buttons sit in a 9:16 video; "
+                        "put the captions in another place")
     spans = [] if spans is None else spans       # each scene's place on the timeline
     everything_said = []                         # every word heard, for the overlay
 
@@ -676,10 +721,23 @@ def build_ir(folder: Path, board: dict, brief: dict, inputs: dict, spans: list |
                 voiceover.speak(scene["narration"], wav, voice_name)
             spoken = (wav, _seconds(wav))
         needed = spoken[1] + VOICE_LEAD_SECONDS + VOICE_TAIL_SECONDS if spoken else 0.0
+        moves, ramp, window = scene.get("moves", []), None, None     # window: the source seconds the zooms span
 
         if visual["type"] == "footage":
             f = _match(visual["source"], inputs["footage"], "name")
             start, end = frame_align(visual["start"], fps), frame_align(visual["end"], fps)
+            recording_words = json.loads((folder / f["folder"] / first_cut.TIMING_FILE).read_text(encoding="utf-8"))["words"] \
+                if scene.get("moves") else []
+            for move in scene.get("moves", []):
+                for key in ("at", "until", "from", "to"):
+                    if isinstance(move.get(key), str) and _said_at(
+                            [w for w in recording_words if start <= w["start"] < end], move[key]) is None:
+                        problems.append(f"scene {n}: its {move['move']} is at {move[key]!r}, which is not said in it")
+            said_here = [w for w in recording_words if start <= w["start"] < end]
+            moves = [{k: _said_at(said_here, v) if isinstance(v, str) and k != "move" else v for k, v in m.items()}
+                     for m in moves]
+            moves = [m for m in moves if None not in m.values()]
+            window = (start, end)
             pieces = [(start, end)]     # what of the recording plays, a clip each
             if not spoken:      # under narration the recording is turned right down, so no word of it is clipped
                 timing = json.loads((folder / f["folder"] / first_cut.TIMING_FILE).read_text(encoding="utf-8"))
@@ -705,19 +763,42 @@ def build_ir(folder: Path, board: dict, brief: dict, inputs: dict, spans: list |
             if visual["type"] == "asset":
                 a = _match(visual["path"], inputs["assets"], "path")
                 if a["kind"] == "image":
-                    mp4 = _cached(folder, "stills", f"{a['path']}|{width}x{height}|{fps}|{length}", ".mp4")
+                    held = any(m["move"] in ("push", "pull") for m in moves)    # its push made as keyframes instead
+                    mp4 = _cached(folder, "stills", f"{a['path']}|{width}x{height}|{fps}|{length}"
+                                  + ("|still" if held else ""), ".mp4")
                     if not mp4.exists() and not dry:
-                        still_to_clip(a["path"], mp4, width, height, fps, length)
+                        still_to_clip(a["path"], mp4, width, height, fps, length, **({"zoom": False} if held else {}))
                     clip = {"source": mp4.resolve().as_posix(), "source_in": 0.0, "source_out": length}
+                    window = (0.0, length)
                 else:
                     start = frame_align(visual.get("start", 0.0), fps)
                     # As long as asked, else as long as the narration, else the rest of the clip.
                     length = frame_align(scene.get("duration") or needed or a["duration"] - start, fps)
-                    if start + length > a["duration"] + 1e-3:
+                    ramp = next((m for m in scene.get("moves", []) if m["move"] == "ramp"), None)
+                    if ramp and (talk := _talking(folder, a)) >= MIN_AUDIBLE_SECONDS:
+                        problems.append(f"scene {n}: a ramp would change the voice; {Path(a['path']).name} "
+                                        f"has {talk:.1f}s of talking")
+                    if ramp and (used := motion.source_after(motion.speed_keys(ramp), start, length)) > a["duration"] + 1e-3:
+                        problems.append(f"scene {n}: the ramp needs {used - start:.1f}s of the clip from "
+                                        f"{start:.1f}s, and it has {a['duration'] - start:.1f}s")
+                    elif not ramp and start + length > a["duration"] + 1e-3:
                         problems.append(f"scene {n}: the clip has {a['duration'] - start:.1f}s from "
                                         f"{start:.1f}s, but the scene needs {length:.1f}s")
-                    length = _to_beat(beat_times, cursor, length, needed, a["duration"] - start)
-                    clip = {"source": a["path"], "source_in": start, "source_out": start + length}
+                    if not ramp:
+                        length = _to_beat(beat_times, cursor, length, needed, a["duration"] - start)
+                        clip = {"source": a["path"], "source_in": start, "source_out": start + length}
+                    else:
+                        keys = motion.speed_keys(ramp)
+                        ramp_end = ramp["to"] + motion.EASE_SECONDS
+                        # The beat takes its length from the normal-speed part after the ramp; a ramp that
+                        # runs to the scene's end leaves the cut where it is.
+                        if motion.source_after(keys, start, length) > ramp_end:
+                            length = _to_beat(beat_times, cursor, length,
+                                              max(needed, motion.timeline_seconds(keys, start, ramp_end)),
+                                              motion.timeline_seconds(keys, start, a["duration"]))
+                        clip = {"source": a["path"], "source_in": start, "speed": keys,
+                                "source_out": round(motion.source_after(keys, start, length), 6)}
+                    window = (start, clip["source_out"])
             elif visual["type"] != "generated":     # only a dry run meets one, not made yet: a length and no clip
                 params = ({"layout": "title"} if visual["type"] == "title"
                           else {"composition": str(Path(visual["path"]).resolve())})
@@ -726,10 +807,12 @@ def build_ir(folder: Path, board: dict, brief: dict, inputs: dict, spans: list |
                                  **({"text": visual["text"]} if visual["type"] == "title" else {})})
             clips = [clip] if clip else []
         clip_start = cursor
+        zoom = window and motion.scale_keys(moves, *window, fps)
         for clip in clips:      # back to back
-            clip.update(timeline_start=clip_start, timeline_duration=round(clip["source_out"] - clip["source_in"], 6))
+            clip.update(timeline_start=clip_start, timeline_duration=round(
+                motion.timeline_seconds(clip.get("speed"), clip["source_in"], clip["source_out"]), 6))
             clip_start = round(clip_start + clip["timeline_duration"], 6)
-            if spoken:
+            if spoken or "speed" in clip:       # a ramp would play the clip's own sound warped
                 clip["volume_db"] = UNDER_NARRATION_DB
             elif visual["type"] == "footage" and (gain := _level(f["source"])):
                 clip["volume_db"] = gain
@@ -741,6 +824,8 @@ def build_ir(folder: Path, board: dict, brief: dict, inputs: dict, spans: list |
                         clip["transform"]["position"] = {"x": x}
             if visual["type"] == "footage" and overlay and "footage_y" in overlay:     # clear of the overlay's panel
                 clip.setdefault("transform", {}).setdefault("position", {})["y"] = overlay["footage_y"]
+            if zoom:
+                clip.setdefault("transform", {})["scale"] = zoom
             if lut:
                 clip["effects"] = [{"type": "lut", "params": dict(lut)}]
             main.append(clip)
@@ -756,7 +841,8 @@ def build_ir(folder: Path, board: dict, brief: dict, inputs: dict, spans: list |
         everything_said += heard_words
         if "caption" in scene:
             fixed_captions.append({"timeline_start": cursor, "timeline_duration": length,
-                                   "generator": "hyperframes", "text": scene["caption"]})
+                                   "generator": "hyperframes", "text": scene["caption"],
+                                   **({"generator_params": board["caption_style"]} if board.get("caption_style") else {})})
         elif board.get("spoken_captions"):
             said += heard       # a run at a time, so no line crosses a cut
         for card in scene.get("cards", []):
@@ -831,7 +917,7 @@ def build_ir(folder: Path, board: dict, brief: dict, inputs: dict, spans: list |
                                            "timeline_start": 0.0, "timeline_duration": length,
                                            "volume_db": level,
                                            "fade_out": {"sound": min(2.0, length / 4)}}]))
-    ir = {"schema_version": "0.2.0",
+    ir = {"schema_version": IR_SCHEMA_VERSION,
           "project": {"name": brief["title"], "width": width, "height": height, "fps": fps,
                       "source_frame_rate_mode": "cfr"},
           # Audio tracks go above the picture: the bottom track is the main one.

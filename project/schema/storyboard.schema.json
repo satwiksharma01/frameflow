@@ -68,6 +68,15 @@
         }
       }
     },
+    "caption_style": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Optional: where every scene's own caption sits and how big it is, as a world sets its type: a label small in a corner, say. Not the spoken captions, cards or titles.",
+      "properties": {
+        "place": { "enum": ["low", "top", "centre", "top_left", "top_right", "bottom_left", "bottom_right"], "description": "low (centred low in the frame) when absent. In a 9:16 video nothing sits in the bottom-right quarter, where the platform's buttons are." },
+        "size": { "enum": ["regular", "small"], "description": "regular when absent; small is half its size." }
+      }
+    },
     "spoken_captions": {
       "type": "boolean",
       "description": "Optional: show what is said as captions that pop in word by word - the narration, or the speech in footage that has no narration. A scene with its own caption shows that instead. Usual for reels and shorts."
@@ -120,8 +129,41 @@
           "items": { "$ref": "#/$defs/broll" },
           "description": "Optional, footage scenes only: the creator's images or clips cutting away from the recording while it keeps playing underneath, where what is said matches what they show. They go on a B-roll track, filling the frame, their own sound turned right down."
         },
+        "moves": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "#/$defs/move" },
+          "description": "Optional, footage or a clip only (an image takes push and pull): camera moves on the scene's own picture, made as keyframes the creator can change in OpenShot. Times are seconds into the scene's own source, or on footage, words said in it, written as they are said there. One zoom at a time."
+        },
         "reason": { "type": "string", "minLength": 1, "description": "Why this scene is here, for the creator." }
       }
+    },
+    "moment": {
+      "oneOf": [{ "type": "number", "minimum": 0 }, { "type": "string", "minLength": 1 }],
+      "description": "Seconds into the scene's own source, or words said in its footage."
+    },
+    "zoom": { "type": "number", "minimum": 1.05, "maximum": 1.5 },
+    "move": {
+      "oneOf": [
+        {
+          "type": "object", "required": ["move", "at"], "additionalProperties": false,
+          "description": "A punch in: the picture jumps to zoom (1.15 when absent) at `at` and holds; at `until` it jumps back, at the scene's end otherwise.",
+          "properties": { "move": { "const": "punch" }, "at": { "$ref": "#/$defs/moment" },
+                          "zoom": { "$ref": "#/$defs/zoom" }, "until": { "$ref": "#/$defs/moment" } }
+        },
+        {
+          "type": "object", "required": ["move"], "additionalProperties": false,
+          "description": "A slow push in from 1 to zoom (1.1 when absent), or a pull out from zoom back to 1, over the scene unless from and to say.",
+          "properties": { "move": { "enum": ["push", "pull"] }, "zoom": { "$ref": "#/$defs/zoom" },
+                          "from": { "$ref": "#/$defs/moment" }, "to": { "$ref": "#/$defs/moment" } }
+        },
+        {
+          "type": "object", "required": ["move", "speed", "from", "to"], "additionalProperties": false,
+          "description": "A speed ramp, on a clip nobody talks in: it plays at speed between from and to (seconds into the clip), easing in and out over 0.15 s, at normal speed either side. The scene keeps its length on the timeline and takes more or less of the clip.",
+          "properties": { "move": { "const": "ramp" }, "speed": { "type": "number", "minimum": 0.25, "maximum": 4 },
+                          "from": { "type": "number", "minimum": 0 }, "to": { "type": "number", "minimum": 0 } }
+        }
+      ]
     },
     "card": {
       "type": "object",

@@ -79,6 +79,11 @@ class TestKnowledge(unittest.TestCase):
             self.assertIn(f"\n## {mode}\n", modes)
         self.assertIn("or from the category plus what it avoids", (creative / "calibration.md").read_text(encoding="utf-8"))
 
+    def test_world_format_lets_camera_name_moves(self):
+        text = (REPO_ROOT / "creative" / "world-format.md").read_text(encoding="utf-8")
+        self.assertNotIn("wait for a later piece", text)
+        self.assertIn("`punch`, `push`, `pull`, `ramp`", text)
+
     def test_the_example_world_in_the_format_guide_passes_the_check(self):
         text = (REPO_ROOT / "creative" / "world-format.md").read_text(encoding="utf-8")
         example = text.split("```markdown\n", 1)[1].split("\n```", 1)[0]

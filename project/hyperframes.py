@@ -142,11 +142,16 @@ def contrast(colour: str) -> str:
 
 def card_html(text: str, width: int, height: int, fps: float, duration: float,
               layout: str = "lower", kit: dict = BRAND, subtitle: str | None = None,
-              price: str | None = None) -> str:
+              price: str | None = None, place: str = "low", size: str = "regular") -> str:
     """A text card: "lower" sits low in the frame over footage, "title" is centred and larger,
     on the kit's background and under its logo. A "lower_third" (a name, a role under it) and a
-    "product" card (its name, a line under it, its price as a tag) sit at the left."""
+    "product" card (its name, a line under it, its price as a tag) sit at the left.
+
+    A "lower" card can take another `place` (a corner, the top, the centre) and a `small`
+    size, half the type, as a world sets a label: clear of a reel's top 12%, 6% of the width in
+    from the sides."""
     unit = min(width, height) / 1080      # sized for 1080 on the short side; portrait fits too
+    spot = place
     title = layout == "title"
     side = layout in ("lower_third", "product")
     portrait = height > width
@@ -163,7 +168,18 @@ def card_html(text: str, width: int, height: int, fps: float, duration: float,
         place = f"left:{round(width * 0.06)}px;bottom:{round(height * (0.39 if portrait else 0.26))}px"
         base = "translateX(0)"
     else:
-        place, base = f"left:50%;bottom:{round(height * 0.11)}px", "translateX(-50%)"
+        side_in, top, bottom = round(width * 0.06), round(height * (0.12 if portrait else 0.04)), round(height * 0.11)
+        place, base = {
+            "low": (f"left:50%;bottom:{bottom}px", "translateX(-50%)"),
+            "top": (f"left:50%;top:{top}px", "translateX(-50%)"),
+            "centre": ("left:50%;top:50%", "translate(-50%,-50%)"),
+            "top_left": (f"left:{side_in}px;top:{top}px", "translateX(0)"),
+            "top_right": (f"right:{side_in}px;top:{top}px", "translateX(0)"),
+            "bottom_left": (f"left:{side_in}px;bottom:{bottom}px", "translateX(0)"),
+            "bottom_right": (f"right:{side_in}px;bottom:{bottom}px", "translateX(0)"),
+        }[place]
+    if size == "small":
+        unit /= 2
     return _CARD.format(
         w=width, h=height, fps=_rate(fps), d=round(duration, 6), text=body,
         font_face=font_face, family=family, color=kit["text"],
@@ -171,7 +187,8 @@ def card_html(text: str, width: int, height: int, fps: float, duration: float,
         plate=f"{kit['background']}C7" if kit["background"] else "rgba(16,24,39,.78)",     # C7: 78% opaque
         logo=f'<img id="logo" src="brand-logo{kit["logo"].suffix.lower()}" alt="">' if logo else "",
         logo_h=round(240 * unit),
-        place=place, base=base, align="left" if side else "center",
+        place=place, base=base,
+        align="left" if side or spot.endswith("_left") else "right" if spot.endswith("_right") else "center",
         bar=f"border-left:{round(10 * unit)}px solid {kit['accent']};" if layout == "lower_third" else "",
         max_w=round(width * (0.45 if side and not portrait else 0.84)), pad_y=round(26 * unit),
         pad_x=round(44 * unit), radius=round(22 * unit), size=round((96 if title else 60) * unit),
@@ -223,7 +240,8 @@ def render_clip(clip: dict, project: dict, folder: Path) -> Path:
             raise HyperFramesError(f"clip {clip['id']!r} has neither text nor a composition")
         kit = brand()
         page = card_html(clip["text"], project["width"], project["height"], fps, clip["timeline_duration"],
-                         params.get("layout", "lower"), kit, params.get("subtitle"), params.get("price"))
+                         params.get("layout", "lower"), kit, params.get("subtitle"), params.get("price"),
+                         params.get("place", "low"), params.get("size", "regular"))
         source = graphics / "cards" / hashlib.sha256(page.encode()).hexdigest()[:16]
         source.mkdir(parents=True, exist_ok=True)
         (source / "index.html").write_text(page, encoding="utf-8")

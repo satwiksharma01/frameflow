@@ -36,7 +36,7 @@ import copy
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from project import broll
+from project import broll, motion
 from project.cutpoints import find_pause, frame_align, is_tight, place_in_pause
 from project.editor_agent import MIN_KEEP_SECONDS
 from project.reconcile import HumanChanges, merge_spans, source_key, subtract_spans
@@ -197,10 +197,10 @@ def _store(track: dict, pieces: list[dict]) -> None:
     clips, cursor = [], 0.0
     for n, piece in enumerate(pieces, start=1):
         cursor += piece["gap"]
-        duration = round(piece["out"] - piece["in"], 6)
+        duration = round(motion.timeline_seconds(piece["extra"].get("speed"), piece["in"], piece["out"]), 6)
         clips.append({
             "id": f"clip{n}", "source": piece["source"], **piece["extra"],
-            "source_in": round(piece["in"], 6), "source_out": round(piece["in"] + duration, 6),
+            "source_in": round(piece["in"], 6), "source_out": round(piece["out"], 6),
             "timeline_start": round(cursor, 6), "timeline_duration": duration,
         })
         cursor += duration

@@ -16,6 +16,7 @@ import argparse
 import json
 from pathlib import Path
 
+from project import motion
 from project.compile_mlt import fps_to_fraction, resource_path, sec_to_frames
 from project.media import analyze, probe
 from project.openshot_template import (CLIP_DEFAULTS, COLOR_MAP, CURVES, SCALE_CROP, build_root, keyframe,
@@ -89,9 +90,66 @@ def _levels(clip: dict, in_f: int, length_f: int, fps: float) -> dict:
     }
 
 
-def _framing(clip: dict, reader: dict, width: int, height: int, fps: float) -> dict:
-    """A clip's scale mode, size and location curves. Keyframes count source frames from 1."""
+def _value_at(value: float | list[dict], t: float) -> float:
+    """A number, or IR keyframes read at source second t: straight between points
+    (a hold keeps the earlier value until its point), the first before them, the last after."""
+    if not isinstance(value, list):
+        return value
+    keys = sorted(value, key=lambda k: k["at"])
+    if t <= keys[0]["at"]:
+        return keys[0]["value"]
+    for a, b in zip(keys, keys[1:]):
+        if t < b["at"]:
+            if b.get("curve") == "hold":
+                return a["value"]
+            return a["value"] + (b["value"] - a["value"]) * (t - a["at"]) / (b["at"] - a["at"])
+    return keys[-1]["value"]
+
+
+def _curve_at(value: float | list[dict], t: float) -> str | None:
+    """The curve of the keyframe at source second t, if one sits there."""
+    if isinstance(value, list):
+        for k in value:
+            if abs(k["at"] - t) < 1e-9:
+                return k.get("curve", "smooth")
+    return None
+
+
+def _moving(transform: dict, reader: dict, width: int, height: int, fps: float, to_x) -> dict:
+    """Size keyframes (a punch, a push), with the location recomputed at every point so
+    the window the reframe chose stays where it was: zoomed about its centre."""
+    fill = bool(transform.get("fill"))
+    scale = transform["scale"]
+
+    def point(t: float, y: float, curve: str) -> dict:
+        return {**keyframe(y, x=float(to_x(round(t * fps) + 1)))["Points"][0], "interpolation": CURVES[curve]}
+
+    framing: dict = {"scale": SCALE_CROP} if fill else {}
+    ordered = sorted(scale, key=lambda k: k["at"])
+    framing["scale_x"] = {"Points": [point(k["at"], k["value"], k.get("curve", "smooth")) for k in ordered]}
+    framing["scale_y"] = {"Points": [point(k["at"], k["value"], k.get("curve", "smooth")) for k in ordered]}
+    for i, axis in enumerate("xy"):
+        offset = transform.get("position", {}).get(axis, 0.0)
+        if offset == 0.0:
+            framing[f"location_{axis}"] = keyframe(0.0)
+            continue
+        times = sorted({k["at"] for k in scale} | ({k["at"] for k in offset} if isinstance(offset, list) else set()))
+        points = []
+        for t in times:
+            size = _value_at(scale, t)
+            unit = location_units(width, height, reader["width"], reader["height"], fill, size)[i]
+            points.append(point(t, _value_at(offset, t) * size * unit,
+                                _curve_at(scale, t) or _curve_at(offset, t) or "smooth"))
+        framing[f"location_{axis}"] = {"Points": points}
+    return framing
+
+
+def _framing(clip: dict, reader: dict, width: int, height: int, fps: float, to_x=lambda x: x) -> dict:
+    """A clip's scale mode, size and location curves. Keyframes count source frames
+    from 1, put where that frame plays by `to_x` on a clip with a speed."""
     transform = clip.get("transform") or {}
+    if isinstance(transform.get("scale"), list):
+        return _moving(transform, reader, width, height, fps, to_x)
     fill = bool(transform.get("fill"))
     size = 1.0 if fill else transform.get("scale", 1.0)
     if not fill and size == 1.0 and "position" not in transform:
@@ -103,11 +161,32 @@ def _framing(clip: dict, reader: dict, width: int, height: int, fps: float) -> d
         offset = transform.get("position", {}).get(axis, 0.0)
         if isinstance(offset, list):
             framing[f"location_{axis}"] = {"Points": [
-                {**keyframe(k["value"] * unit, x=float(round(k["at"] * fps) + 1))["Points"][0],
+                {**keyframe(k["value"] * unit, x=float(to_x(round(k["at"] * fps) + 1)))["Points"][0],
                  "interpolation": CURVES[k.get("curve", "smooth")]} for k in offset]}
         else:
             framing[f"location_{axis}"] = keyframe(offset * unit)
     return framing
+
+
+def _to_x(clip: dict, in_f: int, fps: float):
+    """Where source frame x of a clip with a speed plays, in OpenShot's frames over the clip's span."""
+    return lambda x: in_f + 1 + round(motion.timeline_seconds(clip["speed"], clip["source_in"], (x - 1) / fps) * fps)
+
+
+def _time(clip: dict, in_f: int, fps: float) -> dict:
+    """A clip's speed as OpenShot's own retime writes it: X project frames over the clip's
+    span from its start, Y the source frame shown, straight between points. X is a whole
+    frame and Y the exact source frame there, so every piece runs at its own speed; a
+    changing speed gets a point every 3 frames, so the straight pieces follow it."""
+    speed, a = clip["speed"], clip["source_in"]
+    length = round(motion.timeline_seconds(speed, a, clip["source_out"]) * fps)
+    frames = {0, length} | {round(motion.timeline_seconds(speed, a, k["at"]) * fps)
+                            for k in speed if a < k["at"] < clip["source_out"]}
+    if any(k.get("curve", "smooth") != "hold" for k in speed[1:]):
+        frames |= set(range(3, length, 3))
+    return {"Points": [{**keyframe(round(motion.source_after(speed, a, f / fps) * fps + 1, 4),
+                                   x=float(in_f + 1 + f))["Points"][0], "interpolation": CURVES["linear"]}
+                       for f in sorted(x for x in frames if 0 <= x <= length)]}
 
 
 def _effects(clip: dict, clip_id: str, project_dir: Path) -> list[dict]:
@@ -200,11 +279,14 @@ def build_osp(ir: dict, project_dir: Path) -> dict:
                 # Rounding in and length separately can land one frame past
                 # the end of a clip that runs to the end of its source.
                 length_f -= 1
-            if in_f + length_f > frames:
+            speed = clip.get("speed")
+            last_f = sec_to_frames(clip["source_out"], fps) if speed else in_f + length_f
+            if last_f > frames:
                 raise ValueError(
-                    f"clip {clip['id']!r} ends at source frame {in_f + length_f}, beyond the "
+                    f"clip {clip['id']!r} ends at source frame {last_f}, beyond the "
                     f"{frames} frames of {clip['source']}"
                 )
+            to_x = _to_x(clip, in_f, fps) if speed else (lambda x: x)
             clip_id = f"FFCLIP{len(clips) + 1:04d}"
             clips.append({
                 **json.loads(json.dumps(CLIP_DEFAULTS)),
@@ -218,7 +300,8 @@ def build_osp(ir: dict, project_dir: Path) -> dict:
                 "title": Path(clip["source"]).name,
                 "reader": reader,
                 **_levels(clip, in_f, length_f, fps),
-                **_framing(clip, reader, project["width"], project["height"], fps),
+                **_framing(clip, reader, project["width"], project["height"], fps, to_x),
+                **({"time": _time(clip, in_f, fps)} if speed else {}),
                 # OpenShot draws a sound file's cover art as video unless the clip's own video is off.
                 **({"has_video": keyframe(0.0)} if track["type"] == "audio" else {}),
                 "effects": _effects(clip, clip_id, project_dir),

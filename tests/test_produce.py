@@ -15,6 +15,7 @@ from project import media as produce_media
 from project import produce, projects, vad, verify_cuts
 from test_eyes import _Clips
 from project.media import _find_tool, level_db, loudness
+from project import motion
 from project.validate import ValidationError, validate
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
@@ -126,6 +127,51 @@ class TestStoryboardChecks(unittest.TestCase):
             validate(scene({"kind": "lower_third", "text": "Satwik", "price": "$129"}), "storyboard")
 
 
+class TestMoveChecks(unittest.TestCase):
+    """What the storyboard's moves may be, before anything is built."""
+    INPUTS = TestStoryboardChecks.INPUTS
+    TALK = {"type": "footage", "source": "talk.mp4", "start": 1, "end": 6}
+    CLIP = {"type": "asset", "path": "broll.mp4"}
+
+    def problems(self, *scenes, **extra):
+        board = {"script": "s", "scenes": list(scenes), **extra}
+        validate(board, "storyboard")
+        return produce.check_storyboard(board, self.INPUTS)
+
+    def test_moves_that_follow_the_rules_pass(self):
+        self.assertEqual(self.problems(
+            {"visual": self.TALK, "reason": "r", "moves": [{"move": "punch", "at": 2.0}]},
+            {"visual": self.CLIP, "duration": 3, "reason": "r",
+             "moves": [{"move": "ramp", "speed": 2, "from": 1, "to": 2}, {"move": "push", "zoom": 1.2}]},
+            caption_style={"place": "top_left", "size": "small"}), [])
+
+    def test_a_move_on_a_title_is_refused(self):
+        found = self.problems({"visual": {"type": "title", "text": "Hi"}, "duration": 2, "reason": "r",
+                               "moves": [{"move": "push"}]})
+        self.assertEqual(found, ["scene 1 (title): moves go on footage or a clip, not a title"])
+
+    def test_a_ramp_on_footage_is_refused(self):
+        found = self.problems({"visual": self.TALK, "reason": "r",
+                               "moves": [{"move": "ramp", "speed": 2, "from": 2, "to": 3}]})
+        self.assertEqual(found, ["scene 1 (footage): a ramp would change the voice; ramp a clip nobody talks in"])
+
+    def test_overlapping_zooms_are_refused(self):
+        found = self.problems({"visual": self.TALK, "reason": "r", "moves": [
+            {"move": "punch", "at": 1.5, "until": 3}, {"move": "push", "from": 2, "to": 4}]})
+        self.assertEqual(found, ["scene 1 (footage): its punch and push overlap; one zoom at a time"])
+
+    def test_a_ramp_that_ends_before_it_starts_is_refused(self):
+        found = self.problems({"visual": self.CLIP, "duration": 3, "reason": "r",
+                               "moves": [{"move": "ramp", "speed": 2, "from": 2, "to": 1}]})
+        self.assertEqual(found, ["scene 1 (asset): its ramp ends before it starts"])
+
+    def test_a_zoom_or_speed_out_of_range_is_refused_by_the_schema(self):
+        for move in ({"move": "punch", "at": 1, "zoom": 2.0}, {"move": "ramp", "speed": 8, "from": 0, "to": 1}):
+            with self.subTest(move=move), self.assertRaises(ValidationError):
+                validate({"script": "s", "scenes": [{"visual": self.CLIP, "duration": 2, "reason": "r",
+                                                     "moves": [move]}]}, "storyboard")
+
+
 class TestBuildingTheProject(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
@@ -199,6 +245,129 @@ class TestBuildingTheProject(unittest.TestCase):
         out.with_suffix(".json").write_text(json.dumps(
             [{"start": 0.1 + 0.25 * i, "end": 0.35 + 0.25 * i, "text": w} for i, w in enumerate(text.split())]))
         return _tone(out, 1.0)
+
+    def _walk(self, seconds: float = 3.0, speech: float = 0.0) -> dict:
+        """A clip of the creator's, studied: `speech` seconds of talking heard in it."""
+        clip = self.folder / "walk.mp4"
+        subprocess.run([_find_tool("ffmpeg"), "-v", "error", "-f", "lavfi", "-i",
+                        f"testsrc2=size=1920x1080:rate=30:duration={seconds}", "-pix_fmt", "yuv420p", str(clip)],
+                       check=True)
+        (self.folder / "eyes" / "walk").mkdir(parents=True)
+        (self.folder / "eyes" / "walk" / "study.json").write_text(json.dumps({"speech_seconds": speech}))
+        return {"footage": [], "music": [], "assets": [{"path": clip.as_posix(), "kind": "clip", "duration": seconds,
+                                                        "size": "1920x1080", "eyes": "eyes/walk"}]}
+
+    def _move_problems(self, inputs: dict, scene: dict, brief: dict = BRIEF, **extra) -> list[str]:
+        board = {"script": "s", "scenes": [{"reason": "r", **scene}], **extra}
+        validate(board, "storyboard")
+        return produce.check_buildable(self.folder, board, brief, inputs)
+
+    def test_a_ramp_on_a_clip_with_talking_is_refused(self):
+        found = self._move_problems(self._walk(3.0, speech=5.0), {
+            "visual": {"type": "asset", "path": "walk.mp4"}, "duration": 2.0,
+            "moves": [{"move": "ramp", "speed": 2, "from": 0.5, "to": 1.0}]})
+        self.assertEqual(found, ["scene 1: a ramp would change the voice; walk.mp4 has 5.0s of talking"])
+
+    def test_a_ramp_short_of_clip_says_how_much_is_missing(self):
+        found = self._move_problems(self._walk(3.0), {
+            "visual": {"type": "asset", "path": "walk.mp4"}, "duration": 4.0,
+            "moves": [{"move": "ramp", "speed": 2, "from": 0.0, "to": 3.0}]})
+        self.assertEqual(len(found), 1, found)
+        self.assertRegex(found[0], r"^scene 1: the ramp needs \d+\.\ds of the clip from 0\.0s, and it has 3\.0s$")
+
+    def test_a_punch_at_words_not_said_is_refused(self):
+        if not FOOTAGE.exists():
+            self.skipTest("media not present")
+        (self.folder / "f").mkdir()
+        (self.folder / "f" / "timing.json").write_text(json.dumps({"words": [
+            {"start": 2.0, "end": 2.3, "text": " the"}, {"start": 2.3, "end": 2.6, "text": " turn"}]}))
+        inputs = {"footage": [{"name": FOOTAGE.name, "source": FOOTAGE.as_posix(), "duration": 25.7,
+                               "folder": "f"}], "assets": [], "music": []}
+        found = self._move_problems(inputs, {
+            "visual": {"type": "footage", "source": FOOTAGE.name, "start": 1.0, "end": 4.0},
+            "moves": [{"move": "punch", "at": "the spin"}]}, dict(BRIEF, aspect="16:9"))
+        self.assertEqual(found, ["scene 1: its punch is at 'the spin', which is not said in it"])
+
+    def test_bottom_right_is_refused_in_a_reel(self):
+        found = self._move_problems({"footage": [], "assets": [], "music": []}, {
+            "visual": {"type": "title", "text": "Hi"}, "duration": 2.0, "caption": "TAG"},
+            caption_style={"place": "bottom_right"})
+        self.assertEqual(found, ["caption_style: bottom_right is where the platform's buttons sit in a "
+                                 "9:16 video; put the captions in another place"])
+
+    def _turning(self, pauses=()) -> dict:
+        (self.folder / "f").mkdir()
+        (self.folder / "f" / "timing.json").write_text(json.dumps({"words": [
+            {"start": 2.0, "end": 2.3, "text": " the"}, {"start": 2.3, "end": 2.6, "text": " turn"}],
+            "pauses": list(pauses)}))
+        return {"footage": [{"name": FOOTAGE.name, "source": FOOTAGE.as_posix(), "duration": 25.7,
+                             "folder": "f"}], "assets": [], "music": []}
+
+    def test_a_punch_at_words_lands_on_them(self):
+        if not FOOTAGE.exists():
+            self.skipTest("media not present")
+        board = {"script": "s", "scenes": [
+            {"visual": {"type": "footage", "source": FOOTAGE.name, "start": 1.0, "end": 4.0}, "reason": "r",
+             "moves": [{"move": "punch", "at": "the turn", "until": 3.5}]}]}
+        ir = produce.build_ir(self.folder, board, dict(BRIEF, aspect="16:9"), self._turning())
+        validate(ir, "ir")
+        self.assertEqual(ir["tracks"][0]["clips"][0]["transform"]["scale"], [
+            {"at": 2.0, "value": 1.0}, {"at": round(2.0 + 1 / 30, 6), "value": 1.15, "curve": "hold"},
+            {"at": 3.5, "value": 1.15}, {"at": round(3.5 + 1 / 30, 6), "value": 1.0, "curve": "hold"}])
+
+    def test_a_punch_holds_across_the_pauses_cut_inside_its_scene(self):
+        if not FOOTAGE.exists():
+            self.skipTest("media not present")
+        board = {"script": "s", "scenes": [
+            {"visual": {"type": "footage", "source": FOOTAGE.name, "start": 1.0, "end": 6.0}, "reason": "r",
+             "moves": [{"move": "punch", "at": 2.0, "zoom": 1.2}]}]}
+        ir = produce.build_ir(self.folder, board, dict(BRIEF, aspect="16:9"),
+                              self._turning([{"start": 3.0, "end": 5.0}]))
+        clips = ir["tracks"][0]["clips"]
+        self.assertGreater(len(clips), 1)
+        self.assertTrue(all(c["transform"]["scale"] == clips[0]["transform"]["scale"] for c in clips))
+        self.assertEqual(clips[0]["transform"]["scale"][1]["value"], 1.2)
+
+    def test_a_ramped_clip_keeps_the_scene_s_timeline_length(self):
+        inputs = {"footage": [], "music": [],
+                  "assets": [{"path": "C:/x/walk.mp4", "kind": "clip", "duration": 10.0, "size": "1920x1080"}]}
+        ramp = {"move": "ramp", "speed": 2, "from": 1.0, "to": 2.0}
+        board = {"script": "s", "scenes": [{"visual": {"type": "asset", "path": "walk.mp4"}, "duration": 4.0,
+                                            "reason": "r", "moves": [ramp]}]}
+        ir = produce.build_ir(self.folder, board, dict(BRIEF, aspect="16:9"), inputs)
+        validate(ir, "ir")
+        clip = ir["tracks"][0]["clips"][0]
+        self.assertEqual(clip["speed"], motion.speed_keys(ramp))
+        self.assertAlmostEqual(clip["timeline_duration"], 4.0, places=4)
+        self.assertAlmostEqual(clip["source_out"], motion.source_after(motion.speed_keys(ramp), 0.0, 4.0), places=5)
+        self.assertEqual(clip["volume_db"], produce.UNDER_NARRATION_DB)
+
+    def test_an_image_with_a_push_is_made_still_and_pushed_by_keyframes(self):
+        board = {"script": "s", "scenes": [{"visual": {"type": "asset", "path": "shot.png"}, "duration": 2.0,
+                                            "reason": "r", "moves": [{"move": "push"}]}]}
+        inputs = self._image()
+        with mock.patch.object(produce, "still_to_clip") as still:
+            ir = produce.build_ir(self.folder, board, BRIEF, inputs)
+        self.assertEqual(still.call_args.kwargs, {"zoom": False})
+        self.assertEqual(ir["tracks"][0]["clips"][0]["transform"],
+                         {"fill": True, "scale": [{"at": 0.0, "value": 1.0}, {"at": 2.0, "value": 1.1}]})
+        with mock.patch.object(produce, "still_to_clip") as still:
+            board["scenes"][0].pop("moves")
+            produce.build_ir(self.folder, board, BRIEF, inputs)
+        self.assertEqual(still.call_args.kwargs, {})         # its baked push, as before
+
+    def test_caption_style_reaches_the_scene_captions_only(self):
+        board = {"script": "s", "spoken_captions": True, "caption_style": {"place": "top_left", "size": "small"},
+                 "scenes": [{"visual": {"type": "title", "text": "Hook"}, "narration": "Meet Nomad",
+                             "caption": "GREY HENLEY", "reason": "r"},
+                            {"visual": {"type": "title", "text": "Next"}, "narration": "Only today", "reason": "r"}]}
+        with mock.patch.object(produce.voiceover, "speak", self._said), \
+                mock.patch.object(produce.hyperframes, "render", lambda c, out, fps: out):
+            ir = produce.build_ir(self.folder, board, BRIEF, {"footage": [], "assets": [], "music": []})
+        captions = next(t for t in ir["tracks"] if t["id"] == "Captions")["clips"]
+        fixed = [c for c in captions if c.get("text") == "GREY HENLEY"]
+        self.assertEqual([c["generator_params"] for c in fixed], [{"place": "top_left", "size": "small"}])
+        self.assertTrue(all("generator_params" not in c for c in captions if c.get("text") != "GREY HENLEY"))
 
     def _image(self):
         image = self.folder / "shot.png"
@@ -732,6 +901,20 @@ class TestCuttingToTheBeat(unittest.TestCase):
         ir = self._build([{"visual": {"type": "title", "text": "Meet it"}, "narration": "Meet it", "reason": "r"}], grid)
         self.assertEqual(next(t for t in ir["tracks"] if t["id"] == "Graphics")["clips"][0]["timeline_duration"], 2.0)
 
+    def test_the_beat_moves_only_the_part_after_a_ramp(self):
+        clip = {"assets": [{"path": "C:/x/walk.mp4", "kind": "clip", "duration": 20.0, "size": "1920x1080"}]}
+        ramp = {"move": "ramp", "speed": 2, "from": 0.5, "to": 1.0}
+        ir = self._build([{"visual": {"type": "asset", "path": "walk.mp4"}, "duration": 1.9, "reason": "r",
+                           "moves": [ramp]}], self.GRID, clip)
+        walk = ir["tracks"][0]["clips"][0]
+        self.assertEqual((walk["timeline_duration"], walk["speed"]), (2.1, motion.speed_keys(ramp)))
+
+    def test_a_ramp_reaching_the_scene_s_end_leaves_the_cut_where_it_was(self):
+        clip = {"assets": [{"path": "C:/x/walk.mp4", "kind": "clip", "duration": 20.0, "size": "1920x1080"}]}
+        ir = self._build([{"visual": {"type": "asset", "path": "walk.mp4"}, "duration": 1.9, "reason": "r",
+                           "moves": [{"move": "ramp", "speed": 2, "from": 0.5, "to": 9.0}]}], self.GRID, clip)
+        self.assertAlmostEqual(ir["tracks"][0]["clips"][0]["timeline_duration"], 1.9, places=4)
+
     def test_a_cut_never_runs_past_the_end_of_a_clip(self):
         clip = {"assets": [{"path": "C:/x/walk.mp4", "kind": "clip", "duration": 2.0, "size": "1920x1080"}]}
         ir = self._build([{"visual": {"type": "asset", "path": "walk.mp4"}, "reason": "r"}], self.GRID, clip)
@@ -911,6 +1094,14 @@ class TestDirectionInProduce(unittest.TestCase):
         self.assertIn("The reel reads like its own label.", directed)
         self.assertLess(directed.index("## Direction"), directed.index("## How"))
         self.assertEqual(directed.replace(produce.direction.storyboard_section(self.video) + "\n", ""), plain)
+
+    def test_the_request_offers_moves_with_restraint(self):
+        request = produce.storyboard_request(self.video).read_text(encoding="utf-8")
+        for word in ("`punch`", "`push`", "`pull`", "`ramp`", "`caption_style`"):
+            self.assertIn(word, request)
+        self.assertIn("never the same move on every cut", request)
+        self.assertIn("where the direction's Camera or Signature move asks", request)
+        self.assertIn("no moves unless the brief asks for them", request)
 
     def test_direction_is_refused_before_the_brief_is_confirmed(self):              # Review Focus 2
         (self.video / produce.BRIEF_FILE).write_text(json.dumps(dict(BRIEF, open_questions=["Price?"])),

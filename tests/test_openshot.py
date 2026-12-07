@@ -323,6 +323,25 @@ class TestUnsupportedContent(unittest.TestCase):
     def test_a_real_save_loses_nothing(self):
         self.assertEqual(self.found(), [])
 
+    def test_a_reverse_is_reported_not_dropped(self):
+        from project.openshot_template import keyframe
+        self.track1[0]["time"] = {"Points": [{**keyframe(91.0, x=1.0)["Points"][0], "interpolation": 1},
+                                             {**keyframe(1.0, x=91.0)["Points"][0], "interpolation": 1}]}
+        self.assertTrue(any("reverse or freeze" in f for f in self.found()), self.found())
+
+    def test_a_freeze_is_reported_not_dropped(self):
+        from project.openshot_template import keyframe
+        self.track1[0]["time"] = {"Points": [{**keyframe(1.0, x=1.0)["Points"][0], "interpolation": 1},
+                                             {**keyframe(31.0, x=31.0)["Points"][0], "interpolation": 1},
+                                             {**keyframe(31.0, x=41.0)["Points"][0], "interpolation": 1},
+                                             {**keyframe(81.0, x=91.0)["Points"][0], "interpolation": 1}]}
+        self.assertTrue(any("reverse or freeze" in f for f in self.found()), self.found())
+
+    def test_a_hand_drawn_speed_curve_is_reported(self):
+        from project.openshot_template import keyframe
+        self.track1[0]["time"] = {"Points": [keyframe(1.0, x=1.0)["Points"][0], keyframe(181.0, x=91.0)["Points"][0]]}
+        self.assertTrue(any("hand-drawn speed curve" in f for f in self.found()), self.found())
+
     def test_openshots_fades_and_levels_are_carried_not_named(self):
         """Fade In and Out on clip 2 (source 10-14s), at half volume."""
         from project.openshot_template import keyframe
@@ -342,7 +361,8 @@ class TestUnsupportedContent(unittest.TestCase):
         from project.openshot_template import keyframe
         self.track1[0]["time"] = {"Points": keyframe(1, x=1)["Points"] + keyframe(60, x=30)["Points"]}
         self.track1[0]["rotation"] = keyframe(15.0)
-        self.assertEqual(self.found(), ["changed rotation, time on clip 1 on Track 1"])
+        self.assertEqual(self.found(), ["a hand-drawn speed curve on clip 1 on Track 1",
+                                        "changed rotation on clip 1 on Track 1"])
 
     def test_a_picture_made_smaller_and_moved_by_hand_is_carried(self):
         """A face resized and dragged in OpenShot, keeping its shape."""
@@ -540,6 +560,156 @@ class TestAudioTrack(unittest.TestCase):
         self.assertLess(tone(3.2), -60)
 
 
+class TestMovesCompiled(unittest.TestCase):
+    """Punches, pushes and ramps as OpenShot's own keyframes, read from the project JSON."""
+
+    def setUp(self):
+        if not NORMALIZED_MEDIA.exists():
+            self.skipTest("media not present")
+        if not _have_profiles():
+            self.skipTest("OpenShot's profiles not found; is OpenShot installed?")
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+
+    def compiled(self, clip: dict, width: int = 1920, height: int = 1080) -> dict:
+        from project.compile_osp import build_osp
+        ir = _ir([{"id": "V1", "type": "video", "clips": [clip]}])
+        ir["project"].update(width=width, height=height)
+        return build_osp(ir, Path(self.tmp.name))["clips"][0]
+
+    @staticmethod
+    def points(curve: dict) -> list[tuple[float, float]]:
+        return [(p["co"]["X"], p["co"]["Y"]) for p in curve["Points"]]
+
+    def test_a_punch_is_a_held_size_cut(self):
+        from project.openshot_template import SCALE_CROP
+        clip = _clip("c1", NORMALIZED_MEDIA, 0.0, 0.0, 4.0)
+        clip["transform"] = {"fill": True, "scale": [{"at": 1.0, "value": 1.0},
+                                                     {"at": 1.0 + 1 / 30, "value": 1.15, "curve": "hold"}]}
+        osp = self.compiled(clip)
+        self.assertEqual(osp["scale"], SCALE_CROP)
+        for axis in ("scale_x", "scale_y"):
+            self.assertEqual([(x, round(y, 6)) for x, y in self.points(osp[axis])], [(31, 1.0), (32, 1.15)])
+
+    def test_a_push_is_two_smooth_points(self):
+        from project.openshot_template import CURVES
+        clip = _clip("c1", NORMALIZED_MEDIA, 0.0, 0.0, 4.0)
+        clip["transform"] = {"fill": True, "scale": [{"at": 0.0, "value": 1.0}, {"at": 4.0, "value": 1.1}]}
+        osp = self.compiled(clip)
+        self.assertEqual([(x, round(y, 6)) for x, y in self.points(osp["scale_x"])], [(1, 1.0), (121, 1.1)])
+        self.assertEqual({p["interpolation"] for p in osp["scale_x"]["Points"]}, {CURVES["smooth"]})
+
+    def test_a_punch_keeps_a_reframed_speaker_centred(self):
+        from project.openshot_template import location_units
+        clip = _clip("c1", NORMALIZED_MEDIA, 0.0, 0.0, 4.0)
+        clip["transform"] = {"fill": True, "position": {"x": 0.1},
+                             "scale": [{"at": 1.0, "value": 1.0}, {"at": 1.0 + 1 / 30, "value": 1.2, "curve": "hold"}]}
+        osp = self.compiled(clip, 1080, 1920)
+        before = 0.1 * location_units(1080, 1920, 1920, 1080, True, 1.0)[0]
+        after = 0.1 * 1.2 * location_units(1080, 1920, 1920, 1080, True, 1.2)[0]
+        self.assertEqual([(x, round(y, 6)) for x, y in self.points(osp["location_x"])],
+                         [(31, round(before, 6)), (32, round(after, 6))])
+
+    def test_a_reframe_s_keyframes_and_a_punch_share_their_points(self):
+        clip = _clip("c1", NORMALIZED_MEDIA, 0.0, 0.0, 4.0)
+        clip["transform"] = {"fill": True,
+                             "position": {"x": [{"at": 0.0, "value": 0.0}, {"at": 3.0, "value": 0.2}]},
+                             "scale": [{"at": 1.0, "value": 1.0}, {"at": 1.0 + 1 / 30, "value": 1.2, "curve": "hold"}]}
+        osp = self.compiled(clip, 1080, 1920)
+        self.assertEqual([x for x, _ in self.points(osp["location_x"])], [1, 31, 32, 91])
+
+    def test_a_2x_clip_writes_openshot_s_time_curve(self):
+        clip = {**_clip("c1", NORMALIZED_MEDIA, 2.0, 0.0, 2.0), "source_out": 6.0,
+                "speed": [{"at": 0.0, "value": 2.0, "curve": "hold"}]}
+        osp = self.compiled(clip)
+        self.assertEqual((osp["start"], osp["end"]), (2.0, 4.0))
+        self.assertEqual(self.points(osp["time"])[0], (61, 61))
+        self.assertEqual(self.points(osp["time"])[-1], (121, 181))
+        self.assertEqual({p["interpolation"] for p in osp["time"]["Points"]}, {1})       # linear
+
+    def test_a_punch_cancelled_by_hand_reads_as_no_zoom(self):
+        clip = _clip("clip1", NORMALIZED_MEDIA, 0.0, 0.0, 4.0)
+        clip["transform"] = {"fill": True, "scale": [{"at": 1.0, "value": 1.0},
+                                                     {"at": 1.0 + 1 / 30, "value": 1.15, "curve": "hold"}]}
+        self.round_trip(clip)
+        data = json.loads(self.osp.read_text(encoding="utf-8"))
+        for axis in ("scale_x", "scale_y"):
+            data["clips"][0][axis]["Points"][1]["co"]["Y"] = 1.0
+        self.osp.write_text(json.dumps(data), encoding="utf-8")
+        from project.parse_osp import unsupported_content
+        self.assertEqual(unsupported_content(self.osp), [])
+        back = parse_osp(self.osp, use_sidecar=False)["tracks"][0]["clips"][0]
+        self.assertEqual(back["transform"], {"fill": True})
+
+    def test_a_punch_changed_on_one_axis_only_is_reported_not_dropped(self):
+        clip = _clip("clip1", NORMALIZED_MEDIA, 0.0, 0.0, 4.0)
+        clip["transform"] = {"fill": True, "scale": [{"at": 1.0, "value": 1.0},
+                                                     {"at": 1.0 + 1 / 30, "value": 1.15, "curve": "hold"}]}
+        self.round_trip(clip)
+        data = json.loads(self.osp.read_text(encoding="utf-8"))
+        data["clips"][0]["scale_x"]["Points"][1]["co"]["Y"] = 1.3       # a stretch, out of shape
+        self.osp.write_text(json.dumps(data), encoding="utf-8")
+        from project.parse_osp import unsupported_content
+        self.assertTrue(any("scale x" in f for f in unsupported_content(self.osp)))
+
+    def test_a_ramp_s_time_curve_never_runs_faster_than_its_speed(self):
+        """Found building the outfit clips: points rounded to whole frames both ways made a 2x ramp
+        alternate 3x and 1.5x every tenth of a second, a stutter."""
+        from project import motion
+        keys = motion.speed_keys({"speed": 2.0, "from": 1.0, "to": 2.0})
+        clip = {**_clip("c1", NORMALIZED_MEDIA, 0.5, 0.0, 1.0), "speed": keys,
+                "source_out": round(motion.source_after(keys, 0.5, 3.0), 6)}
+        clip["timeline_duration"] = round(motion.timeline_seconds(keys, 0.5, clip["source_out"]), 6)
+        xy = self.points(self.compiled(clip)["time"])
+        slopes = [(y1 - y0) / (x1 - x0) for (x0, y0), (x1, y1) in zip(xy, xy[1:])]
+        self.assertLessEqual(max(slopes), 2.0 + 1e-3, slopes)
+        self.assertGreaterEqual(min(slopes), 1.0 - 1e-3, slopes)
+
+    def test_a_ramped_clip_s_other_keyframes_sit_in_its_own_span(self):
+        clip = {**_clip("c1", NORMALIZED_MEDIA, 2.0, 0.0, 2.0), "source_out": 6.0,
+                "speed": [{"at": 0.0, "value": 2.0, "curve": "hold"}],
+                "fade_in": {"picture": 0.5},
+                "transform": {"position": {"x": [{"at": 2.0, "value": 0.0}, {"at": 4.0, "value": 0.1}]}}}
+        osp = self.compiled(clip)
+        self.assertEqual([x for x, _ in self.points(osp["location_x"])], [61, 91])
+        self.assertTrue(all(61 <= x <= 121 for x, _ in self.points(osp["alpha"])))
+
+    def round_trip(self, clip: dict, width: int = 1920, height: int = 1080) -> dict:
+        from project.compile_osp import compile_file
+        ir = _ir([{"id": "V1", "type": "video", "clips": [clip]}])
+        ir["project"].update(width=width, height=height)
+        ir_path = Path(self.tmp.name) / "p.ir.json"
+        ir_path.write_text(json.dumps(ir), encoding="utf-8")
+        self.osp = compile_file(ir_path, Path(self.tmp.name) / "p.osp")
+        return parse_osp(self.osp, use_sidecar=False)["tracks"][0]["clips"][0]
+
+    def test_moves_round_trip(self):
+        punch = [{"at": 1.0, "value": 1.0}, {"at": 1.0 + 1 / 30, "value": 1.15, "curve": "hold"}]
+        clip = _clip("clip1", NORMALIZED_MEDIA, 0.0, 0.0, 4.0)
+        clip["transform"] = {"fill": True, "position": {"x": 0.1}, "scale": punch}
+        back = self.round_trip(clip, 1080, 1920)
+        self.assertEqual(back["transform"]["position"], {"x": 0.1})
+        self.assertEqual([(round(k["at"], 4), round(k["value"], 6), k.get("curve")) for k in back["transform"]["scale"]],
+                         [(1.0, 1.0, None), (round(1 + 1 / 30, 4), 1.15, "hold")])
+        ramped = {**_clip("clip1", NORMALIZED_MEDIA, 2.0, 0.0, 2.0), "source_out": 6.0,
+                  "speed": [{"at": 2.0, "value": 2.0, "curve": "hold"}]}
+        back = self.round_trip(ramped)
+        self.assertEqual((back["source_in"], back["source_out"], back["timeline_duration"]), (2.0, 6.0, 2.0))
+        self.assertEqual(back["speed"], [{"at": 2.0, "value": 2.0, "curve": "hold"}])
+
+    def test_a_hand_changed_punch_size_survives_edit(self):
+        clip = _clip("clip1", NORMALIZED_MEDIA, 0.0, 0.0, 4.0)
+        clip["transform"] = {"fill": True, "scale": [{"at": 1.0, "value": 1.0},
+                                                     {"at": 1.0 + 1 / 30, "value": 1.15, "curve": "hold"}]}
+        self.round_trip(clip)
+        data = json.loads(self.osp.read_text(encoding="utf-8"))
+        for axis in ("scale_x", "scale_y"):
+            data["clips"][0][axis]["Points"][1]["co"]["Y"] = 1.3
+        self.osp.write_text(json.dumps(data), encoding="utf-8")
+        back = parse_osp(self.osp, use_sidecar=False)["tracks"][0]["clips"][0]
+        self.assertEqual(round(back["transform"]["scale"][1]["value"], 6), 1.3)
+
+
 class TestFramingInTheEngine(unittest.TestCase):
     """Where OpenShot's own engine draws a filled, moved clip: a white bar down the
     middle of a 1280x720 recording, in a 1080x1920 frame."""
@@ -581,6 +751,60 @@ class TestFramingInTheEngine(unittest.TestCase):
                 lefts.append(next(x for x in range(image.width) if image.getpixel((x, 960)) > 128))
         # Centred, the bar's left edge is at the frame's middle; moved by 0.1, 108 px right.
         self.assertEqual(lefts, [540, 648])
+
+    def _frames(self, clip: dict, frames: list[int], width: int, height: int):
+        """The engine's rendering of a one-clip project at each frame, as greyscale images."""
+        from project import openshot_build
+        from project.compile_osp import compile_file
+        from PIL import Image       # only for reading the engine's frame
+        root = Path(self.tmp.name)
+        (root / "frame.py").write_text(self.FRAME, encoding="utf-8")
+        ir = _ir([{"id": "V1", "type": "video", "clips": [clip]}])
+        ir["project"].update(width=width, height=height)
+        (root / "p.ir.json").write_text(json.dumps(ir), encoding="utf-8")
+        osp = compile_file(root / "p.ir.json", root / "p.osp")
+        images = []
+        for n in frames:
+            result = openshot_build.run_script(root / "frame.py", str(osp), str(root / f"f{n}.png"), str(n), cwd=root)
+            self.assertEqual(result.returncode, 0, result.stderr[-1500:])
+            images.append(Image.open(root / f"f{n}.png").convert("L"))
+        return images
+
+    def _openshot(self):
+        from project import openshot_build
+        if not _have_profiles() or openshot_build.install_dir() is None:
+            self.skipTest("OpenShot is not installed")
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+
+    def test_a_2x_ramp_renders_the_frames_its_curve_names(self):
+        """Each source frame's brightness is 4 x its number, so a frame says which it is."""
+        self._openshot()
+        counted = Path(self.tmp.name) / "counted.mp4"
+        subprocess.run([_find_tool("ffmpeg"), "-v", "error", "-f", "lavfi", "-i",
+                        "nullsrc=size=320x180:rate=30:duration=2,geq=lum='N*4':cb=128:cr=128",
+                        "-c:v", "libx264", "-crf", "0", "-pix_fmt", "yuv420p", str(counted)], check=True)
+        clip = {**_clip("clip1", counted, 0.0, 0.0, 1.0), "source_out": 2.0,
+                "speed": [{"at": 0.0, "value": 2.0, "curve": "hold"}]}
+        for n, image in zip((5, 10, 20), self._frames(clip, [5, 10, 20], 1920, 1080)):
+            shown = (image.getpixel((960, 540)) * 219 / 255 + 16) / 4     # video range back from full
+            self.assertAlmostEqual(shown, 2 * n - 2, delta=1.5, msg=f"timeline frame {n}")
+
+    def test_a_punch_keeps_the_window_s_centre_where_the_reframe_put_it(self):
+        """A white bar at the centre of the window a 0.1 offset chooses, punched in to 1.3 at 0.5 s."""
+        self._openshot()
+        bar = Path(self.tmp.name) / "bar.mp4"
+        # The window's centre: 640 - 108 / (1920 / 720) = 599.5 source px; the bar spans 590-610.
+        subprocess.run([_find_tool("ffmpeg"), "-v", "error", "-f", "lavfi", "-i",
+                        "color=black:size=1280x720:rate=30:duration=1,"
+                        "drawbox=x=590:y=0:w=20:h=720:color=white:t=fill",
+                        "-pix_fmt", "yuv420p", str(bar)], check=True)
+        clip = _clip("clip1", bar, 0.0, 0.0, 1.0)
+        clip["transform"] = {"fill": True, "position": {"x": 0.1},
+                             "scale": [{"at": 0.5, "value": 1.0}, {"at": 0.5 + 1 / 30, "value": 1.3, "curve": "hold"}]}
+        for image in self._frames(clip, [8, 24], 1080, 1920):
+            lit = [x for x in range(image.width) if image.getpixel((x, 960)) > 128]
+            self.assertLess(abs((lit[0] + lit[-1]) / 2 - 540), 1080 * 0.02, msg=(lit[0], lit[-1]))
 
     def test_a_face_over_a_screen_recording_sits_48_pixels_in_from_the_corner(self):
         """A white 1280x720 picture laid out as the face is, in a 1920x1080 frame."""

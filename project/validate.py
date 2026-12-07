@@ -16,6 +16,8 @@ from pathlib import Path
 
 from jsonschema import Draft202012Validator
 
+from project import motion
+
 SCHEMA_DIR = Path(__file__).parent / "schema"
 SCHEMA_FILES = {
     "ir": "ir.schema.json",
@@ -45,7 +47,7 @@ _EPSILON = 1e-4
 # value, so a document at any other version describes fields that may not mean
 # what this validator thinks they mean - which is why it is refused rather
 # than coerced.
-IR_SCHEMA_VERSION = "0.2.0"
+IR_SCHEMA_VERSION = "0.3.0"
 
 
 class ValidationError(Exception):
@@ -65,11 +67,13 @@ def _check_ir_version(ir: dict) -> None:
     designing for is opening an old project with a new Frameflow, or the
     reverse. Those need opposite advice, so they get separate messages.
 
-    When a second version exists, the upgrade from 0.2.0 belongs here: migrate
-    the document and let validation continue on the result. There is nothing to
-    migrate to yet, so today this only reports.
+    An upgrade is a migration here, and validation continues on the result.
+    0.2.0 to 0.3.0 changes only the version: 0.3.0 adds keyframed size and
+    speed, which a 0.2.0 document never has.
     """
     found = ir.get("schema_version")
+    if found == "0.2.0":
+        ir["schema_version"] = found = IR_SCHEMA_VERSION
     if found is None or found == IR_SCHEMA_VERSION:
         return                      # absent is the schema's problem, not ours
 
@@ -117,10 +121,11 @@ def _check_ir_semantics(ir: dict) -> None:
                         f"{label}: source_out ({clip['source_out']}) must be greater than "
                         f"source_in ({clip['source_in']})"
                     )
-                elif abs(span - clip["timeline_duration"]) > _EPSILON:
+                elif abs((played := motion.timeline_seconds(clip.get("speed"), clip["source_in"],
+                                                            clip["source_out"])) - clip["timeline_duration"]) > _EPSILON:
                     problems.append(
                         f"{label}: timeline_duration ({clip['timeline_duration']}) does not match "
-                        f"source span ({span}); speed changes are not supported in schema 0.2.0"
+                        f"its source span ({span}s) played at its speed ({played:.6f}s)"
                     )
 
         ordered = sorted(clips, key=lambda c: c["timeline_start"])

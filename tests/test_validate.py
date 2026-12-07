@@ -107,7 +107,7 @@ class TestIRSemantics(unittest.TestCase):
         ir["tracks"][0]["clips"][0]["timeline_duration"] = 9.0
         with self.assertRaises(ValidationError) as ctx:
             validate(ir, "ir")
-        self.assertIn("speed changes", str(ctx.exception))
+        self.assertIn("its speed", str(ctx.exception))
 
     def test_overlapping_clips_fail(self):
         ir = copy.deepcopy(VALID_IR)
@@ -135,12 +135,12 @@ class TestIRVersion(unittest.TestCase):
             validate(ir, "ir")
         message = str(cm.exception)
         self.assertIn("0.1.0", message)
-        self.assertIn("0.2.0", message)
+        self.assertIn("0.3.0", message)
         self.assertIn("Rebuild", message)
 
     def test_a_newer_project_says_to_update_frameflow(self):
         ir = copy.deepcopy(VALID_IR)
-        ir["schema_version"] = "0.3.0"
+        ir["schema_version"] = "0.4.0"
         with self.assertRaises(ValidationError) as cm:
             validate(ir, "ir")
         self.assertIn("newer", str(cm.exception))
@@ -160,6 +160,61 @@ class TestIRVersion(unittest.TestCase):
         with self.assertRaises(ValidationError) as cm:
             validate(ir, "ir")
         self.assertIn("schema_version", str(cm.exception))
+
+
+class TestMoves(unittest.TestCase):
+    """Keyframed size and speed, in source seconds like every IR keyframe."""
+
+    def ramped(self, duration: float) -> dict:
+        ir = copy.deepcopy(VALID_IR)
+        ir["tracks"][0]["clips"] = [{
+            "id": "clip1", "source": "C:/media/example.mp4", "source_in": 0.0, "source_out": 4.0,
+            "timeline_start": 0.0, "timeline_duration": duration,
+            "transform": {"fill": True, "scale": [{"at": 1.0, "value": 1.0},
+                                                  {"at": 1.04, "value": 1.15, "curve": "hold"}]},
+            "speed": [{"at": 0.0, "value": 2.0, "curve": "hold"}]}]
+        return ir
+
+    def test_keyframed_scale_and_speed_validate(self):
+        validate(self.ramped(2.0), "ir")
+
+    def test_a_ramped_clip_whose_length_disagrees_with_its_speed_is_refused(self):
+        with self.assertRaises(ValidationError) as cm:
+            validate(self.ramped(4.0), "ir")
+        self.assertIn("clip1", str(cm.exception))
+        self.assertIn("its speed", str(cm.exception))
+
+    def test_a_speed_outside_a_quarter_to_four_times_is_refused(self):
+        ir = self.ramped(0.5)
+        ir["tracks"][0]["clips"][0]["speed"][0]["value"] = 8.0
+        with self.assertRaises(ValidationError):
+            validate(ir, "ir")
+
+    def test_a_0_2_0_ir_migrates_to_0_3_0(self):
+        ir = copy.deepcopy(VALID_IR)
+        ir["schema_version"] = "0.2.0"
+        validate(ir, "ir")
+        self.assertEqual(ir["schema_version"], "0.3.0")
+
+    def test_a_0_2_0_sidecar_migrates_and_edit_still_reads_it(self):
+        import json
+        import shutil
+        import tempfile
+        from pathlib import Path
+        from project.parse_osp import parse_osp
+        from project.sidecar import write_sidecar
+        saved = Path(__file__).resolve().parent.parent / "examples" / "openshot-saved.osp"
+        with tempfile.TemporaryDirectory() as tmp:
+            osp = Path(tmp) / "p.osp"
+            shutil.copy(saved, osp)
+            before = parse_osp(osp)
+            old = json.loads(json.dumps(before))
+            old["schema_version"] = "0.2.0"
+            write_sidecar(osp, old)
+            after = parse_osp(osp)
+        self.assertEqual(after["schema_version"], "0.3.0")
+        self.assertEqual({**after, "project": {**after["project"], "name": None}},
+                         {**before, "project": {**before["project"], "name": None}})
 
 
 class TestEditPlanSchema(unittest.TestCase):
