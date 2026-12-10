@@ -18,7 +18,6 @@ from project.parse_mlt import ParseError as MltParseError, parse_mlt
 from project.parse_mlt import unsupported_content as mlt_unsupported_content
 from project.parse_osp import ParseError as OspParseError, parse_osp
 from project.parse_osp import unsupported_content as osp_unsupported_content
-from project.verify_cuts import render_audio, render_osp_audio
 
 
 @dataclass(frozen=True)
@@ -30,7 +29,6 @@ class Editor:
     compile_file: Callable[[Path | str, Path | str], Path]
     parse: Callable[[Path | str], dict]
     unsupported_content: Callable[[Path | str], list[str]]
-    render_audio: Callable[[Path | str, Path | str], Path]
     # Loads the project in the editor's engine without opening the editor.
     # OpenShot has none: its command-line launcher is the whole application.
     engine_check: Callable[[Path | str], bool] | None = None
@@ -92,12 +90,12 @@ def _openshot_launcher() -> Path | None:
 
 
 OPENSHOT = Editor("OpenShot", ".osp", "OpenShot Video Editor", "openshot-qt.exe",
-                  compile_osp.compile_file, parse_osp, osp_unsupported_content, render_osp_audio,
+                  compile_osp.compile_file, parse_osp, osp_unsupported_content,
                   live_save=openshot_live.save_if_open, live_update=openshot_live.update,
                   live_show=openshot_live.show,
                   launcher=_openshot_launcher)
 SHOTCUT = Editor("Shotcut", ".mlt", "Shotcut", "shotcut.exe",
-                 compile_mlt.compile_file, parse_mlt, mlt_unsupported_content, render_audio,
+                 compile_mlt.compile_file, parse_mlt, mlt_unsupported_content,
                  engine_check=check_with_melt)
 
 EDITORS = {"openshot": OPENSHOT, "shotcut": SHOTCUT}

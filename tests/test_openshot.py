@@ -431,19 +431,21 @@ class TestUnsupportedContent(unittest.TestCase):
 
 
 class TestHearingAnOpenShotProject(unittest.TestCase):
-    """Through libopenshot when OpenShot is installed, through FFmpeg otherwise."""
+    """An OpenShot save, read back, heard through Frameflow's own renderer."""
 
     def setUp(self):
         if not (NORMALIZED_MEDIA.exists() and CAPTION_MEDIA.exists()):
             self.skipTest("media not present")
 
-    def test_the_main_track_renders_at_its_timeline_positions(self):
+    def test_an_openshot_save_s_main_track_is_heard(self):
         """Track 1 is 0-4s and 8-12s: twelve seconds long, silent in between."""
         import subprocess
+        from project import render
         from project.media import _find_tool
-        from project.verify_cuts import render_osp_audio
+        from project.reconcile import main_track
+        ir = parse_osp(OPENSHOT_SAVED)
         with tempfile.TemporaryDirectory() as tmp:
-            wav = render_osp_audio(OPENSHOT_SAVED, Path(tmp) / "main.wav")
+            wav = render.sound(ir, Path(tmp) / "main.wav", track=main_track(ir)["id"], rate=16000, mono=True)
             probe = subprocess.run(
                 [_find_tool("ffprobe"), "-v", "error", "-show_entries", "format=duration",
                  "-of", "csv=p=0", str(wav)], capture_output=True, text=True)

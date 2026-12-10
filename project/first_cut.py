@@ -255,7 +255,7 @@ def build(video: Path, out_dir: Path, plan: dict, verify: bool = True,
     if verify and timing:
         _step("Listening to every cut")
         try:
-            checks = verify_joins(ir, timing, project, render=editor.render_audio)
+            checks = verify_joins(ir, timing)
         except VerificationError as e:
             print(f"    skipped: {e}")
         else:
@@ -263,8 +263,8 @@ def build(video: Path, out_dir: Path, plan: dict, verify: bool = True,
             print(f"    {len(checks) - len(suspect)} of {len(checks)} joins sound clean")
             for check in suspect:
                 print(f"    ! {check.summary}")
-    if verify and editor.suffix == ".osp":
-        look.report(project, ir)
+    if verify:
+        look.report(ir)
 
     return project
 

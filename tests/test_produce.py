@@ -15,6 +15,7 @@ from project import media as produce_media
 from project import produce, projects, vad, verify_cuts
 from test_eyes import _Clips
 from project.media import _find_tool, level_db, loudness
+from project.render import RenderError
 from project import motion
 from project.validate import ValidationError, validate
 
@@ -23,6 +24,10 @@ FOOTAGE = REPO_ROOT / "media" / "meet-recording-cfr30.mp4"
 
 BRIEF = {"title": "Nomad reel", "format": "product reel", "aspect": "9:16", "target_seconds": 15,
          "audience": "travellers", "tone": "upbeat", "summary": "A launch reel."}
+
+
+def _unrendered(*args, **kwargs):
+    raise RenderError("not in a test")
 
 
 def _tone(path: Path, seconds: float) -> Path:
@@ -685,7 +690,7 @@ class TestBuildingTheProject(unittest.TestCase):
         self.assertEqual(len(report["scenes"]), 5)
         self.assertEqual(report["scenes"][1], {"start": 2.0, "end": 4.0})
         self.assertEqual((report["seconds"], report["target_seconds"]), (9.0, 15))
-        self.assertEqual(report["picture"], {"skipped": "OpenShot is not installed"})
+        self.assertEqual(report["picture"], {"skipped": "Frameflow could not draw the frames: not in a test"})
         self.assertEqual(report["of"], produce.source_digest(self.folder))
 
     def test_a_build_that_fails_while_writing_the_project_leaves_no_older_report(self):
@@ -719,26 +724,27 @@ class TestBuildingTheProject(unittest.TestCase):
             {"visual": {"type": "asset", "path": "walk.mp4"}, "narration": "Meet it", "reason": "r"}]}
         sizes = []
 
-        def render(project, out, width, height):
-            sizes.append((width, height))
+        def render(ir, out, width, height):
+            sizes.append((ir["project"]["width"], ir["project"]["height"], width, height))
             out.write_bytes(b"mp4")
             return out
         with mock.patch.object(produce.preview, "render", render):
             out = self._built(inputs, board)
         self.assertIn("==> Making a preview to watch in the app\n", out)
-        self.assertEqual(sizes, [(960, 540)])          # the 16:9 project's 1920x1080, at 540 on its shorter side
+        self.assertEqual(sizes, [(1920, 1080, 960, 540)])     # the build's IR, at 540 on its shorter side
         self.assertEqual(json.loads((self.folder / produce.REPORT_FILE).read_text())["preview"],
                          "Nomad-reel-preview.mp4")
 
-    def test_a_build_without_openshot_says_the_preview_was_skipped(self):
+    def test_a_preview_that_cannot_render_says_it_was_skipped(self):
         inputs = {"footage": [], "music": [],
                   "assets": [{"path": "C:/x/walk.mp4", "kind": "clip", "duration": 5.0, "size": "1920x1080"}]}
         board = {"script": "s", "scenes": [
             {"visual": {"type": "asset", "path": "walk.mp4"}, "narration": "Meet it", "reason": "r"}]}
-        self.assertIn("==> Making a preview to watch in the app\n    skipped: OpenShot is not installed\n",
+        self.assertIn("==> Making a preview to watch in the app\n"
+                      "    skipped: Frameflow could not render the preview: not in a test\n",
                       self._built(inputs, board))
         self.assertEqual(json.loads((self.folder / produce.REPORT_FILE).read_text())["preview"],
-                         {"skipped": "OpenShot is not installed"})
+                         {"skipped": "Frameflow could not render the preview: not in a test"})
 
     def test_the_report_is_written_before_the_preview_is_made(self):
         inputs = {"footage": [], "music": [],
@@ -747,14 +753,14 @@ class TestBuildingTheProject(unittest.TestCase):
             {"visual": {"type": "asset", "path": "walk.mp4"}, "narration": "Meet it", "reason": "r"}]}
         seen = []
 
-        def render(project, out, width, height):
+        def render(ir, out, width, height):
             seen.append(json.loads((self.folder / produce.REPORT_FILE).read_text()))
             out.write_bytes(b"mp4")
             return out
         with mock.patch.object(produce.preview, "render", render):
             self._built(inputs, board)
         self.assertIn("joins", seen[0])
-        self.assertEqual(seen[0]["picture"], {"skipped": "OpenShot is not installed"})
+        self.assertEqual(seen[0]["picture"], {"skipped": "Frameflow could not draw the frames: not in a test"})
         self.assertNotIn("preview", seen[0])
         report = json.loads((self.folder / produce.REPORT_FILE).read_text())
         self.assertEqual(report, dict(seen[0], preview="Nomad-reel-preview.mp4"))
@@ -766,16 +772,16 @@ class TestBuildingTheProject(unittest.TestCase):
             {"visual": {"type": "asset", "path": "walk.mp4"}, "narration": "Meet it", "reason": "r"}]}
         seen = []
 
-        def render(project, out, width, height):
+        def render(ir, out, width, height):
             seen.append(json.loads((self.folder / produce.REPORT_FILE).read_text()))
-            raise produce.preview.PreviewError("OpenShot could not render the preview: out of memory")
+            raise produce.preview.PreviewError("Frameflow could not render the preview: out of memory")
         with mock.patch.object(produce.preview, "render", render):
             out = self._built(inputs, board)
         self.assertIn("==> Making a preview to watch in the app\n"
-                      "    skipped: OpenShot could not render the preview: out of memory\n", out)
+                      "    skipped: Frameflow could not render the preview: out of memory\n", out)
         report = json.loads((self.folder / produce.REPORT_FILE).read_text())
         self.assertEqual(report, dict(seen[0], preview={
-            "skipped": "OpenShot could not render the preview: out of memory"}))
+            "skipped": "Frameflow could not render the preview: out of memory"}))
 
     def test_a_new_build_removes_the_old_preview_first(self):
         inputs = {"footage": [], "music": [],
@@ -856,11 +862,13 @@ class TestBuildingTheProject(unittest.TestCase):
         for name, document in (("inputs.json", inputs), ("brief.json", dict(BRIEF, aspect="16:9", fps=30)),
                                ("storyboard.json", board)):
             (self.folder / name).write_text(json.dumps(document))
-        editor = dataclasses.replace(produce.EDITORS[produce.DEFAULT], compile_file=lambda ir, out: Path(out),
-                                     render_audio=lambda project, wav: Path(wav))
+        editor = dataclasses.replace(produce.EDITORS[produce.DEFAULT], compile_file=lambda ir, out: Path(out))
         out = io.StringIO()
         with mock.patch.dict(produce.EDITORS, {produce.DEFAULT: editor}), \
                 mock.patch.object(produce.openshot_build, "install_dir", lambda: None), \
+                mock.patch.object(produce.look.render, "frames", _unrendered), \
+                mock.patch.object(produce.preview, "video", _unrendered), \
+                mock.patch.object(verify_cuts.render, "sound", lambda ir, out, **how: Path(out)), \
                 mock.patch.object(verify_cuts, "find_whisper_cli", lambda: Path("whisper-cli")), \
                 mock.patch.object(verify_cuts, "find_model", lambda model: Path("model.bin")), \
                 mock.patch.object(verify_cuts, "_hear",
@@ -1370,6 +1378,41 @@ class TestLook(unittest.TestCase):
         with self.assertRaises(produce.ProduceError) as cm:
             produce.look_at(self.video)
         self.assertIn("build the video first", str(cm.exception))
+
+
+class TestRenderingTheVideo(unittest.TestCase):
+    """--render: the built project, as the creator left it, as a full-size MP4 beside it."""
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.video = Path(tmp.name)
+        (self.video / produce.BRIEF_FILE).write_text(json.dumps(BRIEF), encoding="utf-8")
+
+    def test_produce_render_needs_a_build(self):
+        with self.assertRaisesRegex(produce.ProduceError, "^build the video first: --render renders its project$"):
+            produce.render_video(self.video)
+
+    def test_produce_render_writes_the_mp4_beside_the_project(self):
+        from project.parse_osp import parse_osp
+        project = produce.project_path(self.video, BRIEF)
+        project.write_bytes((Path(__file__).resolve().parent.parent / "examples" / "openshot-saved.osp").read_bytes())
+        project.with_suffix(".mp4").write_bytes(b"the last --render")     # a second --render replaces its own
+        rendered = []
+
+        def video(ir, out, size=None):
+            rendered.append((ir, out))
+            return Path(out)
+        with mock.patch.object(produce.render, "video", video), contextlib.redirect_stdout(io.StringIO()):
+            out = produce.render_video(self.video)
+        self.assertEqual(rendered, [(parse_osp(project), project.with_suffix(".mp4"))])
+        self.assertEqual(out, project.with_suffix(".mp4"))
+
+    def test_produce_render_of_an_unreadable_project_is_a_render_error(self):
+        project = produce.project_path(self.video, BRIEF)
+        project.write_text("{ half a project", encoding="utf-8")
+        with self.assertRaisesRegex(RenderError, "^cannot read "):
+            produce.render_video(self.video)
 
 
 if __name__ == "__main__":

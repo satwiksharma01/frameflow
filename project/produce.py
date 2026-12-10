@@ -35,7 +35,7 @@ import sys
 from pathlib import Path
 
 from project import (beats, broll, captions, direction, eyes, first_cut, generate, hyperframes, look, openshot_build,
-                     motion, preview, projects, reference, reframe, research, vad, voiceover)
+                     motion, preview, projects, reference, reframe, render, research, vad, voiceover)
 from project.cutpoints import frame_align, kept_pieces, place_in_pause, trim_edges
 from project.editor_agent import MIN_AUDIBLE_SECONDS
 from project.editors import DEFAULT, EDITORS
@@ -1029,7 +1029,7 @@ def _build(folder: Path, open_it: bool, budget: float) -> Path:
     if any(said(c) for c in ir["tracks"][0]["clips"]):
         first_cut._step("Listening to every cut")
         try:
-            checks = verify_joins(ir, said, project, render=editor.render_audio)
+            checks = verify_joins(ir, said)
         except VerificationError as e:
             print(f"    skipped: {e}")
             joins = {"skipped": str(e)}
@@ -1041,7 +1041,7 @@ def _build(folder: Path, open_it: bool, budget: float) -> Path:
             joins = {"checked": len(checks), "suspect": [
                 {"at": c.timeline_seconds, "before": c.expected_before, "after": c.expected_after, "heard": c.heard}
                 for c in suspect]}
-    picture = look.report(project, ir)
+    picture = look.report(ir)
     if "problems" in picture:
         picture["problems"] = [_picture_problem(p) for p in picture["problems"]]
     report = {"of": built_from, "seconds": total, "target_seconds": brief["target_seconds"], "scenes": spans,
@@ -1049,7 +1049,7 @@ def _build(folder: Path, open_it: bool, budget: float) -> Path:
     first_cut._write_json(folder / REPORT_FILE, report)     # built for the creator: the checks come before the preview
     first_cut._step("Making a preview to watch in the app")
     try:
-        report["preview"] = preview.render(project, preview_path(folder, brief),
+        report["preview"] = preview.render(ir, preview_path(folder, brief),
                                            *preview.size(ir["project"]["width"], ir["project"]["height"])).name
     except preview.PreviewError as e:
         print(f"    skipped: {e}")
@@ -1087,6 +1087,15 @@ def _scene_line(scene: dict) -> str:
     extra = [f"caption \"{scene['caption']}\"" if scene.get("caption") else "",
              f"narration \"{scene['narration']}\"" if scene.get("narration") else ""]
     return "; ".join([shown, *[e for e in extra if e]])
+
+
+def render_video(folder: Path) -> Path:
+    """--render: the built project, as the creator left it in OpenShot, as a full-size MP4 beside it, replacing
+    the last one."""
+    project = project_path(folder, _read(folder, BRIEF_FILE, "brief"))
+    if not project.is_file():
+        raise ProduceError("build the video first: --render renders its project")
+    return render.project_video(project, project.with_suffix(".mp4"))
 
 
 def look_at(folder: Path) -> tuple[str, Path | None]:
@@ -1189,6 +1198,8 @@ def main() -> None:
     stage.add_argument("--build", action="store_true", help="after the storyboard is confirmed")
     stage.add_argument("--look-at", action="store_true",
                        help="after a build: a sheet of the video for the agent to judge, then its look.json checked")
+    stage.add_argument("--render", action="store_true",
+                       help="after a build: the project, as the creator left it, as a full-size MP4 beside it")
     stage.add_argument("--direction", action="store_true",
                        help="after the brief is confirmed: the direction round, the next step each time it is run")
     stage.add_argument("--choose", metavar="CARD", help="the creator's choice from the direction's hand")
@@ -1248,6 +1259,8 @@ def main() -> None:
             print("Next: show the creator the storyboard, and wait for them to confirm it before --build.")
         elif args.look_at:
             print(f"\n{look_at(folder)[0]}")
+        elif args.render:
+            print(f"\nVideo: {render_video(folder)}")
         elif args.direction or args.choose is not None or args.reroll is not None or args.pin is not None:
             brief, inputs = _confirmed_brief(folder), _read(folder, INPUTS_FILE)
             if args.direction:
@@ -1267,7 +1280,7 @@ def main() -> None:
             print(f"\nBuilt: {build(folder, args.open, args.budget)}")
     except (ProduceError, MediaError, TranscriptionError, first_cut.NoSpeechError, voiceover.VoiceError,
             hyperframes.HyperFramesError, ProfileError, generate.GenerateError, reference.AgentVideoError,
-            eyes.EyesError, projects.ProjectError, direction.DirectionError, vad.VadError) as e:
+            eyes.EyesError, projects.ProjectError, direction.DirectionError, vad.VadError, render.RenderError) as e:
         sys.exit(f"\n{e}")
 
 

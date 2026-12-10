@@ -1,5 +1,6 @@
 """Looking at the result: black frames, captions off screen and graphics over a face."""
 import contextlib
+import dataclasses
 import io
 import json
 import subprocess
@@ -11,7 +12,7 @@ from unittest import mock
 import numpy as np
 
 from project import look
-from project.media import _find_tool
+from project.media import MediaError, _find_tool
 
 
 def _frame(value: int = 0) -> np.ndarray:
@@ -73,26 +74,26 @@ class TestWhereToLook(unittest.TestCase):
 
 class TestReport(unittest.TestCase):
     def test_what_was_found_is_returned_as_well_as_printed(self):
-        with mock.patch.object(look, "check", lambda project, ir: (["0:01.00: black"], 3)), \
+        with mock.patch.object(look, "check", lambda ir: (["0:01.00: black"], 3)), \
                 contextlib.redirect_stdout(io.StringIO()) as out:
-            self.assertEqual(look.report("p.osp", {}), {"looked": 3, "problems": ["0:01.00: black"]})
+            self.assertEqual(look.report({}), {"looked": 3, "problems": ["0:01.00: black"]})
         self.assertIn("    ! 0:01.00: black", out.getvalue())
 
     def test_a_check_that_could_not_run_says_why(self):
-        def check(project, ir):
-            raise look.LookError("OpenShot is not installed")
+        def check(ir):
+            raise look.LookError("Frameflow could not draw the frames: FFmpeg not found")
         with mock.patch.object(look, "check", check), contextlib.redirect_stdout(io.StringIO()):
-            self.assertEqual(look.report("p.osp", {}), {"skipped": "OpenShot is not installed"})
+            self.assertEqual(look.report({}), {"skipped": "Frameflow could not draw the frames: FFmpeg not found"})
 
 
-class TestInOpenShotsEngine(unittest.TestCase):
-    """A caption drawn where it belongs, then moved off the right edge, through OpenShot's own engine."""
+class TestInFrameflowsRenderer(unittest.TestCase):
+    """A caption drawn where it belongs, then moved off the right edge, by Frameflow's own renderer."""
 
     def setUp(self):
-        from project import openshot_build
-        from project.openshot_template import profile_dirs
-        if not profile_dirs() or openshot_build.install_dir() is None:
-            self.skipTest("OpenShot is not installed")
+        try:
+            _find_tool("ffmpeg")
+        except MediaError:
+            self.skipTest("FFmpeg not found")
         self.tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
         self.root = Path(self.tmp.name)
@@ -109,14 +110,12 @@ class TestInOpenShotsEngine(unittest.TestCase):
                        check=True)
 
     def problems(self, main: list[dict], caption: dict) -> list[str]:
-        from project.compile_osp import compile_file
         ir = _ir(("V1", "video", [dict(c, source=self.picture.as_posix()) for c in main]),
                  ("Captions", "captions", [dict(caption, source=self.caption.as_posix())]))
         for track in ir["tracks"]:
             for n, clip in enumerate(track["clips"], start=1):
                 clip["id"] = f"clip{n}"
-        (self.root / "p.ir.json").write_text(json.dumps(ir), encoding="utf-8")
-        return look.check(compile_file(self.root / "p.ir.json", self.root / "p.osp"), ir)[0]
+        return look.check(ir)[0]
 
     def test_a_caption_in_its_place_is_fine(self):
         self.assertEqual(self.problems([_clip(0.0, 3.0)], _clip(1.0, 1.0, text="hello there")), [])
@@ -129,6 +128,27 @@ class TestInOpenShotsEngine(unittest.TestCase):
     def test_a_gap_in_the_main_track_is_black_even_under_a_caption(self):
         self.assertEqual(self.problems([_clip(0.0, 1.0), _clip(2.0, 1.0)], _clip(1.0, 1.0, text="hello there")),
                          ["0:01.50: black, where the main track has nothing"])
+
+
+class TestEveryEditorIsLookedAt(unittest.TestCase):
+    def test_a_shotcut_build_is_looked_at_too(self):
+        from types import SimpleNamespace
+        from project import first_cut
+        plan = {"source_duration_seconds": 10.0,
+                "decisions": [{"action": "keep", "start": 0.0, "end": 10.0, "reason": "all of it"}]}
+        info = SimpleNamespace(duration_seconds=10.0, width=1920, height=1080, nominal_fps=30.0)
+        editor = dataclasses.replace(first_cut.EDITORS["shotcut"], compile_file=lambda ir_path, out: Path(out),
+                                     engine_check=None)
+        seen = []
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp)
+            (out / first_cut.TRANSCRIPT_FILE).write_text(json.dumps({"source": "C:/media/talk.mp4"}),
+                                                         encoding="utf-8")
+            with mock.patch.object(first_cut, "analyze", lambda path: info), \
+                    mock.patch.object(first_cut.look, "report", seen.append), \
+                    contextlib.redirect_stdout(io.StringIO()):
+                first_cut.build(Path("C:/media/talk.mp4"), out, plan, verify=True, editor=editor)
+        self.assertEqual([ir["tracks"][0]["clips"][0]["source"] for ir in seen], ["C:/media/talk.mp4"])
 
 
 if __name__ == "__main__":

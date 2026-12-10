@@ -7,8 +7,10 @@ cases here are the ones that actually went wrong there.
 Run with: python -m unittest discover tests
 """
 import unittest
+from pathlib import Path
+from unittest import mock
 
-from project import cutpoints
+from project import cutpoints, verify_cuts
 from project.cutpoints import PAD_SECONDS, find_pause, frame_align, snap_plan
 from project.verify_cuts import tokenize, word_survived, words_at_boundary
 
@@ -258,6 +260,17 @@ class TestJoinVerification(unittest.TestCase):
 
     def test_missing_word_entirely_is_caught(self):
         self.assertFalse(word_survived("cut", tokenize("decided to")))
+
+    def test_a_project_that_cannot_be_rendered_is_not_listened_to(self):
+        def unrendered(ir, out, **how):
+            raise verify_cuts.render.RenderError("clip c1 has no source")
+        ir = {"tracks": [{"id": "main", "type": "video", "clips": []}]}
+        with mock.patch.object(verify_cuts, "find_whisper_cli", lambda: Path("whisper-cli")), \
+                mock.patch.object(verify_cuts, "find_model", lambda model: Path("model.bin")), \
+                mock.patch.object(verify_cuts.render, "sound", unrendered), \
+                self.assertRaisesRegex(verify_cuts.VerificationError,
+                                       "^Frameflow could not render the project's sound: clip c1 has no source$"):
+            verify_cuts.verify_joins(ir, {"words": []})
 
 
 if __name__ == "__main__":
