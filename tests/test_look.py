@@ -141,14 +141,14 @@ class TestEveryEditorIsLookedAt(unittest.TestCase):
                                      engine_check=None)
         seen = []
         with tempfile.TemporaryDirectory() as tmp:
-            out = Path(tmp)
-            (out / first_cut.TRANSCRIPT_FILE).write_text(json.dumps({"source": "C:/media/talk.mp4"}),
-                                                         encoding="utf-8")
+            out = Path(tmp).resolve()
+            talk = out / "talk.mp4"     # absolute on any system, as the IR writes it
+            (out / first_cut.TRANSCRIPT_FILE).write_text(json.dumps({"source": str(talk)}), encoding="utf-8")
             with mock.patch.object(first_cut, "analyze", lambda path: info), \
                     mock.patch.object(first_cut.look, "report", seen.append), \
                     contextlib.redirect_stdout(io.StringIO()):
-                first_cut.build(Path("C:/media/talk.mp4"), out, plan, verify=True, editor=editor)
-        self.assertEqual([ir["tracks"][0]["clips"][0]["source"] for ir in seen], ["C:/media/talk.mp4"])
+                first_cut.build(talk, out, plan, verify=True, editor=editor)
+        self.assertEqual([ir["tracks"][0]["clips"][0]["source"] for ir in seen], [talk.as_posix()])
 
 
 if __name__ == "__main__":
