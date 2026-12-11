@@ -26,3 +26,5 @@ The first cut is made; the user may have changed it in their editor since - Open
    If it reports problems, fix `operations.json` and run it again until it succeeds. It re-reads the project each time, so if the user saved in their editor meanwhile, the check is against what they have now.
 
 4. **Report.** Tell the user what changed in their words, not in seconds - which part is now out, which is back. Lead with anything you marked `"confidence": "low"`, anything the apply step flagged with `!`, and anything in their instruction you could not do with remove and restore. Say where the previous version was kept.
+
+5. **The video file.** Only when the user asks for the finished video (an MP4 to post or send), run `python -m project.render "<project.osp>"` and give them the MP4's path. It renders the project as it is now, with their changes in the editor, and lists with `!` anything it leaves out; tell them each one.

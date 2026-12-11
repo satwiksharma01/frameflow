@@ -37,3 +37,5 @@ Frameflow does the mechanical work: transcribing recordings, reading the voiceov
 7. **Look.** Run `python -m project.produce output/<name> --look-at`, read `look/request.md` in full and open `look/sheet.jpg`: the built video's frames, the first two seconds closely and every scene's first frame. Judge it as the request says, against the direction too when there is one, write `look/look.json`, and run `--look-at` again. Show the user the verdict and each finding. **Only with their OK**, fix through `storyboard.json` and build again; two rounds at most, then the user decides.
 
 8. **Report.** Tell the user the length against the brief, what is on each track, anything the build flagged with `!` in the picture, and that it is an ordinary project: they can change it in OpenShot, or ask for changes in words (the edit skill).
+
+9. **The video file.** Only when the user asks for the finished video (an MP4 to post or send), run `python -m project.produce output/<name> --render` and give them the MP4's path. It renders the project as it is now, with their changes in OpenShot, and lists with `!` anything it leaves out; tell them each one.

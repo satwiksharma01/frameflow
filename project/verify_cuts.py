@@ -2,9 +2,9 @@
 """Listen to the finished cuts and report any that swallowed a word.
 
 Validation proves the plan is coherent; it cannot prove the result sounds
-right. This does: render the project's audio through the real engine, then
-re-transcribe a few seconds around each join and check the words either side
-of the cut survived.
+right. This does: render the main track's sound through Frameflow's own
+renderer (render.py), then re-transcribe a few seconds around each join and
+check the words either side of the cut survived.
 
 Two details that matter, both learned the hard way:
   - The check runs on the **rendered** audio, not on spans stitched together
@@ -14,12 +14,6 @@ Two details that matter, both learned the hard way:
   - Each join is transcribed as its own short clip. Transcribing a long render
     in one pass makes Whisper loop and repeat whole passages, which looks
     exactly like a duplicated clip.
-
-An OpenShot project is rendered by libopenshot, OpenShot's own engine, run
-without a window through Frameflow's build of OpenShot (openshot_build). Only
-where OpenShot is not installed is it heard as its file states it: FFmpeg
-mixes the main track at the timings read back from the .osp, which catches a
-cut placed mid-word but not anything OpenShot adds at a clip boundary.
 """
 import difflib
 import subprocess
@@ -28,11 +22,9 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 
-from project import openshot_build
+from project import render
 from project.cutpoints import tokenize  # noqa: F401  (kept here too: its callers import it from this module)
-from project.engine_check import find_melt
 from project.media import _find_tool
-from project.parse_osp import parse_osp
 from project.reconcile import main_track
 from project.transcribe import TranscriptionError, find_model, find_whisper_cli, run_whisper
 
@@ -102,59 +94,6 @@ def words_at_boundary(words: Callable[[dict], list[dict]], left: dict, right: di
     return (before[-1]["text"] if before else "", after[0]["text"] if after else "")
 
 
-def render_audio(mlt_path: Path | str, out_wav: Path | str) -> Path:
-    melt = find_melt()
-    if melt is None:
-        raise VerificationError("melt not found; cannot render the project to verify it")
-    result = subprocess.run(
-        [melt, str(mlt_path), "-consumer", f"avformat:{out_wav}", "vn=1", "ar=16000", "ac=1"],
-        capture_output=True, text=True, errors="replace", timeout=3600,
-    )
-    if not Path(out_wav).exists():
-        raise VerificationError(f"rendering the project's audio failed: {result.stderr[-2000:]}")
-    return Path(out_wav)
-
-
-def render_track_audio(clips: list[dict], out_wav: Path | str) -> Path:
-    """Mix one track's clips at their timeline positions, gaps left silent."""
-    if not clips:
-        raise VerificationError("the main track has no clips to render")
-    sources = list(dict.fromkeys(c["source"] for c in clips))
-    inputs = [arg for source in sources for arg in ("-i", source)]
-    parts = [
-        f"[{sources.index(c['source'])}:a]atrim={c['source_in']:.6f}:{c['source_out']:.6f},"
-        f"asetpts=PTS-STARTPTS,adelay={round(c['timeline_start'] * 1000)}:all=1[a{n}]"
-        for n, c in enumerate(clips)
-    ]
-    # One track's clips never overlap, so summing them unscaled is just placing them.
-    mix = "".join(f"[a{n}]" for n in range(len(clips))) + \
-        f"amix=inputs={len(clips)}:normalize=0:dropout_transition=0[out]"
-    result = subprocess.run(
-        [_find_tool("ffmpeg"), "-y", "-v", "error", *inputs,
-         "-filter_complex", ";".join(parts + [mix]), "-map", "[out]",
-         "-ac", "1", "-ar", "16000", str(out_wav)],
-        capture_output=True, text=True, errors="replace", timeout=3600,
-    )
-    if not Path(out_wav).exists():
-        raise VerificationError(f"rendering the project's audio failed: {result.stderr[-2000:]}")
-    return Path(out_wav)
-
-
-def render_osp_audio(osp_path: Path | str, out_wav: Path | str) -> Path:
-    ir = parse_osp(osp_path)
-    main = main_track(ir)
-    if openshot_build.install_dir() is None:
-        return render_track_audio(main["clips"], out_wav)
-    osp_path = Path(osp_path).resolve()
-    # parse_osp makes a track of each layer, bottom up.
-    result = openshot_build.run_script(Path(__file__).parent / "openshot_render.py",
-                                       str(osp_path), str(Path(out_wav).resolve()),
-                                       "--layer", str(ir["tracks"].index(main)), cwd=osp_path.parent)
-    if result.returncode != 0 or not Path(out_wav).exists():
-        raise VerificationError(f"OpenShot could not render the project's audio: {result.stderr[-2000:]}")
-    return Path(out_wav)
-
-
 def _hear(wav: Path, start: float, end: float, model: Path, tmp: Path) -> str:
     clip = tmp / "join.wav"
     subprocess.run(
@@ -167,18 +106,16 @@ def _hear(wav: Path, start: float, end: float, model: Path, tmp: Path) -> str:
     return " ".join(seg.get("text", "").strip() for seg in whisper.get("transcription", []))
 
 
-def verify_joins(ir: dict, timing: dict | Callable[[dict], list[dict]], project_path: Path | str,
+def verify_joins(ir: dict, timing: dict | Callable[[dict], list[dict]],
                  model: Path | str | None = None,
                  context: float = CONTEXT_SECONDS,
-                 include: Callable[[dict, dict], bool] | None = None,
-                 render: Callable[[Path | str, Path | str], Path] = render_audio) -> list[JoinCheck]:
-    """Render the project and check the words either side of every cut survived.
+                 include: Callable[[dict, dict], bool] | None = None) -> list[JoinCheck]:
+    """Render the main track's sound and check the words either side of every cut survived.
 
     `timing` is the recording's word timings; a video cut from several recordings
     gives instead the words each clip plays, as words_at_boundary takes them.
     `include(left, right)` limits the check to some joins - an edit that makes
     two new cuts should not spend a Whisper pass on each of the thirty it left alone.
-    `render` is the project's editor's: melt for Shotcut, render_osp_audio for OpenShot.
     """
     try:
         find_whisper_cli()  # fail fast with a clear message if it is missing
@@ -186,13 +123,17 @@ def verify_joins(ir: dict, timing: dict | Callable[[dict], list[dict]], project_
     except TranscriptionError as e:
         # The project is already built; a missing tool means "not listened to", not "failed".
         raise VerificationError(str(e)) from e
-    clips = main_track(ir)["clips"]
+    main = main_track(ir)
+    clips = main["clips"]
     words = timing if callable(timing) else lambda clip: timing["words"]
     checks: list[JoinCheck] = []
 
     with tempfile.TemporaryDirectory() as tmp:
         tmp_path = Path(tmp)
-        rendered = render(project_path, tmp_path / "rendered.wav")
+        try:
+            rendered = render.sound(ir, tmp_path / "rendered.wav", track=main["id"], rate=16000, mono=True)
+        except render.RenderError as e:
+            raise VerificationError(f"Frameflow could not render the project's sound: {e}") from e
 
         for i, (left, right) in enumerate(zip(clips, clips[1:]), start=1):
             joined_at = left["timeline_start"] + left["timeline_duration"]

@@ -23,9 +23,9 @@ from project.shotcut_template import (
     TRACK_TYPE_PROPERTY,
 )
 from project.sidecar import merge_sidecar, read_sidecar
-from project.validate import validate
+from project.validate import IR_SCHEMA_VERSION, validate
 
-SCHEMA_VERSION = "0.2.0"
+SCHEMA_VERSION = IR_SCHEMA_VERSION
 _PRECISION = 6
 
 

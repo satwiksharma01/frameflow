@@ -51,6 +51,30 @@ def run(project, doc, changes=UNCHANGED, pauses=None):
     return result
 
 
+class TestMovesThroughCuts(unittest.TestCase):
+    """A clip's speed and size keyframes are in source seconds, so a cut keeps them on their moments."""
+
+    def test_cutting_a_ramped_clip_keeps_its_speed_on_the_part_kept(self):
+        project = ir((2.0, 6.0))
+        clip = project["tracks"][0]["clips"][0]
+        clip.update(speed=[{"at": 2.0, "value": 2.0, "curve": "hold"}], timeline_duration=2.0)
+        result = run(project, op("remove", 3.0, 4.0))
+        clips = result["tracks"][0]["clips"]
+        self.assertEqual(spans(result), [(2.0, 3.0), (4.0, 6.0)])
+        self.assertEqual([c["timeline_duration"] for c in clips], [0.5, 1.0])
+        self.assertTrue(all(c["speed"] == clip["speed"] for c in clips))
+
+    def test_cutting_away_a_punch_s_start_keeps_the_zoom_it_had(self):
+        from project.compile_osp import _value_at
+        project = ir((0.0, 6.0))
+        punch = [{"at": 3.0, "value": 1.0}, {"at": 3.0 + 1 / FPS, "value": 1.15, "curve": "hold"}]
+        project["tracks"][0]["clips"][0]["transform"] = {"fill": True, "scale": punch}
+        result = run(project, op("remove", 2.5, 3.5))
+        after = result["tracks"][0]["clips"][1]
+        self.assertEqual(after["transform"]["scale"], punch)
+        self.assertEqual(_value_at(after["transform"]["scale"], after["source_in"]), 1.15)
+
+
 def spans(project):
     return [(c["source_in"], c["source_out"]) for c in project["tracks"][0]["clips"]]
 

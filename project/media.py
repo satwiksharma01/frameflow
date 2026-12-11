@@ -181,16 +181,17 @@ def normalize_to_cfr(video_path: Path | str, output_path: Path | str, fps: int) 
 
 
 def still_to_clip(image: Path | str, output_path: Path | str, width: int, height: int,
-                  fps: int, seconds: float) -> Path:
-    """A still image as a clip that fills the frame, with a slow push in."""
+                  fps: int, seconds: float, zoom: bool = True) -> Path:
+    """A still image as a clip that fills the frame, with a slow push in, or held still
+    without `zoom` (for a push made as keyframes instead)."""
     output_path = Path(output_path)
     output_path.parent.mkdir(parents=True, exist_ok=True)
     frames = max(1, round(seconds * fps))
     # Fill (crop, never letterbox) at twice the size first, so the zoom stays sharp.
     fill = (f"scale={width * 2}:{height * 2}:force_original_aspect_ratio=increase,"
             f"crop={width * 2}:{height * 2},setsar=1")
-    zoom = (f"zoompan=z='1+0.08*on/{frames}':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)'"
-            f":d={frames}:s={width}x{height}:fps={fps}")
+    pan = "z='1+0.08*on/{frames}':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)'".format(frames=frames) if zoom else "z=1"
+    zoom = f"zoompan={pan}:d={frames}:s={width}x{height}:fps={fps}"
     result = subprocess.run(
         [_find_tool("ffmpeg"), "-y", "-v", "error", "-i", str(image), "-vf", f"{fill},{zoom}",
          "-frames:v", str(frames), "-c:v", "libx264", "-preset", "medium", "-crf", "18",

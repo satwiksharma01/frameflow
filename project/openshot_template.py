@@ -121,7 +121,7 @@ CURVES = {"smooth": 0, "linear": 1, "hold": 2}
 
 
 def location_units(width: int, height: int, source_width: int, source_height: int,
-                   fill: bool = True) -> tuple[float, float]:
+                   fill: bool = True, size: float = 1.0) -> tuple[float, float]:
     """OpenShot's location values per fraction of the frame, for a clip that fills
     it or fits inside it.
 
@@ -130,10 +130,12 @@ def location_units(width: int, height: int, source_width: int, source_height: in
     the picture. So a move of a fraction f of the frame is f * 2 * frame /
     (frame + picture) in OpenShot's units. A fitted clip's location is a
     fraction of the frame itself, at any size (rendered at 0.25 to 3 times).
+    `size` is the clip's scale_x and scale_y, which make a filled picture that
+    much bigger.
     """
     if not fill:
         return 1.0, 1.0
-    scale = max(width / source_width, height / source_height)
+    scale = max(width / source_width, height / source_height) * size
     return (2 * width / (width + source_width * scale), 2 * height / (height + source_height * scale))
 
 

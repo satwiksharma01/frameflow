@@ -19,7 +19,7 @@ Then seven sections, each a `## ` heading with a few lines under it, none empty:
 
 - **Form** — how it works, in one or two sentences. Its first sentence is the catalog's one-line summary.
 - **Cut** — shot lengths, rhythm, what a cut lands on.
-- **Camera** — framing and stillness. Moves (push-ins, punches, ramps) wait for a later piece of Frameflow; say what the framing does without them.
+- **Camera** — framing and stillness, and the moves it allows by name: `punch`, `push`, `pull`, `ramp`. The signature move may be one of them.
 - **Type** — faces, where text sits, how it behaves.
 - **Grade** — a strategy first (true colour, one committed hue, crushed contrast), then a look.
 - **Sound** — the music's role, and where silence or the room's own sound belongs.

@@ -18,9 +18,9 @@ from project import openshot_build
 from project.openshot_template import (CLIP_DEFAULTS, COLOR_MAP, CURVES, SCALE_CROP, SCALE_FIT, keyframe,
                                        location_units)
 from project.sidecar import merge_sidecar, read_sidecar
-from project.validate import validate
+from project.validate import IR_SCHEMA_VERSION, validate
 
-SCHEMA_VERSION = "0.2.0"
+SCHEMA_VERSION = IR_SCHEMA_VERSION
 _PRECISION = 6
 
 
@@ -89,9 +89,51 @@ def _levels(clip: dict, fps: float) -> dict | None:
     return fields
 
 
-def _offset(curve: dict, unit: float, fps: float) -> float | list[dict] | None:
-    """A location curve as an IR offset: a number when it holds still, keyframes
-    when it moves, None for a curve whose shape was drawn by hand."""
+def _source_frame(time: list[tuple[float, float]] | None):
+    """Where a clip's frame X shows its source: the source frame OpenShot's time curve
+    names, straight between its points; X itself on a clip at its own speed."""
+    if not time:
+        return lambda x: x
+    def at(x: float) -> float:
+        if x <= time[0][0]:
+            return time[0][1] + (x - time[0][0])
+        for (x0, y0), (x1, y1) in zip(time, time[1:]):
+            if x <= x1:
+                return y0 + (y1 - y0) * (x - x0) / (x1 - x0)
+        return time[-1][1] + (x - time[-1][0])
+    return at
+
+
+def _speed(clip: dict, fps: float) -> list[tuple[float, float]] | None | bool:
+    """A clip's time curve as (X, Y) points when it is the straight pieces Frameflow and
+    OpenShot's speed menu write, always forwards; None when it has none; False for a curve
+    the IR cannot hold (a reverse, a freeze, a hand-drawn one)."""
+    points = sorted((clip.get("time") or CLIP_DEFAULTS["time"]).get("Points") or [], key=lambda p: p["co"]["X"])
+    if len(points) < 2:
+        return None
+    if any(p.get("interpolation") != CURVES["linear"] for p in points[1:]):
+        return False
+    xy = [(p["co"]["X"], p["co"]["Y"]) for p in points]
+    if any(y1 <= y0 or x1 <= x0 for (x0, y0), (x1, y1) in zip(xy, xy[1:])):
+        return False
+    return xy
+
+
+def _speed_keys(time: list[tuple[float, float]], fps: float) -> list[dict]:
+    """The time curve's straight pieces as IR speed keyframes: each piece's speed, held from where it starts."""
+    keys = []
+    for (x0, y0), (x1, y1) in zip(time, time[1:]):
+        value = round((y1 - y0) / (x1 - x0), _PRECISION)
+        if not keys or keys[-1]["value"] != value:
+            keys.append({"at": round((y0 - 1) / fps, _PRECISION), "value": value, "curve": "hold"})
+    return keys
+
+
+def _offset(curve: dict, unit, fps: float, frame=lambda x: x) -> float | list[dict] | None:
+    """A location or size curve as IR keyframes in source seconds (through `frame` on a
+    clip with a speed): a number when it holds still, keyframes when it moves, None for a
+    curve whose shape was drawn by hand. `unit` is OpenShot's units per IR unit, or a
+    function of the source second for a location that depends on the size there."""
     names = {code: name for name, code in CURVES.items()}
     keys = []
     for point in sorted(curve.get("Points") or [], key=lambda p: p["co"]["X"]):
@@ -99,12 +141,15 @@ def _offset(curve: dict, unit: float, fps: float) -> float | list[dict] | None:
         if name is None or (name == "smooth" and any(
                 point.get(k, v) != v for k, v in _POINT_STYLE.items() if k != "interpolation")):
             return None
-        keys.append({"at": round((point["co"]["X"] - 1) / fps, _PRECISION),
-                     "value": round(point["co"]["Y"] / unit, _PRECISION),
+        at = (frame(point["co"]["X"]) - 1) / fps
+        keys.append({"at": round(at, _PRECISION),
+                     "value": round(point["co"]["Y"] / (unit(at) if callable(unit) else unit), _PRECISION),
                      **({"curve": name} if name != "smooth" else {})})
     if not keys:
         return None
-    return keys[0]["value"] if len(keys) == 1 else keys
+    if len({k["value"] for k in keys}) == 1:
+        return keys[0]["value"]
+    return keys
 
 
 def _framing(clip: dict, width: int, height: int, fps: float) -> dict | None:
@@ -117,6 +162,10 @@ def _framing(clip: dict, width: int, height: int, fps: float) -> dict | None:
     if scale == SCALE_FIT and location == (default, default) and sizes == (CLIP_DEFAULTS["scale_x"],) * 2:
         return {}
     reader = clip.get("reader") or {}
+    time = _speed(clip, fps)
+    frame = _source_frame(time or None)
+    if len(sizes[0].get("Points") or []) > 1:
+        return _moving(clip, sizes, location, scale, reader, width, height, fps, frame)
     # One size for the whole clip, the same both ways: OpenShot's resize keeping the shape.
     size = _curve(sizes[0], fps, clip)
     if (scale not in (SCALE_CROP, SCALE_FIT) or clip.get("location_coordinate_system", "auto") != "auto"
@@ -127,12 +176,39 @@ def _framing(clip: dict, width: int, height: int, fps: float) -> dict | None:
     fill = scale == SCALE_CROP
     position = {}
     for axis, curve, unit in zip("xy", location, location_units(width, height, reader["width"], reader["height"], fill)):
-        offset = _offset(curve, unit, fps)
+        offset = _offset(curve, unit, fps, frame)
         if offset is None:
             return None
         if offset != 0:
             position[axis] = offset
     transform = {**({"fill": True} if fill else {}), **({"scale": round(size[0], _PRECISION)} if size[0] != 1 else {}),
+                 **({"position": position} if position else {})}
+    return {"transform": transform} if transform else {}
+
+
+def _moving(clip: dict, sizes: tuple, location: tuple, scale: int, reader: dict,
+            width: int, height: int, fps: float, frame) -> dict | None:
+    """Size keyframes (a punch, a push) and the location compile_osp recomputed at each:
+    the location read back as the offset the window had before it was zoomed."""
+    from project.compile_osp import _value_at
+    if (sizes[0] != sizes[1] or scale not in (SCALE_CROP, SCALE_FIT) or not reader.get("width")
+            or clip.get("location_coordinate_system", "auto") != "auto"):
+        return None
+    fill = scale == SCALE_CROP
+    size = _offset(sizes[0], 1.0, fps, frame)
+    if size is None or (not isinstance(size, list) and size != 1.0):
+        return None         # a steady size other than 1 under fill, as before: not held yet
+    position = {}
+    for i, (axis, curve) in enumerate(zip("xy", location)):
+        def unit(at: float, i=i) -> float:
+            s = _value_at(size, at)
+            return s * location_units(width, height, reader["width"], reader["height"], fill, s)[i]
+        offset = _offset(curve, unit, fps, frame)
+        if offset is None:
+            return None
+        if offset != 0:
+            position[axis] = offset
+    transform = {**({"fill": True} if fill else {}), **({"scale": size} if isinstance(size, list) else {}),
                  **({"position": position} if position else {})}
     return {"transform": transform} if transform else {}
 
@@ -168,15 +244,19 @@ def _parse_clip(clip: dict, n: int, project_dir: Path, fps: float, width: int, h
     if end <= start:
         raise ParseError(f"clip {clip.get('id')!r} has non-positive length")
     effects = [e for e in (_lut(x, project_dir, fps, clip) for x in clip.get("effects") or []) if e]
+    time = _speed(clip, fps) or None
+    # On a clip with a speed, start and end span the timeline; the time curve names the source.
+    source_in, source_out = ((time[0][1] - 1) / fps, (time[-1][1] - 1) / fps) if time else (start, end)
     # Clip ids are positional, as the MLT parser's are, so the rest of the
     # pipeline sees the same shape whichever editor the project came from.
     return {
         "id": f"clip{n}",
         "source": _source(clip, project_dir),
-        "source_in": round(start, _PRECISION),
-        "source_out": round(end, _PRECISION),
+        "source_in": round(source_in, _PRECISION),
+        "source_out": round(source_out, _PRECISION),
         "timeline_start": round(clip["position"], _PRECISION),
         "timeline_duration": round(end - start, _PRECISION),
+        **({"speed": _speed_keys(time, fps)} if time else {}),
         # Curves and effects the IR cannot hold are reported by unsupported_content, not here.
         **(_levels(clip, fps) or {}),
         **(_framing(clip, width, height, fps) or {}),
@@ -281,6 +361,12 @@ def unsupported_content(path: Path | str) -> list[str]:
             carried = {"effects"} | ({"alpha", "volume"} if _levels(clip, fps) is not None else set())
             if _framing(clip, int(data["width"]), int(data["height"]), fps) is not None:
                 carried |= {"scale", "scale_x", "scale_y", "location_x", "location_y"}
+            time = _speed(clip, fps)
+            if time is False:
+                points = sorted(clip["time"]["Points"], key=lambda p: p["co"]["X"])
+                backwards = any(b["co"]["Y"] <= a["co"]["Y"] for a, b in zip(points, points[1:]))
+                found.append(f"a {'reverse or freeze' if backwards else 'hand-drawn speed curve'} on {where}")
+            carried.add("time")
             if clip.get("file_id") in sounds and clip.get("has_video") == keyframe(0.0):
                 carried.add("has_video")    # a sound file's cover art kept off, as compile_osp writes it
             changed = [k for k, v in CLIP_DEFAULTS.items() if k not in carried and clip.get(k) != v]

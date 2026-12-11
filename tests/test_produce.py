@@ -15,6 +15,8 @@ from project import media as produce_media
 from project import produce, projects, vad, verify_cuts
 from test_eyes import _Clips
 from project.media import _find_tool, level_db, loudness
+from project.render import RenderError
+from project import motion
 from project.validate import ValidationError, validate
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
@@ -22,6 +24,10 @@ FOOTAGE = REPO_ROOT / "media" / "meet-recording-cfr30.mp4"
 
 BRIEF = {"title": "Nomad reel", "format": "product reel", "aspect": "9:16", "target_seconds": 15,
          "audience": "travellers", "tone": "upbeat", "summary": "A launch reel."}
+
+
+def _unrendered(*args, **kwargs):
+    raise RenderError("not in a test")
 
 
 def _tone(path: Path, seconds: float) -> Path:
@@ -126,6 +132,51 @@ class TestStoryboardChecks(unittest.TestCase):
             validate(scene({"kind": "lower_third", "text": "Satwik", "price": "$129"}), "storyboard")
 
 
+class TestMoveChecks(unittest.TestCase):
+    """What the storyboard's moves may be, before anything is built."""
+    INPUTS = TestStoryboardChecks.INPUTS
+    TALK = {"type": "footage", "source": "talk.mp4", "start": 1, "end": 6}
+    CLIP = {"type": "asset", "path": "broll.mp4"}
+
+    def problems(self, *scenes, **extra):
+        board = {"script": "s", "scenes": list(scenes), **extra}
+        validate(board, "storyboard")
+        return produce.check_storyboard(board, self.INPUTS)
+
+    def test_moves_that_follow_the_rules_pass(self):
+        self.assertEqual(self.problems(
+            {"visual": self.TALK, "reason": "r", "moves": [{"move": "punch", "at": 2.0}]},
+            {"visual": self.CLIP, "duration": 3, "reason": "r",
+             "moves": [{"move": "ramp", "speed": 2, "from": 1, "to": 2}, {"move": "push", "zoom": 1.2}]},
+            caption_style={"place": "top_left", "size": "small"}), [])
+
+    def test_a_move_on_a_title_is_refused(self):
+        found = self.problems({"visual": {"type": "title", "text": "Hi"}, "duration": 2, "reason": "r",
+                               "moves": [{"move": "push"}]})
+        self.assertEqual(found, ["scene 1 (title): moves go on footage or a clip, not a title"])
+
+    def test_a_ramp_on_footage_is_refused(self):
+        found = self.problems({"visual": self.TALK, "reason": "r",
+                               "moves": [{"move": "ramp", "speed": 2, "from": 2, "to": 3}]})
+        self.assertEqual(found, ["scene 1 (footage): a ramp would change the voice; ramp a clip nobody talks in"])
+
+    def test_overlapping_zooms_are_refused(self):
+        found = self.problems({"visual": self.TALK, "reason": "r", "moves": [
+            {"move": "punch", "at": 1.5, "until": 3}, {"move": "push", "from": 2, "to": 4}]})
+        self.assertEqual(found, ["scene 1 (footage): its punch and push overlap; one zoom at a time"])
+
+    def test_a_ramp_that_ends_before_it_starts_is_refused(self):
+        found = self.problems({"visual": self.CLIP, "duration": 3, "reason": "r",
+                               "moves": [{"move": "ramp", "speed": 2, "from": 2, "to": 1}]})
+        self.assertEqual(found, ["scene 1 (asset): its ramp ends before it starts"])
+
+    def test_a_zoom_or_speed_out_of_range_is_refused_by_the_schema(self):
+        for move in ({"move": "punch", "at": 1, "zoom": 2.0}, {"move": "ramp", "speed": 8, "from": 0, "to": 1}):
+            with self.subTest(move=move), self.assertRaises(ValidationError):
+                validate({"script": "s", "scenes": [{"visual": self.CLIP, "duration": 2, "reason": "r",
+                                                     "moves": [move]}]}, "storyboard")
+
+
 class TestBuildingTheProject(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
@@ -199,6 +250,129 @@ class TestBuildingTheProject(unittest.TestCase):
         out.with_suffix(".json").write_text(json.dumps(
             [{"start": 0.1 + 0.25 * i, "end": 0.35 + 0.25 * i, "text": w} for i, w in enumerate(text.split())]))
         return _tone(out, 1.0)
+
+    def _walk(self, seconds: float = 3.0, speech: float = 0.0) -> dict:
+        """A clip of the creator's, studied: `speech` seconds of talking heard in it."""
+        clip = self.folder / "walk.mp4"
+        subprocess.run([_find_tool("ffmpeg"), "-v", "error", "-f", "lavfi", "-i",
+                        f"testsrc2=size=1920x1080:rate=30:duration={seconds}", "-pix_fmt", "yuv420p", str(clip)],
+                       check=True)
+        (self.folder / "eyes" / "walk").mkdir(parents=True)
+        (self.folder / "eyes" / "walk" / "study.json").write_text(json.dumps({"speech_seconds": speech}))
+        return {"footage": [], "music": [], "assets": [{"path": clip.as_posix(), "kind": "clip", "duration": seconds,
+                                                        "size": "1920x1080", "eyes": "eyes/walk"}]}
+
+    def _move_problems(self, inputs: dict, scene: dict, brief: dict = BRIEF, **extra) -> list[str]:
+        board = {"script": "s", "scenes": [{"reason": "r", **scene}], **extra}
+        validate(board, "storyboard")
+        return produce.check_buildable(self.folder, board, brief, inputs)
+
+    def test_a_ramp_on_a_clip_with_talking_is_refused(self):
+        found = self._move_problems(self._walk(3.0, speech=5.0), {
+            "visual": {"type": "asset", "path": "walk.mp4"}, "duration": 2.0,
+            "moves": [{"move": "ramp", "speed": 2, "from": 0.5, "to": 1.0}]})
+        self.assertEqual(found, ["scene 1: a ramp would change the voice; walk.mp4 has 5.0s of talking"])
+
+    def test_a_ramp_short_of_clip_says_how_much_is_missing(self):
+        found = self._move_problems(self._walk(3.0), {
+            "visual": {"type": "asset", "path": "walk.mp4"}, "duration": 4.0,
+            "moves": [{"move": "ramp", "speed": 2, "from": 0.0, "to": 3.0}]})
+        self.assertEqual(len(found), 1, found)
+        self.assertRegex(found[0], r"^scene 1: the ramp needs \d+\.\ds of the clip from 0\.0s, and it has 3\.0s$")
+
+    def test_a_punch_at_words_not_said_is_refused(self):
+        if not FOOTAGE.exists():
+            self.skipTest("media not present")
+        (self.folder / "f").mkdir()
+        (self.folder / "f" / "timing.json").write_text(json.dumps({"words": [
+            {"start": 2.0, "end": 2.3, "text": " the"}, {"start": 2.3, "end": 2.6, "text": " turn"}]}))
+        inputs = {"footage": [{"name": FOOTAGE.name, "source": FOOTAGE.as_posix(), "duration": 25.7,
+                               "folder": "f"}], "assets": [], "music": []}
+        found = self._move_problems(inputs, {
+            "visual": {"type": "footage", "source": FOOTAGE.name, "start": 1.0, "end": 4.0},
+            "moves": [{"move": "punch", "at": "the spin"}]}, dict(BRIEF, aspect="16:9"))
+        self.assertEqual(found, ["scene 1: its punch is at 'the spin', which is not said in it"])
+
+    def test_bottom_right_is_refused_in_a_reel(self):
+        found = self._move_problems({"footage": [], "assets": [], "music": []}, {
+            "visual": {"type": "title", "text": "Hi"}, "duration": 2.0, "caption": "TAG"},
+            caption_style={"place": "bottom_right"})
+        self.assertEqual(found, ["caption_style: bottom_right is where the platform's buttons sit in a "
+                                 "9:16 video; put the captions in another place"])
+
+    def _turning(self, pauses=()) -> dict:
+        (self.folder / "f").mkdir()
+        (self.folder / "f" / "timing.json").write_text(json.dumps({"words": [
+            {"start": 2.0, "end": 2.3, "text": " the"}, {"start": 2.3, "end": 2.6, "text": " turn"}],
+            "pauses": list(pauses)}))
+        return {"footage": [{"name": FOOTAGE.name, "source": FOOTAGE.as_posix(), "duration": 25.7,
+                             "folder": "f"}], "assets": [], "music": []}
+
+    def test_a_punch_at_words_lands_on_them(self):
+        if not FOOTAGE.exists():
+            self.skipTest("media not present")
+        board = {"script": "s", "scenes": [
+            {"visual": {"type": "footage", "source": FOOTAGE.name, "start": 1.0, "end": 4.0}, "reason": "r",
+             "moves": [{"move": "punch", "at": "the turn", "until": 3.5}]}]}
+        ir = produce.build_ir(self.folder, board, dict(BRIEF, aspect="16:9"), self._turning())
+        validate(ir, "ir")
+        self.assertEqual(ir["tracks"][0]["clips"][0]["transform"]["scale"], [
+            {"at": 2.0, "value": 1.0}, {"at": round(2.0 + 1 / 30, 6), "value": 1.15, "curve": "hold"},
+            {"at": 3.5, "value": 1.15}, {"at": round(3.5 + 1 / 30, 6), "value": 1.0, "curve": "hold"}])
+
+    def test_a_punch_holds_across_the_pauses_cut_inside_its_scene(self):
+        if not FOOTAGE.exists():
+            self.skipTest("media not present")
+        board = {"script": "s", "scenes": [
+            {"visual": {"type": "footage", "source": FOOTAGE.name, "start": 1.0, "end": 6.0}, "reason": "r",
+             "moves": [{"move": "punch", "at": 2.0, "zoom": 1.2}]}]}
+        ir = produce.build_ir(self.folder, board, dict(BRIEF, aspect="16:9"),
+                              self._turning([{"start": 3.0, "end": 5.0}]))
+        clips = ir["tracks"][0]["clips"]
+        self.assertGreater(len(clips), 1)
+        self.assertTrue(all(c["transform"]["scale"] == clips[0]["transform"]["scale"] for c in clips))
+        self.assertEqual(clips[0]["transform"]["scale"][1]["value"], 1.2)
+
+    def test_a_ramped_clip_keeps_the_scene_s_timeline_length(self):
+        inputs = {"footage": [], "music": [],
+                  "assets": [{"path": "C:/x/walk.mp4", "kind": "clip", "duration": 10.0, "size": "1920x1080"}]}
+        ramp = {"move": "ramp", "speed": 2, "from": 1.0, "to": 2.0}
+        board = {"script": "s", "scenes": [{"visual": {"type": "asset", "path": "walk.mp4"}, "duration": 4.0,
+                                            "reason": "r", "moves": [ramp]}]}
+        ir = produce.build_ir(self.folder, board, dict(BRIEF, aspect="16:9"), inputs)
+        validate(ir, "ir")
+        clip = ir["tracks"][0]["clips"][0]
+        self.assertEqual(clip["speed"], motion.speed_keys(ramp))
+        self.assertAlmostEqual(clip["timeline_duration"], 4.0, places=4)
+        self.assertAlmostEqual(clip["source_out"], motion.source_after(motion.speed_keys(ramp), 0.0, 4.0), places=5)
+        self.assertEqual(clip["volume_db"], produce.UNDER_NARRATION_DB)
+
+    def test_an_image_with_a_push_is_made_still_and_pushed_by_keyframes(self):
+        board = {"script": "s", "scenes": [{"visual": {"type": "asset", "path": "shot.png"}, "duration": 2.0,
+                                            "reason": "r", "moves": [{"move": "push"}]}]}
+        inputs = self._image()
+        with mock.patch.object(produce, "still_to_clip") as still:
+            ir = produce.build_ir(self.folder, board, BRIEF, inputs)
+        self.assertEqual(still.call_args.kwargs, {"zoom": False})
+        self.assertEqual(ir["tracks"][0]["clips"][0]["transform"],
+                         {"fill": True, "scale": [{"at": 0.0, "value": 1.0}, {"at": 2.0, "value": 1.1}]})
+        with mock.patch.object(produce, "still_to_clip") as still:
+            board["scenes"][0].pop("moves")
+            produce.build_ir(self.folder, board, BRIEF, inputs)
+        self.assertEqual(still.call_args.kwargs, {})         # its baked push, as before
+
+    def test_caption_style_reaches_the_scene_captions_only(self):
+        board = {"script": "s", "spoken_captions": True, "caption_style": {"place": "top_left", "size": "small"},
+                 "scenes": [{"visual": {"type": "title", "text": "Hook"}, "narration": "Meet Nomad",
+                             "caption": "GREY HENLEY", "reason": "r"},
+                            {"visual": {"type": "title", "text": "Next"}, "narration": "Only today", "reason": "r"}]}
+        with mock.patch.object(produce.voiceover, "speak", self._said), \
+                mock.patch.object(produce.hyperframes, "render", lambda c, out, fps: out):
+            ir = produce.build_ir(self.folder, board, BRIEF, {"footage": [], "assets": [], "music": []})
+        captions = next(t for t in ir["tracks"] if t["id"] == "Captions")["clips"]
+        fixed = [c for c in captions if c.get("text") == "GREY HENLEY"]
+        self.assertEqual([c["generator_params"] for c in fixed], [{"place": "top_left", "size": "small"}])
+        self.assertTrue(all("generator_params" not in c for c in captions if c.get("text") != "GREY HENLEY"))
 
     def _image(self):
         image = self.folder / "shot.png"
@@ -516,7 +690,7 @@ class TestBuildingTheProject(unittest.TestCase):
         self.assertEqual(len(report["scenes"]), 5)
         self.assertEqual(report["scenes"][1], {"start": 2.0, "end": 4.0})
         self.assertEqual((report["seconds"], report["target_seconds"]), (9.0, 15))
-        self.assertEqual(report["picture"], {"skipped": "OpenShot is not installed"})
+        self.assertEqual(report["picture"], {"skipped": "Frameflow could not draw the frames: not in a test"})
         self.assertEqual(report["of"], produce.source_digest(self.folder))
 
     def test_a_build_that_fails_while_writing_the_project_leaves_no_older_report(self):
@@ -550,26 +724,27 @@ class TestBuildingTheProject(unittest.TestCase):
             {"visual": {"type": "asset", "path": "walk.mp4"}, "narration": "Meet it", "reason": "r"}]}
         sizes = []
 
-        def render(project, out, width, height):
-            sizes.append((width, height))
+        def render(ir, out, width, height):
+            sizes.append((ir["project"]["width"], ir["project"]["height"], width, height))
             out.write_bytes(b"mp4")
             return out
         with mock.patch.object(produce.preview, "render", render):
             out = self._built(inputs, board)
         self.assertIn("==> Making a preview to watch in the app\n", out)
-        self.assertEqual(sizes, [(960, 540)])          # the 16:9 project's 1920x1080, at 540 on its shorter side
+        self.assertEqual(sizes, [(1920, 1080, 960, 540)])     # the build's IR, at 540 on its shorter side
         self.assertEqual(json.loads((self.folder / produce.REPORT_FILE).read_text())["preview"],
                          "Nomad-reel-preview.mp4")
 
-    def test_a_build_without_openshot_says_the_preview_was_skipped(self):
+    def test_a_preview_that_cannot_render_says_it_was_skipped(self):
         inputs = {"footage": [], "music": [],
                   "assets": [{"path": "C:/x/walk.mp4", "kind": "clip", "duration": 5.0, "size": "1920x1080"}]}
         board = {"script": "s", "scenes": [
             {"visual": {"type": "asset", "path": "walk.mp4"}, "narration": "Meet it", "reason": "r"}]}
-        self.assertIn("==> Making a preview to watch in the app\n    skipped: OpenShot is not installed\n",
+        self.assertIn("==> Making a preview to watch in the app\n"
+                      "    skipped: Frameflow could not render the preview: not in a test\n",
                       self._built(inputs, board))
         self.assertEqual(json.loads((self.folder / produce.REPORT_FILE).read_text())["preview"],
-                         {"skipped": "OpenShot is not installed"})
+                         {"skipped": "Frameflow could not render the preview: not in a test"})
 
     def test_the_report_is_written_before_the_preview_is_made(self):
         inputs = {"footage": [], "music": [],
@@ -578,14 +753,14 @@ class TestBuildingTheProject(unittest.TestCase):
             {"visual": {"type": "asset", "path": "walk.mp4"}, "narration": "Meet it", "reason": "r"}]}
         seen = []
 
-        def render(project, out, width, height):
+        def render(ir, out, width, height):
             seen.append(json.loads((self.folder / produce.REPORT_FILE).read_text()))
             out.write_bytes(b"mp4")
             return out
         with mock.patch.object(produce.preview, "render", render):
             self._built(inputs, board)
         self.assertIn("joins", seen[0])
-        self.assertEqual(seen[0]["picture"], {"skipped": "OpenShot is not installed"})
+        self.assertEqual(seen[0]["picture"], {"skipped": "Frameflow could not draw the frames: not in a test"})
         self.assertNotIn("preview", seen[0])
         report = json.loads((self.folder / produce.REPORT_FILE).read_text())
         self.assertEqual(report, dict(seen[0], preview="Nomad-reel-preview.mp4"))
@@ -597,16 +772,16 @@ class TestBuildingTheProject(unittest.TestCase):
             {"visual": {"type": "asset", "path": "walk.mp4"}, "narration": "Meet it", "reason": "r"}]}
         seen = []
 
-        def render(project, out, width, height):
+        def render(ir, out, width, height):
             seen.append(json.loads((self.folder / produce.REPORT_FILE).read_text()))
-            raise produce.preview.PreviewError("OpenShot could not render the preview: out of memory")
+            raise produce.preview.PreviewError("Frameflow could not render the preview: out of memory")
         with mock.patch.object(produce.preview, "render", render):
             out = self._built(inputs, board)
         self.assertIn("==> Making a preview to watch in the app\n"
-                      "    skipped: OpenShot could not render the preview: out of memory\n", out)
+                      "    skipped: Frameflow could not render the preview: out of memory\n", out)
         report = json.loads((self.folder / produce.REPORT_FILE).read_text())
         self.assertEqual(report, dict(seen[0], preview={
-            "skipped": "OpenShot could not render the preview: out of memory"}))
+            "skipped": "Frameflow could not render the preview: out of memory"}))
 
     def test_a_new_build_removes_the_old_preview_first(self):
         inputs = {"footage": [], "music": [],
@@ -687,11 +862,13 @@ class TestBuildingTheProject(unittest.TestCase):
         for name, document in (("inputs.json", inputs), ("brief.json", dict(BRIEF, aspect="16:9", fps=30)),
                                ("storyboard.json", board)):
             (self.folder / name).write_text(json.dumps(document))
-        editor = dataclasses.replace(produce.EDITORS[produce.DEFAULT], compile_file=lambda ir, out: Path(out),
-                                     render_audio=lambda project, wav: Path(wav))
+        editor = dataclasses.replace(produce.EDITORS[produce.DEFAULT], compile_file=lambda ir, out: Path(out))
         out = io.StringIO()
         with mock.patch.dict(produce.EDITORS, {produce.DEFAULT: editor}), \
                 mock.patch.object(produce.openshot_build, "install_dir", lambda: None), \
+                mock.patch.object(produce.look.render, "frames", _unrendered), \
+                mock.patch.object(produce.preview, "video", _unrendered), \
+                mock.patch.object(verify_cuts.render, "sound", lambda ir, out, **how: Path(out)), \
                 mock.patch.object(verify_cuts, "find_whisper_cli", lambda: Path("whisper-cli")), \
                 mock.patch.object(verify_cuts, "find_model", lambda model: Path("model.bin")), \
                 mock.patch.object(verify_cuts, "_hear",
@@ -731,6 +908,20 @@ class TestCuttingToTheBeat(unittest.TestCase):
         grid = [round(0.2 + 0.6 * k, 6) for k in range(60)]
         ir = self._build([{"visual": {"type": "title", "text": "Meet it"}, "narration": "Meet it", "reason": "r"}], grid)
         self.assertEqual(next(t for t in ir["tracks"] if t["id"] == "Graphics")["clips"][0]["timeline_duration"], 2.0)
+
+    def test_the_beat_moves_only_the_part_after_a_ramp(self):
+        clip = {"assets": [{"path": "C:/x/walk.mp4", "kind": "clip", "duration": 20.0, "size": "1920x1080"}]}
+        ramp = {"move": "ramp", "speed": 2, "from": 0.5, "to": 1.0}
+        ir = self._build([{"visual": {"type": "asset", "path": "walk.mp4"}, "duration": 1.9, "reason": "r",
+                           "moves": [ramp]}], self.GRID, clip)
+        walk = ir["tracks"][0]["clips"][0]
+        self.assertEqual((walk["timeline_duration"], walk["speed"]), (2.1, motion.speed_keys(ramp)))
+
+    def test_a_ramp_reaching_the_scene_s_end_leaves_the_cut_where_it_was(self):
+        clip = {"assets": [{"path": "C:/x/walk.mp4", "kind": "clip", "duration": 20.0, "size": "1920x1080"}]}
+        ir = self._build([{"visual": {"type": "asset", "path": "walk.mp4"}, "duration": 1.9, "reason": "r",
+                           "moves": [{"move": "ramp", "speed": 2, "from": 0.5, "to": 9.0}]}], self.GRID, clip)
+        self.assertAlmostEqual(ir["tracks"][0]["clips"][0]["timeline_duration"], 1.9, places=4)
 
     def test_a_cut_never_runs_past_the_end_of_a_clip(self):
         clip = {"assets": [{"path": "C:/x/walk.mp4", "kind": "clip", "duration": 2.0, "size": "1920x1080"}]}
@@ -911,6 +1102,14 @@ class TestDirectionInProduce(unittest.TestCase):
         self.assertIn("The reel reads like its own label.", directed)
         self.assertLess(directed.index("## Direction"), directed.index("## How"))
         self.assertEqual(directed.replace(produce.direction.storyboard_section(self.video) + "\n", ""), plain)
+
+    def test_the_request_offers_moves_with_restraint(self):
+        request = produce.storyboard_request(self.video).read_text(encoding="utf-8")
+        for word in ("`punch`", "`push`", "`pull`", "`ramp`", "`caption_style`"):
+            self.assertIn(word, request)
+        self.assertIn("never the same move on every cut", request)
+        self.assertIn("where the direction's Camera or Signature move asks", request)
+        self.assertIn("no moves unless the brief asks for them", request)
 
     def test_direction_is_refused_before_the_brief_is_confirmed(self):              # Review Focus 2
         (self.video / produce.BRIEF_FILE).write_text(json.dumps(dict(BRIEF, open_questions=["Price?"])),
@@ -1179,6 +1378,41 @@ class TestLook(unittest.TestCase):
         with self.assertRaises(produce.ProduceError) as cm:
             produce.look_at(self.video)
         self.assertIn("build the video first", str(cm.exception))
+
+
+class TestRenderingTheVideo(unittest.TestCase):
+    """--render: the built project, as the creator left it, as a full-size MP4 beside it."""
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.video = Path(tmp.name)
+        (self.video / produce.BRIEF_FILE).write_text(json.dumps(BRIEF), encoding="utf-8")
+
+    def test_produce_render_needs_a_build(self):
+        with self.assertRaisesRegex(produce.ProduceError, "^build the video first: --render renders its project$"):
+            produce.render_video(self.video)
+
+    def test_produce_render_writes_the_mp4_beside_the_project(self):
+        from project.parse_osp import parse_osp
+        project = produce.project_path(self.video, BRIEF)
+        project.write_bytes((Path(__file__).resolve().parent.parent / "examples" / "openshot-saved.osp").read_bytes())
+        project.with_suffix(".mp4").write_bytes(b"the last --render")     # a second --render replaces its own
+        rendered = []
+
+        def video(ir, out, size=None):
+            rendered.append((ir, out))
+            return Path(out)
+        with mock.patch.object(produce.render, "video", video), contextlib.redirect_stdout(io.StringIO()):
+            out = produce.render_video(self.video)
+        self.assertEqual(rendered, [(parse_osp(project), project.with_suffix(".mp4"))])
+        self.assertEqual(out, project.with_suffix(".mp4"))
+
+    def test_produce_render_of_an_unreadable_project_is_a_render_error(self):
+        project = produce.project_path(self.video, BRIEF)
+        project.write_text("{ half a project", encoding="utf-8")
+        with self.assertRaisesRegex(RenderError, "^cannot read "):
+            produce.render_video(self.video)
 
 
 if __name__ == "__main__":

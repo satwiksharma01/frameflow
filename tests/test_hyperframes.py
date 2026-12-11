@@ -21,6 +21,34 @@ class TestCard(unittest.TestCase):
         self.assertIn("&lt;b&gt;Tom &amp; Jerry&lt;/b&gt;", page)
         self.assertNotIn("<b>Tom", page)
 
+    def test_each_place_sets_its_css(self):
+        expected = {  # in a 1080x1920 reel: sides 6% of the width (65 px), the top 12% (230 px) kept clear
+            "low": "left:50%;bottom:211px",
+            "top": "left:50%;top:230px",
+            "centre": "left:50%;top:50%",
+            "top_left": "left:65px;top:230px",
+            "top_right": "right:65px;top:230px",
+            "bottom_left": "left:65px;bottom:211px",
+        }
+        for place, css in expected.items():
+            with self.subTest(place=place):
+                self.assertIn(f"position:absolute;{css};", hyperframes.card_html("TAG", 1080, 1920, 30, 2, place=place))
+        # In 16:9 the top margin is 4% of the height.
+        self.assertIn("position:absolute;left:115px;top:43px;", hyperframes.card_html("TAG", 1920, 1080, 30, 2,
+                                                                                      place="top_left"))
+        self.assertIn("text-align:right", hyperframes.card_html("TAG", 1920, 1080, 30, 2, place="top_right"))
+
+    def test_low_is_today_s_caption(self):
+        self.assertEqual(hyperframes.card_html("TAG", 1080, 1920, 30, 2, place="low"),
+                         hyperframes.card_html("TAG", 1080, 1920, 30, 2))
+
+    def test_small_is_half_the_type(self):
+        regular = hyperframes.card_html("TAG", 1080, 1920, 30, 2)
+        small = hyperframes.card_html("TAG", 1080, 1920, 30, 2, size="small")
+        self.assertIn("font-size:60px", regular)
+        self.assertIn("font-size:30px", small)
+        self.assertIn("padding:13px 22px", small)
+
     def test_the_card_takes_the_projects_size(self):
         page = hyperframes.card_html("Hi", 1080, 1920, 30, 2)
         self.assertIn('data-width="1080" data-height="1920"', page)

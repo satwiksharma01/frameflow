@@ -5,9 +5,9 @@ timeline involves no judgement, so it happens in code the model never touches.
 """
 from pathlib import Path
 
-from project.validate import validate
+from project.validate import IR_SCHEMA_VERSION, validate
 
-SCHEMA_VERSION = "0.2.0"
+SCHEMA_VERSION = IR_SCHEMA_VERSION
 _PRECISION = 6
 
 

@@ -235,10 +235,9 @@ def apply_change(project: Project, doc: dict, verify: bool = True) -> Path | Non
         before = _joins(project.ir)
         fps = new_ir["project"]["fps"]
         try:
-            checks = verify_joins(new_ir, project.timing, project.path, include=lambda a, b: (
+            checks = verify_joins(new_ir, project.timing, include=lambda a, b: (
                 source_key(a["source"]), round(a["source_out"] * fps),
-                source_key(b["source"]), round(b["source_in"] * fps)) not in before,
-                render=editor.render_audio)
+                source_key(b["source"]), round(b["source_in"] * fps)) not in before)
         except VerificationError as e:
             print(f"    skipped: {e}")
         else:
@@ -246,8 +245,7 @@ def apply_change(project: Project, doc: dict, verify: bool = True) -> Path | Non
             print(f"    {len(checks) - len(suspect)} of {len(checks)} new joins sound clean")
             for c in suspect:
                 print(f"    ! {c.summary}")
-        if editor.suffix == ".osp":
-            look.report(project.path, new_ir)
+        look.report(new_ir)
     return project.path
 
 
