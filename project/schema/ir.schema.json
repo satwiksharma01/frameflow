@@ -9,7 +9,7 @@
   "properties": {
     "schema_version": {
       "type": "string",
-      "const": "0.3.0"
+      "const": "0.4.0"
     },
     "project": {
       "type": "object",
@@ -114,10 +114,11 @@
         "fade_in": { "$ref": "#/$defs/fade" },
         "fade_out": { "$ref": "#/$defs/fade" },
         "text": { "type": "string" },
-        "style": { "type": "string" },
+        "style": { "type": "string", "description": "The type style a `type` clip is drawn in, by name: one of the library's (library/type/styles.json) or of its video's project's own (projects/<slug>/type.json). frameflow when absent." },
         "generator": {
           "type": "string",
-          "enum": ["hyperframes", "remotion"]
+          "enum": ["hyperframes", "remotion", "type"],
+          "description": "What makes a clip that has no source: type draws its text with Frameflow's type library, in its style and its generator_params' layout (title, lower, lower_third or product), place, size, subtitle and price; hyperframes renders the HyperFrames project folder in its generator_params' composition, and nothing else. Once made, the clip has its file as its source."
         },
         "generator_params": { "type": "object" }
       }

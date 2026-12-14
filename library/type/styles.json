@@ -1,0 +1,7287 @@
+{
+  "frameflow": {
+    "description": "Frameflow's own look: bold white type on a dark plate, spoken words in heavy capitals.",
+    "tags": [
+      "bold",
+      "plate",
+      "default"
+    ],
+    "title": {
+      "face": {
+        "family": "Arimo",
+        "weight": 700
+      },
+      "size": 96,
+      "case": "as_written",
+      "letter_spacing": 0,
+      "line_height": 1.2,
+      "colour": "#FFFFFF",
+      "accent": "#FFE14D",
+      "plate": {
+        "shape": "box",
+        "colour": "#101827",
+        "opacity": 0.78,
+        "radius": 22,
+        "padding": [
+          26,
+          44
+        ]
+      },
+      "entrance": {
+        "kind": "rise",
+        "seconds": 0.4,
+        "distance": 90
+      },
+      "exit": {
+        "kind": "reverse",
+        "seconds": 0.3
+      }
+    },
+    "caption": {
+      "face": {
+        "family": "Arimo",
+        "weight": 700
+      },
+      "size": 60,
+      "case": "as_written",
+      "letter_spacing": 0,
+      "line_height": 1.2,
+      "colour": "#FFFFFF",
+      "accent": "#FFE14D",
+      "plate": {
+        "shape": "box",
+        "colour": "#101827",
+        "opacity": 0.78,
+        "radius": 22,
+        "padding": [
+          26,
+          44
+        ]
+      },
+      "entrance": {
+        "kind": "rise",
+        "seconds": 0.4,
+        "distance": 90
+      },
+      "exit": {
+        "kind": "reverse",
+        "seconds": 0.3
+      },
+      "place": "low"
+    },
+    "card": {
+      "face": {
+        "family": "Arimo",
+        "weight": 700
+      },
+      "size": 60,
+      "case": "as_written",
+      "letter_spacing": 0,
+      "line_height": 1.2,
+      "colour": "#FFFFFF",
+      "accent": "#FFE14D",
+      "plate": {
+        "shape": "box",
+        "colour": "#101827",
+        "opacity": 0.78,
+        "radius": 22,
+        "padding": [
+          26,
+          44
+        ]
+      },
+      "entrance": {
+        "kind": "rise",
+        "seconds": 0.4,
+        "distance": 90
+      },
+      "exit": {
+        "kind": "reverse",
+        "seconds": 0.3
+      },
+      "sub_size": 38
+    },
+    "words": {
+      "face": {
+        "family": "Archivo Black",
+        "weight": 400
+      },
+      "case": "upper",
+      "letter_spacing": 0,
+      "line_height": 1.15,
+      "colour": "#FFFFFF",
+      "accent": "#FFE14D",
+      "plate": {
+        "shape": "none",
+        "colour": "#101827",
+        "opacity": 0,
+        "radius": 0,
+        "padding": [
+          0,
+          0
+        ]
+      },
+      "place": "low",
+      "outline": {
+        "colour": "contrast",
+        "width": 10
+      },
+      "shadow": {
+        "x": 0,
+        "y": 6,
+        "blur": 14,
+        "colour": "#000000",
+        "opacity": 0.55
+      },
+      "lines": {
+        "portrait": {
+          "size": 84,
+          "chars": 14
+        },
+        "landscape": {
+          "size": 72,
+          "chars": 28
+        }
+      },
+      "gap": 16,
+      "word": {
+        "pop": {
+          "seconds": 0.12,
+          "from": 0.7
+        },
+        "mark": "colour"
+      },
+      "entrance": {
+        "kind": "none",
+        "seconds": 0
+      },
+      "exit": {
+        "kind": "none",
+        "seconds": 0
+      }
+    }
+  },
+  "punch": {
+    "description": "Hard-hitting creator captions: heavy capitals with a thick black edge, the said word in hot orange.",
+    "tags": [
+      "bold",
+      "creator",
+      "loud",
+      "shorts",
+      "captions"
+    ],
+    "title": {
+      "face": {
+        "family": "Gabarito",
+        "weight": 900
+      },
+      "size": 120,
+      "case": "upper",
+      "letter_spacing": -0.01,
+      "line_height": 1.05,
+      "colour": "#FFFFFF",
+      "accent": "#FF5A1F",
+      "plate": {
+        "shape": "none",
+        "colour": "#000000",
+        "opacity": 0,
+        "radius": 0,
+        "padding": [
+          0,
+          0
+        ]
+      },
+      "outline": {
+        "colour": "#000000",
+        "width": 10
+      },
+      "shadow": {
+        "x": 0,
+        "y": 6,
+        "blur": 0,
+        "colour": "#000000",
+        "opacity": 0.5
+      },
+      "entrance": {
+        "kind": "pop",
+        "seconds": 0.18
+      },
+      "exit": {
+        "kind": "none",
+        "seconds": 0
+      }
+    },
+    "caption": {
+      "face": {
+        "family": "Gabarito",
+        "weight": 800
+      },
+      "size": 62,
+      "case": "as_written",
+      "letter_spacing": 0,
+      "line_height": 1.2,
+      "colour": "#FFFFFF",
+      "accent": "#FF5A1F",
+      "plate": {
+        "shape": "none",
+        "colour": "#000000",
+        "opacity": 0,
+        "radius": 0,
+        "padding": [
+          0,
+          0
+        ]
+      },
+      "outline": {
+        "colour": "#000000",
+        "width": 8
+      },
+      "shadow": {
+        "x": 0,
+        "y": 5,
+        "blur": 0,
+        "colour": "#000000",
+        "opacity": 0.5
+      },
+      "entrance": {
+        "kind": "pop",
+        "seconds": 0.18
+      },
+      "exit": {
+        "kind": "none",
+        "seconds": 0
+      },
+      "place": "low"
+    },
+    "card": {
+      "face": {
+        "family": "Gabarito",
+        "weight": 900
+      },
+      "size": 62,
+      "case": "as_written",
+      "letter_spacing": 0,
+      "line_height": 1.1,
+      "colour": "#FFFFFF",
+      "accent": "#111111",
+      "plate": {
+        "shape": "box",
+        "colour": "#FF5A1F",
+        "opacity": 1,
+        "radius": 16,
+        "padding": [
+          18,
+          30
+        ]
+      },
+      "entrance": {
+        "kind": "pop",
+        "seconds": 0.18
+      },
+      "exit": {
+        "kind": "reverse",
+        "seconds": 0.2
+      },
+      "sub_size": 38
+    },
+    "words": {
+      "face": {
+        "family": "Gabarito",
+        "weight": 900
+      },
+      "case": "upper",
+      "letter_spacing": 0,
+      "line_height": 1.05,
+      "colour": "#FFFFFF",
+      "accent": "#FF5A1F",
+      "plate": {
+        "shape": "none",
+        "colour": "#000000",
+        "opacity": 0,
+        "radius": 0,
+        "padding": [
+          0,
+          0
+        ]
+      },
+      "place": "low",
+      "outline": {
+        "colour": "#000000",
+        "width": 12
+      },
+      "shadow": {
+        "x": 0,
+        "y": 6,
+        "blur": 0,
+        "colour": "#000000",
+        "opacity": 0.5
+      },
+      "lines": {
+        "portrait": {
+          "size": 96,
+          "chars": 14
+        },
+        "landscape": {
+          "size": 80,
+          "chars": 33
+        }
+      },
+      "gap": 14,
+      "word": {
+        "pop": {
+          "seconds": 0.1,
+          "from": 0.5
+        },
+        "mark": "colour"
+      },
+      "entrance": {
+        "kind": "none",
+        "seconds": 0
+      },
+      "exit": {
+        "kind": "none",
+        "seconds": 0
+      }
+    }
+  },
+  "highlighter": {
+    "description": "Study-notes captions: clear sentence case, the said word swiped in highlighter pink.",
+    "tags": [
+      "creator",
+      "education",
+      "highlight",
+      "clear",
+      "captions"
+    ],
+    "title": {
+      "face": {
+        "family": "Lexend",
+        "weight": 800
+      },
+      "size": 100,
+      "case": "as_written",
+      "letter_spacing": -0.02,
+      "line_height": 1.1,
+      "colour": "#FFFFFF",
+      "accent": "#FFFFFF",
+      "plate": {
+        "shape": "box",
+        "colour": "#FF2E93",
+        "opacity": 1,
+        "radius": 6,
+        "padding": [
+          20,
+          34
+        ]
+      },
+      "entrance": {
+        "kind": "pop",
+        "seconds": 0.2
+      },
+      "exit": {
+        "kind": "fade",
+        "seconds": 0.25
+      }
+    },
+    "caption": {
+      "face": {
+        "family": "Lexend",
+        "weight": 600
+      },
+      "size": 52,
+      "case": "as_written",
+      "letter_spacing": 0,
+      "line_height": 1.2,
+      "colour": "#FFFFFF",
+      "accent": "#FF2E93",
+      "plate": {
+        "shape": "none",
+        "colour": "#000000",
+        "opacity": 0,
+        "radius": 0,
+        "padding": [
+          0,
+          0
+        ]
+      },
+      "outline": {
+        "colour": "#111111",
+        "width": 4
+      },
+      "shadow": {
+        "x": 0,
+        "y": 3,
+        "blur": 10,
+        "colour": "#000000",
+        "opacity": 0.6
+      },
+      "entrance": {
+        "kind": "fade",
+        "seconds": 0.25
+      },
+      "exit": {
+        "kind": "fade",
+        "seconds": 0.25
+      },
+      "place": "low"
+    },
+    "card": {
+      "face": {
+        "family": "Lexend",
+        "weight": 700
+      },
+      "size": 54,
+      "case": "as_written",
+      "letter_spacing": 0,
+      "line_height": 1.15,
+      "colour": "#111111",
+      "accent": "#FF2E93",
+      "plate": {
+        "shape": "box",
+        "colour": "#FFFFFF",
+        "opacity": 0.95,
+        "radius": 6,
+        "padding": [
+          18,
+          28
+        ]
+      },
+      "entrance": {
+        "kind": "rise",
+        "seconds": 0.3,
+        "distance": 40
+      },
+      "exit": {
+        "kind": "reverse",
+        "seconds": 0.25
+      },
+      "sub_size": 36
+    },
+    "words": {
+      "face": {
+        "family": "Lexend",
+        "weight": 700
+      },
+      "case": "as_written",
+      "letter_spacing": -0.01,
+      "line_height": 1.15,
+      "colour": "#FFFFFF",
+      "accent": "#FF2E93",
+      "plate": {
+        "shape": "none",
+        "colour": "#000000",
+        "opacity": 0,
+        "radius": 0,
+        "padding": [
+          0,
+          0
+        ]
+      },
+      "place": "low",
+      "outline": {
+        "colour": "#111111",
+        "width": 6
+      },
+      "shadow": {
+        "x": 0,
+        "y": 3,
+        "blur": 10,
+        "colour": "#000000",
+        "opacity": 0.5
+      },
+      "lines": {
+        "portrait": {
+          "size": 78,
+          "chars": 19
+        },
+        "landscape": {
+          "size": 66,
+          "chars": 36
+        }
+      },
+      "gap": 16,
+      "word": {
+        "pop": {
+          "seconds": 0.1,
+          "from": 0.8
+        },
+        "mark": "box"
+      },
+      "entrance": {
+        "kind": "none",
+        "seconds": 0
+      },
+      "exit": {
+        "kind": "none",
+        "seconds": 0
+      }
+    }
+  },
+  "sticker": {
+    "description": "Sticker-like captions: chunky rounded letters with a thick plum edge and pink for the said word; writes Hindi too.",
+    "tags": [
+      "playful",
+      "rounded",
+      "bold",
+      "kids",
+      "hindi"
+    ],
+    "title": {
+      "face": {
+        "family": "Baloo 2",
+        "weight": 800
+      },
+      "size": 116,
+      "case": "as_written",
+      "letter_spacing": 0,
+      "line_height": 1.1,
+      "colour": "#FFFFFF",
+      "accent": "#FF5FA2",
+      "plate": {
+        "shape": "none",
+        "colour": "#000000",
+        "opacity": 0,
+        "radius": 0,
+        "padding": [
+          0,
+          0
+        ]
+      },
+      "outline": {
+        "colour": "#2A0F3D",
+        "width": 12
+      },
+      "shadow": {
+        "x": 0,
+        "y": 6,
+        "blur": 0,
+        "colour": "#2A0F3D",
+        "opacity": 0.8
+      },
+      "entrance": {
+        "kind": "pop",
+        "seconds": 0.25
+      },
+      "exit": {
+        "kind": "reverse",
+        "seconds": 0.2
+      }
+    },
+    "caption": {
+      "face": {
+        "family": "Baloo 2",
+        "weight": 700
+      },
+      "size": 60,
+      "case": "as_written",
+      "letter_spacing": 0,
+      "line_height": 1.15,
+      "colour": "#FFFFFF",
+      "accent": "#FF5FA2",
+      "plate": {
+        "shape": "pill",
+        "colour": "#FF5FA2",
+        "opacity": 1,
+        "radius": 0,
+        "padding": [
+          12,
+          38
+        ]
+      },
+      "entrance": {
+        "kind": "pop",
+        "seconds": 0.22
+      },
+      "exit": {
+        "kind": "reverse",
+        "seconds": 0.2
+      },
+      "place": "low"
+    },
+    "card": {
+      "face": {
+        "family": "Baloo 2",
+        "weight": 800
+      },
+      "size": 62,
+      "case": "as_written",
+      "letter_spacing": 0,
+      "line_height": 1.1,
+      "colour": "#FFFFFF",
+      "accent": "#FF5FA2",
+      "plate": {
+        "shape": "box",
+        "colour": "#2A0F3D",
+        "opacity": 0.92,
+        "radius": 30,
+        "padding": [
+          16,
+          34
+        ]
+      },
+      "entrance": {
+        "kind": "pop",
+        "seconds": 0.22
+      },
+      "exit": {
+        "kind": "reverse",
+        "seconds": 0.2
+      },
+      "sub_size": 38
+    },
+    "words": {
+      "face": {
+        "family": "Baloo 2",
+        "weight": 800
+      },
+      "case": "as_written",
+      "letter_spacing": 0,
+      "line_height": 1.1,
+      "colour": "#FFFFFF",
+      "accent": "#FF7AB6",
+      "plate": {
+        "shape": "none",
+        "colour": "#000000",
+        "opacity": 0,
+        "radius": 0,
+        "padding": [
+          0,
+          0
+        ]
+      },
+      "place": "low",
+      "outline": {
+        "colour": "#2A0F3D",
+        "width": 12
+      },
+      "shadow": {
+        "x": 0,
+        "y": 5,
+        "blur": 0,
+        "colour": "#2A0F3D",
+        "opacity": 0.8
+      },
+      "lines": {
+        "portrait": {
+          "size": 92,
+          "chars": 18
+        },
+        "landscape": {
+          "size": 76,
+          "chars": 36
+        }
+      },
+      "gap": 14,
+      "word": {
+        "pop": {
+          "seconds": 0.15,
+          "from": 0.4
+        },
+        "mark": "colour"
+      },
+      "entrance": {
+        "kind": "none",
+        "seconds": 0
+      },
+      "exit": {
+        "kind": "none",
+        "seconds": 0
+      }
+    }
+  },
+  "shout": {
+    "description": "One or two words at a time, huge and centred: tall, tight condensed capitals for punchy edits.",
+    "tags": [
+      "loud",
+      "condensed",
+      "big",
+      "punchy",
+      "shorts"
+    ],
+    "title": {
+      "face": {
+        "family": "Saira Extra Condensed",
+        "weight": 900
+      },
+      "size": 190,
+      "case": "upper",
+      "letter_spacing": 0,
+      "line_height": 0.9,
+      "colour": "#FFFFFF",
+      "accent": "#FF2E4C",
+      "plate": {
+        "shape": "none",
+        "colour": "#000000",
+        "opacity": 0,
+        "radius": 0,
+        "padding": [
+          0,
+          0
+        ]
+      },
+      "outline": {
+        "colour": "#000000",
+        "width": 8
+      },
+      "shadow": {
+        "x": 0,
+        "y": 6,
+        "blur": 20,
+        "colour": "#000000",
+        "opacity": 0.5
+      },
+      "entrance": {
+        "kind": "pop",
+        "seconds": 0.15
+      },
+      "exit": {
+        "kind": "none",
+        "seconds": 0
+      }
+    },
+    "caption": {
+      "face": {
+        "family": "Saira Extra Condensed",
+        "weight": 800
+      },
+      "size": 88,
+      "case": "upper",
+      "letter_spacing": 0.01,
+      "line_height": 0.95,
+      "colour": "#FFFFFF",
+      "accent": "#FF2E4C",
+      "plate": {
+        "shape": "none",
+        "colour": "#000000",
+        "opacity": 0,
+        "radius": 0,
+        "padding": [
+          0,
+          0
+        ]
+      },
+      "outline": {
+        "colour": "#000000",
+        "width": 6
+      },
+      "shadow": {
+        "x": 0,
+        "y": 5,
+        "blur": 14,
+        "colour": "#000000",
+        "opacity": 0.5
+      },
+      "entrance": {
+        "kind": "pop",
+        "seconds": 0.15
+      },
+      "exit": {
+        "kind": "none",
+        "seconds": 0
+      },
+      "place": "low"
+    },
+    "card": {
+      "face": {
+        "family": "Saira Extra Condensed",
+        "weight": 900
+      },
+      "size": 110,
+      "case": "upper",
+      "letter_spacing": 0,
+      "line_height": 0.95,
+      "colour": "#FFFFFF",
+      "accent": "#FF2E4C",
+      "plate": {
+        "shape": "none",
+        "colour": "#000000",
+        "opacity": 0,
+        "radius": 0,
+        "padding": [
+          6,
+          22
+        ]
+      },
+      "outline": {
+        "colour": "#000000",
+        "width": 6
+      },
+      "shadow": {
+        "x": 0,
+        "y": 5,
+        "blur": 16,
+        "colour": "#000000",
+        "opacity": 0.55
+      },
+      "entrance": {
+        "kind": "pop",
+        "seconds": 0.15
+      },
+      "exit": {
+        "kind": "reverse",
+        "seconds": 0.15
+      },
+      "sub_size": 56
+    },
+    "words": {
+      "face": {
+        "family": "Saira Extra Condensed",
+        "weight": 900
+      },
+      "case": "upper",
+      "letter_spacing": 0,
+      "line_height": 0.95,
+      "colour": "#FFFFFF",
+      "accent": "#FF2E4C",
+      "plate": {
+        "shape": "none",
+        "colour": "#000000",
+        "opacity": 0,
+        "radius": 0,
+        "padding": [
+          0,
+          0
+        ]
+      },
+      "place": "centre",
+      "outline": {
+        "colour": "#000000",
+        "width": 10
+      },
+      "shadow": {
+        "x": 0,
+        "y": 6,
+        "blur": 16,
+        "colour": "#000000",
+        "opacity": 0.5
+      },
+      "lines": {
+        "portrait": {
+          "size": 140,
+          "chars": 10
+        },
+        "landscape": {
+          "size": 150,
+          "chars": 16
+        }
+      },
+      "gap": 18,
+      "word": {
+        "pop": {
+          "seconds": 0.1,
+          "from": 0.5
+        },
+        "mark": "colour"
+      },
+      "entrance": {
+        "kind": "none",
+        "seconds": 0
+      },
+      "exit": {
+        "kind": "none",
+        "seconds": 0
+      }
+    }
+  },
+  "comic": {
+    "description": "Comic-book lettering: bouncy yellow capitals with a black edge, captions in a narration box.",
+    "tags": [
+      "playful",
+      "comic",
+      "kids",
+      "gaming",
+      "yellow"
+    ],
+    "title": {
+      "face": {
+        "family": "Luckiest Guy",
+        "weight": 400
+      },
+      "size": 120,
+      "case": "upper",
+      "letter_spacing": 0.02,
+      "line_height": 1.05,
+      "colour": "#FFD93B",
+      "accent": "#FF3B3B",
+      "plate": {
+        "shape": "none",
+        "colour": "#000000",
+        "opacity": 0,
+        "radius": 0,
+        "padding": [
+          0,
+          0
+        ]
+      },
+      "outline": {
+        "colour": "#111111",
+        "width": 12
+      },
+      "shadow": {
+        "x": 6,
+        "y": 6,
+        "blur": 0,
+        "colour": "#111111",
+        "opacity": 1
+      },
+      "entrance": {
+        "kind": "pop",
+        "seconds": 0.25
+      },
+      "exit": {
+        "kind": "reverse",
+        "seconds": 0.2
+      }
+    },
+    "caption": {
+      "face": {
+        "family": "Luckiest Guy",
+        "weight": 400
+      },
+      "size": 54,
+      "case": "upper",
+      "letter_spacing": 0.03,
+      "line_height": 1.15,
+      "colour": "#111111",
+      "accent": "#FF3B3B",
+      "plate": {
+        "shape": "box",
+        "colour": "#FFF6D5",
+        "opacity": 1,
+        "radius": 0,
+        "padding": [
+          16,
+          26
+        ]
+      },
+      "entrance": {
+        "kind": "pop",
+        "seconds": 0.2
+      },
+      "exit": {
+        "kind": "none",
+        "seconds": 0
+      },
+      "place": "top_left"
+    },
+    "card": {
+      "face": {
+        "family": "Luckiest Guy",
+        "weight": 400
+      },
+      "size": 60,
+      "case": "upper",
+      "letter_spacing": 0.03,
+      "line_height": 1.1,
+      "colour": "#111111",
+      "accent": "#FF3B3B",
+      "plate": {
+        "shape": "box",
+        "colour": "#FFF6D5",
+        "opacity": 1,
+        "radius": 0,
+        "padding": [
+          18,
+          28
+        ]
+      },
+      "entrance": {
+        "kind": "pop",
+        "seconds": 0.2
+      },
+      "exit": {
+        "kind": "reverse",
+        "seconds": 0.2
+      },
+      "sub_size": 38
+    },
+    "words": {
+      "face": {
+        "family": "Luckiest Guy",
+        "weight": 400
+      },
+      "case": "upper",
+      "letter_spacing": 0.02,
+      "line_height": 1.05,
+      "colour": "#FFD93B",
+      "accent": "#FFFFFF",
+      "plate": {
+        "shape": "none",
+        "colour": "#000000",
+        "opacity": 0,
+        "radius": 0,
+        "padding": [
+          0,
+          0
+        ]
+      },
+      "place": "low",
+      "outline": {
+        "colour": "#111111",
+        "width": 12
+      },
+      "shadow": {
+        "x": 5,
+        "y": 5,
+        "blur": 0,
+        "colour": "#111111",
+        "opacity": 1
+      },
+      "lines": {
+        "portrait": {
+          "size": 86,
+          "chars": 17
+        },
+        "landscape": {
+          "size": 72,
+          "chars": 36
+        }
+      },
+      "gap": 16,
+      "word": {
+        "pop": {
+          "seconds": 0.15,
+          "from": 0.4
+        },
+        "mark": "colour"
+      },
+      "entrance": {
+        "kind": "none",
+        "seconds": 0
+      },
+      "exit": {
+        "kind": "none",
+        "seconds": 0
+      }
+    }
+  },
+  "podcast": {
+    "description": "Podcast clips: a friendly rounded sans in sentence case on soft dark pills, speech in calm lines.",
+    "tags": [
+      "podcast",
+      "talking head",
+      "friendly",
+      "calm",
+      "rounded"
+    ],
+    "title": {
+      "face": {
+        "family": "Figtree",
+        "weight": 800
+      },
+      "size": 96,
+      "case": "as_written",
+      "letter_spacing": -0.01,
+      "line_height": 1.1,
+      "colour": "#FFFFFF",
+      "accent": "#8EC5FF",
+      "plate": {
+        "shape": "pill",
+        "colour": "#111318",
+        "opacity": 0.82,
+        "radius": 0,
+        "padding": [
+          24,
+          54
+        ]
+      },
+      "entrance": {
+        "kind": "rise",
+        "seconds": 0.35,
+        "distance": 40
+      },
+      "exit": {
+        "kind": "fade",
+        "seconds": 0.3
+      }
+    },
+    "caption": {
+      "face": {
+        "family": "Figtree",
+        "weight": 700
+      },
+      "size": 52,
+      "case": "as_written",
+      "letter_spacing": 0,
+      "line_height": 1.15,
+      "colour": "#FFFFFF",
+      "accent": "#8EC5FF",
+      "plate": {
+        "shape": "pill",
+        "colour": "#111318",
+        "opacity": 0.82,
+        "radius": 0,
+        "padding": [
+          16,
+          36
+        ]
+      },
+      "entrance": {
+        "kind": "rise",
+        "seconds": 0.3,
+        "distance": 30
+      },
+      "exit": {
+        "kind": "fade",
+        "seconds": 0.25
+      },
+      "place": "low"
+    },
+    "card": {
+      "face": {
+        "family": "Figtree",
+        "weight": 800
+      },
+      "size": 54,
+      "case": "as_written",
+      "letter_spacing": 0,
+      "line_height": 1.15,
+      "colour": "#FFFFFF",
+      "accent": "#8EC5FF",
+      "plate": {
+        "shape": "box",
+        "colour": "#111318",
+        "opacity": 0.82,
+        "radius": 28,
+        "padding": [
+          18,
+          30
+        ]
+      },
+      "entrance": {
+        "kind": "rise",
+        "seconds": 0.35,
+        "distance": 40
+      },
+      "exit": {
+        "kind": "reverse",
+        "seconds": 0.25
+      },
+      "sub_size": 34
+    },
+    "words": {
+      "face": {
+        "family": "Figtree",
+        "weight": 800
+      },
+      "case": "as_written",
+      "letter_spacing": 0,
+      "line_height": 1.15,
+      "colour": "#FFFFFF",
+      "accent": "#8EC5FF",
+      "plate": {
+        "shape": "none",
+        "colour": "#000000",
+        "opacity": 0,
+        "radius": 0,
+        "padding": [
+          0,
+          0
+        ]
+      },
+      "place": "low",
+      "outline": {
+        "colour": "#0B0B0B",
+        "width": 6
+      },
+      "shadow": {
+        "x": 0,
+        "y": 3,
+        "blur": 12,
+        "colour": "#000000",
+        "opacity": 0.5
+      },
+      "lines": {
+        "portrait": {
+          "size": 74,
+          "chars": 22
+        },
+        "landscape": {
+          "size": 62,
+          "chars": 36
+        }
+      },
+      "gap": 16,
+      "word": {
+        "pop": {
+          "seconds": 0.12,
+          "from": 0.85
+        },
+        "mark": "colour"
+      },
+      "entrance": {
+        "kind": "none",
+        "seconds": 0
+      },
+      "exit": {
+        "kind": "none",
+        "seconds": 0
+      }
+    }
+  },
+  "care-label": {
+    "description": "A garment's woven tag: small condensed capitals on an off-white label, captions set near a corner.",
+    "tags": [
+      "label",
+      "condensed",
+      "small",
+      "fashion",
+      "corner"
+    ],
+    "title": {
+      "face": {
+        "family": "Barlow Condensed",
+        "weight": 700
+      },
+      "size": 80,
+      "case": "upper",
+      "letter_spacing": 0.08,
+      "line_height": 1.1,
+      "colour": "#1C1C1A",
+      "accent": "#1C1C1A",
+      "plate": {
+        "shape": "box",
+        "colour": "#F3F0E8",
+        "opacity": 1,
+        "radius": 2,
+        "padding": [
+          18,
+          30
+        ]
+      },
+      "entrance": {
+        "kind": "none",
+        "seconds": 0
+      },
+      "exit": {
+        "kind": "none",
+        "seconds": 0
+      }
+    },
+    "caption": {
+      "face": {
+        "family": "Barlow Condensed",
+        "weight": 600
+      },
+      "size": 42,
+      "case": "upper",
+      "letter_spacing": 0.1,
+      "line_height": 1.15,
+      "colour": "#1C1C1A",
+      "accent": "#1C1C1A",
+      "plate": {
+        "shape": "box",
+        "colour": "#F3F0E8",
+        "opacity": 1,
+        "radius": 2,
+        "padding": [
+          12,
+          22
+        ]
+      },
+      "entrance": {
+        "kind": "none",
+        "seconds": 0
+      },
+      "exit": {
+        "kind": "none",
+        "seconds": 0
+      },
+      "place": "bottom_left"
+    },
+    "card": {
+      "face": {
+        "family": "Barlow Condensed",
+        "weight": 600
+      },
+      "size": 46,
+      "case": "upper",
+      "letter_spacing": 0.08,
+      "line_height": 1.1,
+      "colour": "#1C1C1A",
+      "accent": "#1C1C1A",
+      "plate": {
+        "shape": "box",
+        "colour": "#F3F0E8",
+        "opacity": 1,
+        "radius": 2,
+        "padding": [
+          14,
+          24
+        ]
+      },
+      "entrance": {
+        "kind": "none",
+        "seconds": 0
+      },
+      "exit": {
+        "kind": "none",
+        "seconds": 0
+      },
+      "sub_size": 32
+    },
+    "words": {
+      "face": {
+        "family": "Barlow Condensed",
+        "weight": 600
+      },
+      "case": "upper",
+      "letter_spacing": 0.06,
+      "line_height": 1.1,
+      "colour": "#FFFFFF",
+      "accent": "#F3F0E8",
+      "plate": {
+        "shape": "none",
+        "colour": "#000000",
+        "opacity": 0,
+        "radius": 0,
+        "padding": [
+          0,
+          0
+        ]
+      },
+      "place": "bottom_left",
+      "outline": {
+        "colour": "#1C1C1A",
+        "width": 6
+      },
+      "shadow": {
+        "x": 0,
+        "y": 3,
+        "blur": 8,
+        "colour": "#000000",
+        "opacity": 0.45
+      },
+      "lines": {
+        "portrait": {
+          "size": 64,
+          "chars": 22
+        },
+        "landscape": {
+          "size": 54,
+          "chars": 36
+        }
+      },
+      "gap": 12,
+      "word": {
+        "pop": null,
+        "mark": "none"
+      },
+      "entrance": {
+        "kind": "none",
+        "seconds": 0
+      },
+      "exit": {
+        "kind": "none",
+        "seconds": 0
+      }
+    }
+  },
+  "editorial": {
+    "description": "A magazine feature: a large italic serif headline, quiet roman captions, no plates, a soft shadow beneath.",
+    "tags": [
+      "serif",
+      "editorial",
+      "italic",
+      "calm",
+      "essay"
+    ],
+    "title": {
+      "face": {
+        "family": "Newsreader",
+        "weight": 500,
+        "italic": true
+      },
+      "size": 112,
+      "case": "as_written",
+      "letter_spacing": -0.01,
+      "line_height": 1.05,
+      "colour": "#FFFFFF",
+      "accent": "#F2C14E",
+      "plate": {
+        "shape": "none",
+        "colour": "#000000",
+        "opacity": 0,
+        "radius": 0,
+        "padding": [
+          0,
+          0
+        ]
+      },
+      "outline": {
+        "colour": "#000000",
+        "width": 3
+      },
+      "shadow": {
+        "x": 0,
+        "y": 4,
+        "blur": 24,
+        "colour": "#000000",
+        "opacity": 0.6
+      },
+      "entrance": {
+        "kind": "fade",
+        "seconds": 0.8
+      },
+      "exit": {
+        "kind": "fade",
+        "seconds": 0.5
+      }
+    },
+    "caption": {
+      "face": {
+        "family": "Newsreader",
+        "weight": 500
+      },
+      "size": 56,
+      "case": "as_written",
+      "letter_spacing": 0,
+      "line_height": 1.2,
+      "colour": "#FFFFFF",
+      "accent": "#F2C14E",
+      "plate": {
+        "shape": "none",
+        "colour": "#000000",
+        "opacity": 0,
+        "radius": 0,
+        "padding": [
+          0,
+          0
+        ]
+      },
+      "outline": {
+        "colour": "#000000",
+        "width": 3
+      },
+      "shadow": {
+        "x": 0,
+        "y": 2,
+        "blur": 10,
+        "colour": "#000000",
+        "opacity": 0.8
+      },
+      "entrance": {
+        "kind": "fade",
+        "seconds": 0.5
+      },
+      "exit": {
+        "kind": "fade",
+        "seconds": 0.4
+      },
+      "place": "low"
+    },
+    "card": {
+      "face": {
+        "family": "Newsreader",
+        "weight": 600
+      },
+      "size": 58,
+      "case": "as_written",
+      "letter_spacing": 0,
+      "line_height": 1.15,
+      "colour": "#FFFFFF",
+      "accent": "#F2C14E",
+      "plate": {
+        "shape": "none",
+        "colour": "#000000",
+        "opacity": 0,
+        "radius": 0,
+        "padding": [
+          6,
+          22
+        ]
+      },
+      "outline": {
+        "colour": "#000000",
+        "width": 3
+      },
+      "shadow": {
+        "x": 0,
+        "y": 2,
+        "blur": 12,
+        "colour": "#000000",
+        "opacity": 0.7
+      },
+      "entrance": {
+        "kind": "fade",
+        "seconds": 0.5
+      },
+      "exit": {
+        "kind": "fade",
+        "seconds": 0.4
+      },
+      "sub_size": 36
+    },
+    "words": {
+      "face": {
+        "family": "Newsreader",
+        "weight": 600
+      },
+      "case": "as_written",
+      "letter_spacing": 0,
+      "line_height": 1.15,
+      "colour": "#FFFFFF",
+      "accent": "#F6D98B",
+      "plate": {
+        "shape": "none",
+        "colour": "#000000",
+        "opacity": 0,
+        "radius": 0,
+        "padding": [
+          0,
+          0
+        ]
+      },
+      "place": "low",
+      "outline": {
+        "colour": "#000000",
+        "width": 5
+      },
+      "shadow": {
+        "x": 0,
+        "y": 3,
+        "blur": 12,
+        "colour": "#000000",
+        "opacity": 0.6
+      },
+      "lines": {
+        "portrait": {
+          "size": 76,
+          "chars": 22
+        },
+        "landscape": {
+          "size": 64,
+          "chars": 36
+        }
+      },
+      "gap": 18,
+      "word": {
+        "pop": null,
+        "mark": "none"
+      },
+      "entrance": {
+        "kind": "none",
+        "seconds": 0
+      },
+      "exit": {
+        "kind": "none",
+        "seconds": 0
+      }
+    }
+  },
+  "magazine": {
+    "description": "A fashion cover: high-contrast Didone capitals for titles and names, small spaced sans cover lines.",
+    "tags": [
+      "magazine",
+      "fashion",
+      "serif",
+      "cover",
+      "high contrast"
+    ],
+    "title": {
+      "face": {
+        "family": "Bodoni Moda",
+        "weight": 700
+      },
+      "size": 128,
+      "case": "upper",
+      "letter_spacing": 0.02,
+      "line_height": 1.0,
+      "colour": "#FFFFFF",
+      "accent": "#E8173B",
+      "plate": {
+        "shape": "none",
+        "colour": "#000000",
+        "opacity": 0,
+        "radius": 0,
+        "padding": [
+          0,
+          0
+        ]
+      },
+      "outline": {
+        "colour": "#000000",
+        "width": 3
+      },
+      "shadow": {
+        "x": 0,
+        "y": 4,
+        "blur": 20,
+        "colour": "#000000",
+        "opacity": 0.5
+      },
+      "entrance": {
+        "kind": "fade",
+        "seconds": 0.6
+      },
+      "exit": {
+        "kind": "fade",
+        "seconds": 0.4
+      }
+    },
+    "caption": {
+      "face": {
+        "family": "Archivo",
+        "weight": 600
+      },
+      "size": 40,
+      "case": "upper",
+      "letter_spacing": 0.18,
+      "line_height": 1.3,
+      "colour": "#FFFFFF",
+      "accent": "#E8173B",
+      "plate": {
+        "shape": "none",
+        "colour": "#000000",
+        "opacity": 0,
+        "radius": 0,
+        "padding": [
+          0,
+          0
+        ]
+      },
+      "outline": {
+        "colour": "#000000",
+        "width": 3
+      },
+      "shadow": {
+        "x": 0,
+        "y": 2,
+        "blur": 8,
+        "colour": "#000000",
+        "opacity": 0.85
+      },
+      "entrance": {
+        "kind": "fade",
+        "seconds": 0.4
+      },
+      "exit": {
+        "kind": "fade",
+        "seconds": 0.3
+      },
+      "place": "top_left"
+    },
+    "card": {
+      "face": {
+        "family": "Bodoni Moda",
+        "weight": 700
+      },
+      "size": 62,
+      "case": "as_written",
+      "letter_spacing": 0,
+      "line_height": 1.1,
+      "colour": "#FFFFFF",
+      "accent": "#E8173B",
+      "plate": {
+        "shape": "none",
+        "colour": "#000000",
+        "opacity": 0,
+        "radius": 0,
+        "padding": [
+          6,
+          22
+        ]
+      },
+      "outline": {
+        "colour": "#000000",
+        "width": 3
+      },
+      "shadow": {
+        "x": 0,
+        "y": 2,
+        "blur": 12,
+        "colour": "#000000",
+        "opacity": 0.7
+      },
+      "entrance": {
+        "kind": "fade",
+        "seconds": 0.5
+      },
+      "exit": {
+        "kind": "fade",
+        "seconds": 0.4
+      },
+      "sub_size": 36
+    },
+    "words": {
+      "face": {
+        "family": "Archivo",
+        "weight": 800
+      },
+      "case": "upper",
+      "letter_spacing": 0.02,
+      "line_height": 1.1,
+      "colour": "#FFFFFF",
+      "accent": "#E8173B",
+      "plate": {
+        "shape": "none",
+        "colour": "#000000",
+        "opacity": 0,
+        "radius": 0,
+        "padding": [
+          0,
+          0
+        ]
+      },
+      "place": "low",
+      "outline": {
+        "colour": "#000000",
+        "width": 6
+      },
+      "shadow": {
+        "x": 0,
+        "y": 3,
+        "blur": 10,
+        "colour": "#000000",
+        "opacity": 0.5
+      },
+      "lines": {
+        "portrait": {
+          "size": 76,
+          "chars": 16
+        },
+        "landscape": {
+          "size": 64,
+          "chars": 36
+        }
+      },
+      "gap": 16,
+      "word": {
+        "pop": {
+          "seconds": 0.12,
+          "from": 0.8
+        },
+        "mark": "colour"
+      },
+      "entrance": {
+        "kind": "none",
+        "seconds": 0
+      },
+      "exit": {
+        "kind": "none",
+        "seconds": 0
+      }
+    }
+  },
+  "zine": {
+    "description": "A photocopied zine: typewriter text on strips of white paper, cut in and out with no fade.",
+    "tags": [
+      "zine",
+      "typewriter",
+      "diy",
+      "paper",
+      "raw"
+    ],
+    "title": {
+      "face": {
+        "family": "Special Elite",
+        "weight": 400
+      },
+      "size": 92,
+      "case": "as_written",
+      "letter_spacing": 0,
+      "line_height": 1.15,
+      "colour": "#111111",
+      "accent": "#E63B2E",
+      "plate": {
+        "shape": "box",
+        "colour": "#F4F1EA",
+        "opacity": 1,
+        "radius": 0,
+        "padding": [
+          18,
+          30
+        ]
+      },
+      "entrance": {
+        "kind": "none",
+        "seconds": 0
+      },
+      "exit": {
+        "kind": "none",
+        "seconds": 0
+      }
+    },
+    "caption": {
+      "face": {
+        "family": "Special Elite",
+        "weight": 400
+      },
+      "size": 50,
+      "case": "as_written",
+      "letter_spacing": 0,
+      "line_height": 1.2,
+      "colour": "#111111",
+      "accent": "#E63B2E",
+      "plate": {
+        "shape": "box",
+        "colour": "#F4F1EA",
+        "opacity": 1,
+        "radius": 0,
+        "padding": [
+          16,
+          26
+        ]
+      },
+      "entrance": {
+        "kind": "none",
+        "seconds": 0
+      },
+      "exit": {
+        "kind": "none",
+        "seconds": 0
+      },
+      "place": "low"
+    },
+    "card": {
+      "face": {
+        "family": "Special Elite",
+        "weight": 400
+      },
+      "size": 52,
+      "case": "as_written",
+      "letter_spacing": 0,
+      "line_height": 1.15,
+      "colour": "#111111",
+      "accent": "#E63B2E",
+      "plate": {
+        "shape": "box",
+        "colour": "#F4F1EA",
+        "opacity": 1,
+        "radius": 0,
+        "padding": [
+          16,
+          26
+        ]
+      },
+      "entrance": {
+        "kind": "none",
+        "seconds": 0
+      },
+      "exit": {
+        "kind": "none",
+        "seconds": 0
+      },
+      "sub_size": 34
+    },
+    "words": {
+      "face": {
+        "family": "Special Elite",
+        "weight": 400
+      },
+      "case": "as_written",
+      "letter_spacing": 0,
+      "line_height": 1.15,
+      "colour": "#FFFFFF",
+      "accent": "#F4F1EA",
+      "plate": {
+        "shape": "none",
+        "colour": "#000000",
+        "opacity": 0,
+        "radius": 0,
+        "padding": [
+          0,
+          0
+        ]
+      },
+      "place": "low",
+      "outline": {
+        "colour": "#111111",
+        "width": 8
+      },
+      "shadow": {
+        "x": 0,
+        "y": 3,
+        "blur": 8,
+        "colour": "#000000",
+        "opacity": 0.5
+      },
+      "lines": {
+        "portrait": {
+          "size": 72,
+          "chars": 21
+        },
+        "landscape": {
+          "size": 62,
+          "chars": 36
+        }
+      },
+      "gap": 14,
+      "word": {
+        "pop": null,
+        "mark": "none"
+      },
+      "entrance": {
+        "kind": "none",
+        "seconds": 0
+      },
+      "exit": {
+        "kind": "none",
+        "seconds": 0
+      }
+    }
+  },
+  "lookbook": {
+    "description": "A clothing lookbook: small, widely spaced geometric capitals that sit low and let the outfit lead.",
+    "tags": [
+      "fashion",
+      "minimal",
+      "spaced",
+      "lookbook",
+      "quiet"
+    ],
+    "title": {
+      "face": {
+        "family": "Jost",
+        "weight": 500
+      },
+      "size": 76,
+      "case": "upper",
+      "letter_spacing": 0.2,
+      "line_height": 1.2,
+      "colour": "#FFFFFF",
+      "accent": "#FFFFFF",
+      "plate": {
+        "shape": "none",
+        "colour": "#000000",
+        "opacity": 0,
+        "radius": 0,
+        "padding": [
+          0,
+          0
+        ]
+      },
+      "outline": {
+        "colour": "#000000",
+        "width": 3
+      },
+      "shadow": {
+        "x": 0,
+        "y": 2,
+        "blur": 16,
+        "colour": "#000000",
+        "opacity": 0.6
+      },
+      "entrance": {
+        "kind": "fade",
+        "seconds": 0.7
+      },
+      "exit": {
+        "kind": "fade",
+        "seconds": 0.5
+      }
+    },
+    "caption": {
+      "face": {
+        "family": "Jost",
+        "weight": 500
+      },
+      "size": 42,
+      "case": "upper",
+      "letter_spacing": 0.22,
+      "line_height": 1.3,
+      "colour": "#FFFFFF",
+      "accent": "#FFFFFF",
+      "plate": {
+        "shape": "none",
+        "colour": "#000000",
+        "opacity": 0,
+        "radius": 0,
+        "padding": [
+          0,
+          0
+        ]
+      },
+      "outline": {
+        "colour": "#000000",
+        "width": 3
+      },
+      "shadow": {
+        "x": 0,
+        "y": 2,
+        "blur": 8,
+        "colour": "#000000",
+        "opacity": 0.85
+      },
+      "entrance": {
+        "kind": "fade",
+        "seconds": 0.6
+      },
+      "exit": {
+        "kind": "fade",
+        "seconds": 0.4
+      },
+      "place": "low"
+    },
+    "card": {
+      "face": {
+        "family": "Jost",
+        "weight": 500
+      },
+      "size": 42,
+      "case": "upper",
+      "letter_spacing": 0.2,
+      "line_height": 1.25,
+      "colour": "#FFFFFF",
+      "accent": "#FFFFFF",
+      "plate": {
+        "shape": "none",
+        "colour": "#000000",
+        "opacity": 0,
+        "radius": 0,
+        "padding": [
+          6,
+          22
+        ]
+      },
+      "outline": {
+        "colour": "#000000",
+        "width": 3
+      },
+      "shadow": {
+        "x": 0,
+        "y": 2,
+        "blur": 10,
+        "colour": "#000000",
+        "opacity": 0.75
+      },
+      "entrance": {
+        "kind": "fade",
+        "seconds": 0.6
+      },
+      "exit": {
+        "kind": "fade",
+        "seconds": 0.4
+      },
+      "sub_size": 30
+    },
+    "words": {
+      "face": {
+        "family": "Jost",
+        "weight": 600
+      },
+      "case": "upper",
+      "letter_spacing": 0.12,
+      "line_height": 1.2,
+      "colour": "#FFFFFF",
+      "accent": "#FFFFFF",
+      "plate": {
+        "shape": "none",
+        "colour": "#000000",
+        "opacity": 0,
+        "radius": 0,
+        "padding": [
+          0,
+          0
+        ]
+      },
+      "place": "low",
+      "outline": {
+        "colour": "#000000",
+        "width": 5
+      },
+      "shadow": {
+        "x": 0,
+        "y": 2,
+        "blur": 12,
+        "colour": "#000000",
+        "opacity": 0.6
+      },
+      "lines": {
+        "portrait": {
+          "size": 58,
+          "chars": 20
+        },
+        "landscape": {
+          "size": 48,
+          "chars": 36
+        }
+      },
+      "gap": 20,
+      "word": {
+        "pop": null,
+        "mark": "none"
+      },
+      "entrance": {
+        "kind": "none",
+        "seconds": 0
+      },
+      "exit": {
+        "kind": "none",
+        "seconds": 0
+      }
+    }
+  },
+  "quiet-luxury": {
+    "description": "Quiet luxury: flared roman capitals in warm ivory, generously spaced, fading in slowly.",
+    "tags": [
+      "luxury",
+      "serif",
+      "spaced",
+      "slow",
+      "elegant"
+    ],
+    "title": {
+      "face": {
+        "family": "Marcellus",
+        "weight": 400
+      },
+      "size": 84,
+      "case": "upper",
+      "letter_spacing": 0.16,
+      "line_height": 1.2,
+      "colour": "#F5EFE3",
+      "accent": "#C8B48A",
+      "plate": {
+        "shape": "none",
+        "colour": "#000000",
+        "opacity": 0,
+        "radius": 0,
+        "padding": [
+          0,
+          0
+        ]
+      },
+      "outline": {
+        "colour": "#000000",
+        "width": 3
+      },
+      "shadow": {
+        "x": 0,
+        "y": 2,
+        "blur": 18,
+        "colour": "#000000",
+        "opacity": 0.6
+      },
+      "entrance": {
+        "kind": "fade",
+        "seconds": 1.0
+      },
+      "exit": {
+        "kind": "fade",
+        "seconds": 0.8
+      }
+    },
+    "caption": {
+      "face": {
+        "family": "Marcellus",
+        "weight": 400
+      },
+      "size": 44,
+      "case": "upper",
+      "letter_spacing": 0.18,
+      "line_height": 1.3,
+      "colour": "#F5EFE3",
+      "accent": "#C8B48A",
+      "plate": {
+        "shape": "none",
+        "colour": "#000000",
+        "opacity": 0,
+        "radius": 0,
+        "padding": [
+          0,
+          0
+        ]
+      },
+      "outline": {
+        "colour": "#000000",
+        "width": 3
+      },
+      "shadow": {
+        "x": 0,
+        "y": 2,
+        "blur": 8,
+        "colour": "#000000",
+        "opacity": 0.85
+      },
+      "entrance": {
+        "kind": "fade",
+        "seconds": 0.8
+      },
+      "exit": {
+        "kind": "fade",
+        "seconds": 0.6
+      },
+      "place": "low"
+    },
+    "card": {
+      "face": {
+        "family": "Marcellus",
+        "weight": 400
+      },
+      "size": 46,
+      "case": "upper",
+      "letter_spacing": 0.14,
+      "line_height": 1.25,
+      "colour": "#F5EFE3",
+      "accent": "#C8B48A",
+      "plate": {
+        "shape": "none",
+        "colour": "#000000",
+        "opacity": 0,
+        "radius": 0,
+        "padding": [
+          6,
+          22
+        ]
+      },
+      "outline": {
+        "colour": "#000000",
+        "width": 3
+      },
+      "shadow": {
+        "x": 0,
+        "y": 2,
+        "blur": 12,
+        "colour": "#000000",
+        "opacity": 0.75
+      },
+      "entrance": {
+        "kind": "fade",
+        "seconds": 0.8
+      },
+      "exit": {
+        "kind": "fade",
+        "seconds": 0.6
+      },
+      "sub_size": 32
+    },
+    "words": {
+      "face": {
+        "family": "Marcellus",
+        "weight": 400
+      },
+      "case": "as_written",
+      "letter_spacing": 0.02,
+      "line_height": 1.2,
+      "colour": "#F5EFE3",
+      "accent": "#E9D9B4",
+      "plate": {
+        "shape": "none",
+        "colour": "#000000",
+        "opacity": 0,
+        "radius": 0,
+        "padding": [
+          0,
+          0
+        ]
+      },
+      "place": "low",
+      "outline": {
+        "colour": "#000000",
+        "width": 5
+      },
+      "shadow": {
+        "x": 0,
+        "y": 3,
+        "blur": 10,
+        "colour": "#000000",
+        "opacity": 0.7
+      },
+      "lines": {
+        "portrait": {
+          "size": 66,
+          "chars": 22
+        },
+        "landscape": {
+          "size": 56,
+          "chars": 36
+        }
+      },
+      "gap": 18,
+      "word": {
+        "pop": null,
+        "mark": "none"
+      },
+      "entrance": {
+        "kind": "none",
+        "seconds": 0
+      },
+      "exit": {
+        "kind": "none",
+        "seconds": 0
+      }
+    }
+  },
+  "gallery-label": {
+    "description": "A museum wall label: dark text on a white card, set in a lower corner, a title then a plain line.",
+    "tags": [
+      "museum",
+      "label",
+      "clean",
+      "white card",
+      "corner"
+    ],
+    "title": {
+      "face": {
+        "family": "IBM Plex Sans",
+        "weight": 600
+      },
+      "size": 80,
+      "case": "as_written",
+      "letter_spacing": -0.01,
+      "line_height": 1.15,
+      "colour": "#141414",
+      "accent": "#141414",
+      "plate": {
+        "shape": "box",
+        "colour": "#FFFFFF",
+        "opacity": 0.96,
+        "radius": 0,
+        "padding": [
+          22,
+          32
+        ]
+      },
+      "entrance": {
+        "kind": "fade",
+        "seconds": 0.3
+      },
+      "exit": {
+        "kind": "fade",
+        "seconds": 0.3
+      }
+    },
+    "caption": {
+      "face": {
+        "family": "IBM Plex Sans",
+        "weight": 500
+      },
+      "size": 40,
+      "case": "as_written",
+      "letter_spacing": 0,
+      "line_height": 1.25,
+      "colour": "#141414",
+      "accent": "#141414",
+      "plate": {
+        "shape": "box",
+        "colour": "#FFFFFF",
+        "opacity": 0.96,
+        "radius": 0,
+        "padding": [
+          16,
+          24
+        ]
+      },
+      "entrance": {
+        "kind": "fade",
+        "seconds": 0.3
+      },
+      "exit": {
+        "kind": "fade",
+        "seconds": 0.3
+      },
+      "place": "bottom_right"
+    },
+    "card": {
+      "face": {
+        "family": "IBM Plex Sans",
+        "weight": 600
+      },
+      "size": 44,
+      "case": "as_written",
+      "letter_spacing": 0,
+      "line_height": 1.2,
+      "colour": "#141414",
+      "accent": "#141414",
+      "plate": {
+        "shape": "box",
+        "colour": "#FFFFFF",
+        "opacity": 0.96,
+        "radius": 0,
+        "padding": [
+          16,
+          24
+        ]
+      },
+      "entrance": {
+        "kind": "fade",
+        "seconds": 0.3
+      },
+      "exit": {
+        "kind": "fade",
+        "seconds": 0.3
+      },
+      "sub_size": 30
+    },
+    "words": {
+      "face": {
+        "family": "IBM Plex Sans",
+        "weight": 600
+      },
+      "case": "as_written",
+      "letter_spacing": 0,
+      "line_height": 1.15,
+      "colour": "#FFFFFF",
+      "accent": "#FFFFFF",
+      "plate": {
+        "shape": "none",
+        "colour": "#000000",
+        "opacity": 0,
+        "radius": 0,
+        "padding": [
+          0,
+          0
+        ]
+      },
+      "place": "low",
+      "outline": {
+        "colour": "#141414",
+        "width": 6
+      },
+      "shadow": {
+        "x": 0,
+        "y": 3,
+        "blur": 10,
+        "colour": "#000000",
+        "opacity": 0.5
+      },
+      "lines": {
+        "portrait": {
+          "size": 70,
+          "chars": 22
+        },
+        "landscape": {
+          "size": 60,
+          "chars": 36
+        }
+      },
+      "gap": 16,
+      "word": {
+        "pop": {
+          "seconds": 0.1,
+          "from": 0.85
+        },
+        "mark": "none"
+      },
+      "entrance": {
+        "kind": "none",
+        "seconds": 0
+      },
+      "exit": {
+        "kind": "none",
+        "seconds": 0
+      }
+    }
+  },
+  "swiss": {
+    "description": "An international-style poster: heavy grotesk set flush left and tight, one red for emphasis.",
+    "tags": [
+      "poster",
+      "grotesk",
+      "bold",
+      "flush left",
+      "red"
+    ],
+    "title": {
+      "face": {
+        "family": "Hanken Grotesk",
+        "weight": 800
+      },
+      "size": 124,
+      "case": "as_written",
+      "letter_spacing": -0.03,
+      "line_height": 1.0,
+      "colour": "#FFFFFF",
+      "accent": "#E3251B",
+      "plate": {
+        "shape": "none",
+        "colour": "#000000",
+        "opacity": 0,
+        "radius": 0,
+        "padding": [
+          0,
+          0
+        ]
+      },
+      "shadow": {
+        "x": 0,
+        "y": 4,
+        "blur": 18,
+        "colour": "#000000",
+        "opacity": 0.5
+      },
+      "entrance": {
+        "kind": "slide",
+        "seconds": 0.35,
+        "distance": 60
+      },
+      "exit": {
+        "kind": "reverse",
+        "seconds": 0.25
+      }
+    },
+    "caption": {
+      "face": {
+        "family": "Hanken Grotesk",
+        "weight": 700
+      },
+      "size": 56,
+      "case": "as_written",
+      "letter_spacing": -0.02,
+      "line_height": 1.1,
+      "colour": "#FFFFFF",
+      "accent": "#E3251B",
+      "plate": {
+        "shape": "none",
+        "colour": "#000000",
+        "opacity": 0,
+        "radius": 0,
+        "padding": [
+          0,
+          0
+        ]
+      },
+      "outline": {
+        "colour": "#000000",
+        "width": 3
+      },
+      "shadow": {
+        "x": 0,
+        "y": 3,
+        "blur": 12,
+        "colour": "#000000",
+        "opacity": 0.6
+      },
+      "entrance": {
+        "kind": "slide",
+        "seconds": 0.3,
+        "distance": 40
+      },
+      "exit": {
+        "kind": "reverse",
+        "seconds": 0.2
+      },
+      "place": "top_left"
+    },
+    "card": {
+      "face": {
+        "family": "Hanken Grotesk",
+        "weight": 800
+      },
+      "size": 60,
+      "case": "as_written",
+      "letter_spacing": -0.02,
+      "line_height": 1.05,
+      "colour": "#FFFFFF",
+      "accent": "#FFFFFF",
+      "plate": {
+        "shape": "box",
+        "colour": "#E3251B",
+        "opacity": 1,
+        "radius": 0,
+        "padding": [
+          20,
+          30
+        ]
+      },
+      "entrance": {
+        "kind": "slide",
+        "seconds": 0.3,
+        "distance": 60
+      },
+      "exit": {
+        "kind": "reverse",
+        "seconds": 0.2
+      },
+      "sub_size": 36
+    },
+    "words": {
+      "face": {
+        "family": "Hanken Grotesk",
+        "weight": 800
+      },
+      "case": "as_written",
+      "letter_spacing": -0.02,
+      "line_height": 1.05,
+      "colour": "#FFFFFF",
+      "accent": "#E3251B",
+      "plate": {
+        "shape": "none",
+        "colour": "#000000",
+        "opacity": 0,
+        "radius": 0,
+        "padding": [
+          0,
+          0
+        ]
+      },
+      "place": "bottom_left",
+      "outline": {
+        "colour": "#000000",
+        "width": 6
+      },
+      "shadow": {
+        "x": 0,
+        "y": 3,
+        "blur": 10,
+        "colour": "#000000",
+        "opacity": 0.5
+      },
+      "lines": {
+        "portrait": {
+          "size": 84,
+          "chars": 19
+        },
+        "landscape": {
+          "size": 72,
+          "chars": 36
+        }
+      },
+      "gap": 14,
+      "word": {
+        "pop": {
+          "seconds": 0.1,
+          "from": 0.75
+        },
+        "mark": "box"
+      },
+      "entrance": {
+        "kind": "none",
+        "seconds": 0
+      },
+      "exit": {
+        "kind": "none",
+        "seconds": 0
+      }
+    }
+  },
+  "broadsheet": {
+    "description": "A newspaper front page: bold Caslon on newsprint, read like a headline and its standfirst.",
+    "tags": [
+      "newspaper",
+      "serif",
+      "headline",
+      "news",
+      "paper"
+    ],
+    "title": {
+      "face": {
+        "family": "Libre Caslon Text",
+        "weight": 700
+      },
+      "size": 100,
+      "case": "as_written",
+      "letter_spacing": -0.01,
+      "line_height": 1.1,
+      "colour": "#151515",
+      "accent": "#151515",
+      "plate": {
+        "shape": "box",
+        "colour": "#EEE9DD",
+        "opacity": 1,
+        "radius": 0,
+        "padding": [
+          24,
+          36
+        ]
+      },
+      "entrance": {
+        "kind": "rise",
+        "seconds": 0.4,
+        "distance": 40
+      },
+      "exit": {
+        "kind": "fade",
+        "seconds": 0.3
+      }
+    },
+    "caption": {
+      "face": {
+        "family": "Libre Caslon Text",
+        "weight": 400,
+        "italic": true
+      },
+      "size": 50,
+      "case": "as_written",
+      "letter_spacing": 0,
+      "line_height": 1.25,
+      "colour": "#151515",
+      "accent": "#151515",
+      "plate": {
+        "shape": "box",
+        "colour": "#EEE9DD",
+        "opacity": 1,
+        "radius": 0,
+        "padding": [
+          16,
+          28
+        ]
+      },
+      "entrance": {
+        "kind": "fade",
+        "seconds": 0.3
+      },
+      "exit": {
+        "kind": "fade",
+        "seconds": 0.3
+      },
+      "place": "low"
+    },
+    "card": {
+      "face": {
+        "family": "Libre Caslon Text",
+        "weight": 700
+      },
+      "size": 54,
+      "case": "as_written",
+      "letter_spacing": 0,
+      "line_height": 1.15,
+      "colour": "#151515",
+      "accent": "#151515",
+      "plate": {
+        "shape": "box",
+        "colour": "#EEE9DD",
+        "opacity": 1,
+        "radius": 0,
+        "padding": [
+          16,
+          28
+        ]
+      },
+      "entrance": {
+        "kind": "rise",
+        "seconds": 0.3,
+        "distance": 30
+      },
+      "exit": {
+        "kind": "fade",
+        "seconds": 0.3
+      },
+      "sub_size": 34
+    },
+    "words": {
+      "face": {
+        "family": "Libre Caslon Text",
+        "weight": 700
+      },
+      "case": "as_written",
+      "letter_spacing": 0,
+      "line_height": 1.15,
+      "colour": "#FFFFFF",
+      "accent": "#EEE9DD",
+      "plate": {
+        "shape": "none",
+        "colour": "#000000",
+        "opacity": 0,
+        "radius": 0,
+        "padding": [
+          0,
+          0
+        ]
+      },
+      "place": "low",
+      "outline": {
+        "colour": "#151515",
+        "width": 6
+      },
+      "shadow": {
+        "x": 0,
+        "y": 3,
+        "blur": 10,
+        "colour": "#000000",
+        "opacity": 0.5
+      },
+      "lines": {
+        "portrait": {
+          "size": 74,
+          "chars": 19
+        },
+        "landscape": {
+          "size": 62,
+          "chars": 36
+        }
+      },
+      "gap": 16,
+      "word": {
+        "pop": null,
+        "mark": "none"
+      },
+      "entrance": {
+        "kind": "none",
+        "seconds": 0
+      },
+      "exit": {
+        "kind": "none",
+        "seconds": 0
+      }
+    }
+  },
+  "recipe-card": {
+    "description": "A recipe card: a soft, warm old-style serif in cream, for food, home and slow living.",
+    "tags": [
+      "food",
+      "warm",
+      "serif",
+      "cosy",
+      "home"
+    ],
+    "title": {
+      "face": {
+        "family": "Fraunces",
+        "weight": 700
+      },
+      "size": 108,
+      "case": "as_written",
+      "letter_spacing": -0.01,
+      "line_height": 1.05,
+      "colour": "#FFF4E2",
+      "accent": "#E07A3F",
+      "plate": {
+        "shape": "none",
+        "colour": "#000000",
+        "opacity": 0,
+        "radius": 0,
+        "padding": [
+          0,
+          0
+        ]
+      },
+      "outline": {
+        "colour": "#2B1D14",
+        "width": 3
+      },
+      "shadow": {
+        "x": 0,
+        "y": 3,
+        "blur": 16,
+        "colour": "#000000",
+        "opacity": 0.6
+      },
+      "entrance": {
+        "kind": "rise",
+        "seconds": 0.5,
+        "distance": 40
+      },
+      "exit": {
+        "kind": "fade",
+        "seconds": 0.4
+      }
+    },
+    "caption": {
+      "face": {
+        "family": "Fraunces",
+        "weight": 600,
+        "italic": true
+      },
+      "size": 54,
+      "case": "as_written",
+      "letter_spacing": 0,
+      "line_height": 1.2,
+      "colour": "#FFF4E2",
+      "accent": "#E07A3F",
+      "plate": {
+        "shape": "none",
+        "colour": "#000000",
+        "opacity": 0,
+        "radius": 0,
+        "padding": [
+          0,
+          0
+        ]
+      },
+      "outline": {
+        "colour": "#2B1D14",
+        "width": 4
+      },
+      "shadow": {
+        "x": 0,
+        "y": 2,
+        "blur": 12,
+        "colour": "#000000",
+        "opacity": 0.7
+      },
+      "entrance": {
+        "kind": "fade",
+        "seconds": 0.4
+      },
+      "exit": {
+        "kind": "fade",
+        "seconds": 0.4
+      },
+      "place": "low"
+    },
+    "card": {
+      "face": {
+        "family": "Fraunces",
+        "weight": 700
+      },
+      "size": 56,
+      "case": "as_written",
+      "letter_spacing": 0,
+      "line_height": 1.15,
+      "colour": "#FFF4E2",
+      "accent": "#E07A3F",
+      "plate": {
+        "shape": "box",
+        "colour": "#2B1D14",
+        "opacity": 0.8,
+        "radius": 14,
+        "padding": [
+          18,
+          30
+        ]
+      },
+      "entrance": {
+        "kind": "rise",
+        "seconds": 0.4,
+        "distance": 30
+      },
+      "exit": {
+        "kind": "reverse",
+        "seconds": 0.3
+      },
+      "sub_size": 36
+    },
+    "words": {
+      "face": {
+        "family": "Fraunces",
+        "weight": 700
+      },
+      "case": "as_written",
+      "letter_spacing": 0,
+      "line_height": 1.15,
+      "colour": "#FFF4E2",
+      "accent": "#FFB37C",
+      "plate": {
+        "shape": "none",
+        "colour": "#000000",
+        "opacity": 0,
+        "radius": 0,
+        "padding": [
+          0,
+          0
+        ]
+      },
+      "place": "low",
+      "outline": {
+        "colour": "#2B1D14",
+        "width": 5
+      },
+      "shadow": {
+        "x": 0,
+        "y": 3,
+        "blur": 10,
+        "colour": "#000000",
+        "opacity": 0.55
+      },
+      "lines": {
+        "portrait": {
+          "size": 78,
+          "chars": 19
+        },
+        "landscape": {
+          "size": 66,
+          "chars": 36
+        }
+      },
+      "gap": 16,
+      "word": {
+        "pop": {
+          "seconds": 0.12,
+          "from": 0.85
+        },
+        "mark": "colour"
+      },
+      "entrance": {
+        "kind": "none",
+        "seconds": 0
+      },
+      "exit": {
+        "kind": "none",
+        "seconds": 0
+      }
+    }
+  },
+  "workshop": {
+    "description": "A workshop sign: chunky slab serifs in off-white and rust, for making, fixing and building things.",
+    "tags": [
+      "slab",
+      "craft",
+      "diy",
+      "sturdy",
+      "warm"
+    ],
+    "title": {
+      "face": {
+        "family": "Alfa Slab One",
+        "weight": 400
+      },
+      "size": 108,
+      "case": "as_written",
+      "letter_spacing": 0,
+      "line_height": 1.05,
+      "colour": "#F4EDE1",
+      "accent": "#C4572B",
+      "plate": {
+        "shape": "none",
+        "colour": "#000000",
+        "opacity": 0,
+        "radius": 0,
+        "padding": [
+          0,
+          0
+        ]
+      },
+      "outline": {
+        "colour": "#1B1410",
+        "width": 3
+      },
+      "shadow": {
+        "x": 0,
+        "y": 5,
+        "blur": 0,
+        "colour": "#1B1410",
+        "opacity": 0.85
+      },
+      "entrance": {
+        "kind": "rise",
+        "seconds": 0.4,
+        "distance": 50
+      },
+      "exit": {
+        "kind": "reverse",
+        "seconds": 0.25
+      }
+    },
+    "caption": {
+      "face": {
+        "family": "Zilla Slab",
+        "weight": 700
+      },
+      "size": 56,
+      "case": "as_written",
+      "letter_spacing": 0,
+      "line_height": 1.15,
+      "colour": "#F4EDE1",
+      "accent": "#C4572B",
+      "plate": {
+        "shape": "box",
+        "colour": "#1B1410",
+        "opacity": 0.86,
+        "radius": 0,
+        "padding": [
+          14,
+          26
+        ]
+      },
+      "entrance": {
+        "kind": "rise",
+        "seconds": 0.3,
+        "distance": 30
+      },
+      "exit": {
+        "kind": "reverse",
+        "seconds": 0.2
+      },
+      "place": "bottom_left"
+    },
+    "card": {
+      "face": {
+        "family": "Zilla Slab",
+        "weight": 700
+      },
+      "size": 58,
+      "case": "as_written",
+      "letter_spacing": 0,
+      "line_height": 1.1,
+      "colour": "#F4EDE1",
+      "accent": "#C4572B",
+      "plate": {
+        "shape": "box",
+        "colour": "#1B1410",
+        "opacity": 0.86,
+        "radius": 0,
+        "padding": [
+          14,
+          26
+        ]
+      },
+      "entrance": {
+        "kind": "rise",
+        "seconds": 0.3,
+        "distance": 30
+      },
+      "exit": {
+        "kind": "reverse",
+        "seconds": 0.2
+      },
+      "sub_size": 38
+    },
+    "words": {
+      "face": {
+        "family": "Zilla Slab",
+        "weight": 700
+      },
+      "case": "as_written",
+      "letter_spacing": 0,
+      "line_height": 1.1,
+      "colour": "#F4EDE1",
+      "accent": "#F08A4B",
+      "plate": {
+        "shape": "none",
+        "colour": "#000000",
+        "opacity": 0,
+        "radius": 0,
+        "padding": [
+          0,
+          0
+        ]
+      },
+      "place": "low",
+      "outline": {
+        "colour": "#1B1410",
+        "width": 7
+      },
+      "shadow": {
+        "x": 0,
+        "y": 4,
+        "blur": 0,
+        "colour": "#1B1410",
+        "opacity": 0.7
+      },
+      "lines": {
+        "portrait": {
+          "size": 80,
+          "chars": 22
+        },
+        "landscape": {
+          "size": 68,
+          "chars": 36
+        }
+      },
+      "gap": 16,
+      "word": {
+        "pop": {
+          "seconds": 0.12,
+          "from": 0.75
+        },
+        "mark": "colour"
+      },
+      "entrance": {
+        "kind": "none",
+        "seconds": 0
+      },
+      "exit": {
+        "kind": "none",
+        "seconds": 0
+      }
+    }
+  },
+  "subtitles": {
+    "description": "Film subtitles made for reading: an open, clear sans in sentence case with a soft shadow, nothing marked.",
+    "tags": [
+      "subtitles",
+      "accessible",
+      "plain",
+      "readable",
+      "film"
+    ],
+    "title": {
+      "face": {
+        "family": "Atkinson Hyperlegible Next",
+        "weight": 700
+      },
+      "size": 88,
+      "case": "as_written",
+      "letter_spacing": 0,
+      "line_height": 1.15,
+      "colour": "#FFFFFF",
+      "accent": "#FFFFFF",
+      "plate": {
+        "shape": "none",
+        "colour": "#000000",
+        "opacity": 0,
+        "radius": 0,
+        "padding": [
+          0,
+          0
+        ]
+      },
+      "outline": {
+        "colour": "#000000",
+        "width": 3
+      },
+      "shadow": {
+        "x": 0,
+        "y": 3,
+        "blur": 14,
+        "colour": "#000000",
+        "opacity": 0.7
+      },
+      "entrance": {
+        "kind": "fade",
+        "seconds": 0.4
+      },
+      "exit": {
+        "kind": "fade",
+        "seconds": 0.3
+      }
+    },
+    "caption": {
+      "face": {
+        "family": "Atkinson Hyperlegible Next",
+        "weight": 600
+      },
+      "size": 52,
+      "case": "as_written",
+      "letter_spacing": 0,
+      "line_height": 1.2,
+      "colour": "#FFFFFF",
+      "accent": "#FFFFFF",
+      "plate": {
+        "shape": "none",
+        "colour": "#000000",
+        "opacity": 0,
+        "radius": 0,
+        "padding": [
+          0,
+          0
+        ]
+      },
+      "outline": {
+        "colour": "#000000",
+        "width": 4
+      },
+      "shadow": {
+        "x": 0,
+        "y": 3,
+        "blur": 10,
+        "colour": "#000000",
+        "opacity": 0.7
+      },
+      "entrance": {
+        "kind": "fade",
+        "seconds": 0.2
+      },
+      "exit": {
+        "kind": "fade",
+        "seconds": 0.2
+      },
+      "place": "low"
+    },
+    "card": {
+      "face": {
+        "family": "Atkinson Hyperlegible Next",
+        "weight": 700
+      },
+      "size": 52,
+      "case": "as_written",
+      "letter_spacing": 0,
+      "line_height": 1.2,
+      "colour": "#FFFFFF",
+      "accent": "#FFFFFF",
+      "plate": {
+        "shape": "none",
+        "colour": "#000000",
+        "opacity": 0,
+        "radius": 0,
+        "padding": [
+          6,
+          22
+        ]
+      },
+      "outline": {
+        "colour": "#000000",
+        "width": 3
+      },
+      "shadow": {
+        "x": 0,
+        "y": 3,
+        "blur": 10,
+        "colour": "#000000",
+        "opacity": 0.7
+      },
+      "entrance": {
+        "kind": "fade",
+        "seconds": 0.3
+      },
+      "exit": {
+        "kind": "fade",
+        "seconds": 0.3
+      },
+      "sub_size": 34
+    },
+    "words": {
+      "face": {
+        "family": "Atkinson Hyperlegible Next",
+        "weight": 600
+      },
+      "case": "as_written",
+      "letter_spacing": 0,
+      "line_height": 1.2,
+      "colour": "#FFFFFF",
+      "accent": "#FFFFFF",
+      "plate": {
+        "shape": "none",
+        "colour": "#000000",
+        "opacity": 0,
+        "radius": 0,
+        "padding": [
+          0,
+          0
+        ]
+      },
+      "place": "low",
+      "outline": {
+        "colour": "#000000",
+        "width": 5
+      },
+      "shadow": {
+        "x": 0,
+        "y": 3,
+        "blur": 10,
+        "colour": "#000000",
+        "opacity": 0.7
+      },
+      "lines": {
+        "portrait": {
+          "size": 62,
+          "chars": 22
+        },
+        "landscape": {
+          "size": 52,
+          "chars": 42
+        }
+      },
+      "gap": 14,
+      "word": {
+        "pop": null,
+        "mark": "none"
+      },
+      "entrance": {
+        "kind": "none",
+        "seconds": 0
+      },
+      "exit": {
+        "kind": "none",
+        "seconds": 0
+      }
+    }
+  },
+  "opening-credits": {
+    "description": "A film's opening credits: widely spaced serif capitals, centred, fading in slowly and holding.",
+    "tags": [
+      "film",
+      "credits",
+      "serif",
+      "slow",
+      "centred"
+    ],
+    "title": {
+      "face": {
+        "family": "Spectral",
+        "weight": 500
+      },
+      "size": 72,
+      "case": "upper",
+      "letter_spacing": 0.22,
+      "line_height": 1.25,
+      "colour": "#FFFFFF",
+      "accent": "#D8C8A8",
+      "plate": {
+        "shape": "none",
+        "colour": "#000000",
+        "opacity": 0,
+        "radius": 0,
+        "padding": [
+          0,
+          0
+        ]
+      },
+      "outline": {
+        "colour": "#000000",
+        "width": 3
+      },
+      "shadow": {
+        "x": 0,
+        "y": 2,
+        "blur": 16,
+        "colour": "#000000",
+        "opacity": 0.65
+      },
+      "entrance": {
+        "kind": "fade",
+        "seconds": 1.2
+      },
+      "exit": {
+        "kind": "fade",
+        "seconds": 0.9
+      }
+    },
+    "caption": {
+      "face": {
+        "family": "Spectral",
+        "weight": 500,
+        "italic": true
+      },
+      "size": 54,
+      "case": "as_written",
+      "letter_spacing": 0,
+      "line_height": 1.25,
+      "colour": "#FFFFFF",
+      "accent": "#D8C8A8",
+      "plate": {
+        "shape": "none",
+        "colour": "#000000",
+        "opacity": 0,
+        "radius": 0,
+        "padding": [
+          0,
+          0
+        ]
+      },
+      "outline": {
+        "colour": "#000000",
+        "width": 3
+      },
+      "shadow": {
+        "x": 0,
+        "y": 2,
+        "blur": 8,
+        "colour": "#000000",
+        "opacity": 0.85
+      },
+      "entrance": {
+        "kind": "fade",
+        "seconds": 0.8
+      },
+      "exit": {
+        "kind": "fade",
+        "seconds": 0.6
+      },
+      "place": "low"
+    },
+    "card": {
+      "face": {
+        "family": "Spectral",
+        "weight": 600
+      },
+      "size": 44,
+      "case": "upper",
+      "letter_spacing": 0.16,
+      "line_height": 1.3,
+      "colour": "#FFFFFF",
+      "accent": "#D8C8A8",
+      "plate": {
+        "shape": "none",
+        "colour": "#000000",
+        "opacity": 0,
+        "radius": 0,
+        "padding": [
+          6,
+          22
+        ]
+      },
+      "outline": {
+        "colour": "#000000",
+        "width": 3
+      },
+      "shadow": {
+        "x": 0,
+        "y": 2,
+        "blur": 12,
+        "colour": "#000000",
+        "opacity": 0.75
+      },
+      "entrance": {
+        "kind": "fade",
+        "seconds": 0.8
+      },
+      "exit": {
+        "kind": "fade",
+        "seconds": 0.6
+      },
+      "sub_size": 32
+    },
+    "words": {
+      "face": {
+        "family": "Spectral",
+        "weight": 500
+      },
+      "case": "as_written",
+      "letter_spacing": 0,
+      "line_height": 1.2,
+      "colour": "#FFFFFF",
+      "accent": "#FFFFFF",
+      "plate": {
+        "shape": "none",
+        "colour": "#000000",
+        "opacity": 0,
+        "radius": 0,
+        "padding": [
+          0,
+          0
+        ]
+      },
+      "place": "low",
+      "outline": {
+        "colour": "#000000",
+        "width": 5
+      },
+      "shadow": {
+        "x": 0,
+        "y": 3,
+        "blur": 12,
+        "colour": "#000000",
+        "opacity": 0.6
+      },
+      "lines": {
+        "portrait": {
+          "size": 70,
+          "chars": 22
+        },
+        "landscape": {
+          "size": 58,
+          "chars": 36
+        }
+      },
+      "gap": 16,
+      "word": {
+        "pop": null,
+        "mark": "none"
+      },
+      "entrance": {
+        "kind": "none",
+        "seconds": 0
+      },
+      "exit": {
+        "kind": "none",
+        "seconds": 0
+      }
+    }
+  },
+  "crew-intro": {
+    "description": "A heist film's crew introductions: tall condensed capitals stamped big in yellow, names you remember.",
+    "tags": [
+      "film",
+      "condensed",
+      "loud",
+      "names",
+      "yellow"
+    ],
+    "title": {
+      "face": {
+        "family": "Big Shoulders Display",
+        "weight": 900
+      },
+      "size": 150,
+      "case": "upper",
+      "letter_spacing": 0.01,
+      "line_height": 0.95,
+      "colour": "#FFD21F",
+      "accent": "#FFFFFF",
+      "plate": {
+        "shape": "none",
+        "colour": "#000000",
+        "opacity": 0,
+        "radius": 0,
+        "padding": [
+          0,
+          0
+        ]
+      },
+      "outline": {
+        "colour": "#000000",
+        "width": 4
+      },
+      "shadow": {
+        "x": 0,
+        "y": 6,
+        "blur": 0,
+        "colour": "#000000",
+        "opacity": 0.6
+      },
+      "entrance": {
+        "kind": "pop",
+        "seconds": 0.18
+      },
+      "exit": {
+        "kind": "none",
+        "seconds": 0
+      }
+    },
+    "caption": {
+      "face": {
+        "family": "Big Shoulders Display",
+        "weight": 800
+      },
+      "size": 64,
+      "case": "upper",
+      "letter_spacing": 0.04,
+      "line_height": 1.0,
+      "colour": "#FFFFFF",
+      "accent": "#FFD21F",
+      "plate": {
+        "shape": "none",
+        "colour": "#000000",
+        "opacity": 0,
+        "radius": 0,
+        "padding": [
+          0,
+          0
+        ]
+      },
+      "outline": {
+        "colour": "#000000",
+        "width": 4
+      },
+      "shadow": {
+        "x": 0,
+        "y": 4,
+        "blur": 0,
+        "colour": "#000000",
+        "opacity": 0.6
+      },
+      "entrance": {
+        "kind": "pop",
+        "seconds": 0.15
+      },
+      "exit": {
+        "kind": "none",
+        "seconds": 0
+      },
+      "place": "bottom_left"
+    },
+    "card": {
+      "face": {
+        "family": "Big Shoulders Display",
+        "weight": 900
+      },
+      "size": 96,
+      "case": "upper",
+      "letter_spacing": 0.01,
+      "line_height": 0.95,
+      "colour": "#FFD21F",
+      "accent": "#FFD21F",
+      "plate": {
+        "shape": "none",
+        "colour": "#000000",
+        "opacity": 0,
+        "radius": 0,
+        "padding": [
+          6,
+          22
+        ]
+      },
+      "outline": {
+        "colour": "#000000",
+        "width": 4
+      },
+      "shadow": {
+        "x": 0,
+        "y": 5,
+        "blur": 0,
+        "colour": "#000000",
+        "opacity": 0.6
+      },
+      "entrance": {
+        "kind": "pop",
+        "seconds": 0.18
+      },
+      "exit": {
+        "kind": "none",
+        "seconds": 0
+      },
+      "sub_size": 52
+    },
+    "words": {
+      "face": {
+        "family": "Big Shoulders Display",
+        "weight": 800
+      },
+      "case": "upper",
+      "letter_spacing": 0.02,
+      "line_height": 1.0,
+      "colour": "#FFD21F",
+      "accent": "#FFFFFF",
+      "plate": {
+        "shape": "none",
+        "colour": "#000000",
+        "opacity": 0,
+        "radius": 0,
+        "padding": [
+          0,
+          0
+        ]
+      },
+      "place": "low",
+      "outline": {
+        "colour": "#000000",
+        "width": 8
+      },
+      "shadow": {
+        "x": 0,
+        "y": 5,
+        "blur": 0,
+        "colour": "#000000",
+        "opacity": 0.6
+      },
+      "lines": {
+        "portrait": {
+          "size": 104,
+          "chars": 18
+        },
+        "landscape": {
+          "size": 84,
+          "chars": 36
+        }
+      },
+      "gap": 14,
+      "word": {
+        "pop": {
+          "seconds": 0.1,
+          "from": 0.6
+        },
+        "mark": "colour"
+      },
+      "entrance": {
+        "kind": "none",
+        "seconds": 0
+      },
+      "exit": {
+        "kind": "none",
+        "seconds": 0
+      }
+    }
+  },
+  "documentary": {
+    "description": "A documentary's quiet graphics: a serif title, plain sans names on a thin dark band, subtitles underneath.",
+    "tags": [
+      "documentary",
+      "interview",
+      "calm",
+      "lower third",
+      "serif"
+    ],
+    "title": {
+      "face": {
+        "family": "Source Serif 4",
+        "weight": 600
+      },
+      "size": 92,
+      "case": "as_written",
+      "letter_spacing": 0,
+      "line_height": 1.1,
+      "colour": "#FFFFFF",
+      "accent": "#D9B26F",
+      "plate": {
+        "shape": "none",
+        "colour": "#000000",
+        "opacity": 0,
+        "radius": 0,
+        "padding": [
+          0,
+          0
+        ]
+      },
+      "outline": {
+        "colour": "#000000",
+        "width": 3
+      },
+      "shadow": {
+        "x": 0,
+        "y": 3,
+        "blur": 16,
+        "colour": "#000000",
+        "opacity": 0.6
+      },
+      "entrance": {
+        "kind": "fade",
+        "seconds": 0.6
+      },
+      "exit": {
+        "kind": "fade",
+        "seconds": 0.5
+      }
+    },
+    "caption": {
+      "face": {
+        "family": "Source Sans 3",
+        "weight": 500
+      },
+      "size": 46,
+      "case": "as_written",
+      "letter_spacing": 0,
+      "line_height": 1.2,
+      "colour": "#FFFFFF",
+      "accent": "#D9B26F",
+      "plate": {
+        "shape": "box",
+        "colour": "#0E0E0E",
+        "opacity": 0.62,
+        "radius": 0,
+        "padding": [
+          12,
+          22
+        ]
+      },
+      "entrance": {
+        "kind": "fade",
+        "seconds": 0.4
+      },
+      "exit": {
+        "kind": "fade",
+        "seconds": 0.4
+      },
+      "place": "bottom_left"
+    },
+    "card": {
+      "face": {
+        "family": "Source Sans 3",
+        "weight": 600
+      },
+      "size": 50,
+      "case": "as_written",
+      "letter_spacing": 0,
+      "line_height": 1.2,
+      "colour": "#FFFFFF",
+      "accent": "#D9B26F",
+      "plate": {
+        "shape": "box",
+        "colour": "#0E0E0E",
+        "opacity": 0.62,
+        "radius": 0,
+        "padding": [
+          16,
+          26
+        ]
+      },
+      "entrance": {
+        "kind": "fade",
+        "seconds": 0.5
+      },
+      "exit": {
+        "kind": "fade",
+        "seconds": 0.4
+      },
+      "sub_size": 34
+    },
+    "words": {
+      "face": {
+        "family": "Source Sans 3",
+        "weight": 600
+      },
+      "case": "as_written",
+      "letter_spacing": 0,
+      "line_height": 1.2,
+      "colour": "#FFFFFF",
+      "accent": "#FFFFFF",
+      "plate": {
+        "shape": "none",
+        "colour": "#000000",
+        "opacity": 0,
+        "radius": 0,
+        "padding": [
+          0,
+          0
+        ]
+      },
+      "place": "low",
+      "outline": {
+        "colour": "#000000",
+        "width": 4
+      },
+      "shadow": {
+        "x": 0,
+        "y": 2,
+        "blur": 10,
+        "colour": "#000000",
+        "opacity": 0.7
+      },
+      "lines": {
+        "portrait": {
+          "size": 64,
+          "chars": 22
+        },
+        "landscape": {
+          "size": 54,
+          "chars": 36
+        }
+      },
+      "gap": 14,
+      "word": {
+        "pop": null,
+        "mark": "none"
+      },
+      "entrance": {
+        "kind": "none",
+        "seconds": 0
+      },
+      "exit": {
+        "kind": "none",
+        "seconds": 0
+      }
+    }
+  },
+  "camcorder": {
+    "description": "A home video's on-screen display: blocky pixel capitals, the caption in a corner like the date stamp.",
+    "tags": [
+      "retro",
+      "home video",
+      "pixel",
+      "vlog",
+      "playful"
+    ],
+    "title": {
+      "face": {
+        "family": "VT323",
+        "weight": 400
+      },
+      "size": 124,
+      "case": "upper",
+      "letter_spacing": 0.04,
+      "line_height": 1.0,
+      "colour": "#FFFFFF",
+      "accent": "#FFB238",
+      "plate": {
+        "shape": "none",
+        "colour": "#000000",
+        "opacity": 0,
+        "radius": 0,
+        "padding": [
+          0,
+          0
+        ]
+      },
+      "outline": {
+        "colour": "#000000",
+        "width": 4
+      },
+      "shadow": {
+        "x": 5,
+        "y": 5,
+        "blur": 0,
+        "colour": "#000000",
+        "opacity": 0.75
+      },
+      "entrance": {
+        "kind": "none",
+        "seconds": 0
+      },
+      "exit": {
+        "kind": "none",
+        "seconds": 0
+      }
+    },
+    "caption": {
+      "face": {
+        "family": "VT323",
+        "weight": 400
+      },
+      "size": 66,
+      "case": "upper",
+      "letter_spacing": 0.06,
+      "line_height": 1.0,
+      "colour": "#FFB238",
+      "accent": "#FFB238",
+      "plate": {
+        "shape": "none",
+        "colour": "#000000",
+        "opacity": 0,
+        "radius": 0,
+        "padding": [
+          0,
+          0
+        ]
+      },
+      "outline": {
+        "colour": "#000000",
+        "width": 4
+      },
+      "shadow": {
+        "x": 4,
+        "y": 4,
+        "blur": 0,
+        "colour": "#000000",
+        "opacity": 0.75
+      },
+      "entrance": {
+        "kind": "none",
+        "seconds": 0
+      },
+      "exit": {
+        "kind": "none",
+        "seconds": 0
+      },
+      "place": "bottom_right"
+    },
+    "card": {
+      "face": {
+        "family": "VT323",
+        "weight": 400
+      },
+      "size": 74,
+      "case": "upper",
+      "letter_spacing": 0.04,
+      "line_height": 1.0,
+      "colour": "#FFFFFF",
+      "accent": "#FFB238",
+      "plate": {
+        "shape": "none",
+        "colour": "#000000",
+        "opacity": 0,
+        "radius": 0,
+        "padding": [
+          6,
+          22
+        ]
+      },
+      "outline": {
+        "colour": "#000000",
+        "width": 4
+      },
+      "shadow": {
+        "x": 4,
+        "y": 4,
+        "blur": 0,
+        "colour": "#000000",
+        "opacity": 0.75
+      },
+      "entrance": {
+        "kind": "none",
+        "seconds": 0
+      },
+      "exit": {
+        "kind": "none",
+        "seconds": 0
+      },
+      "sub_size": 50
+    },
+    "words": {
+      "face": {
+        "family": "VT323",
+        "weight": 400
+      },
+      "case": "upper",
+      "letter_spacing": 0.04,
+      "line_height": 1.0,
+      "colour": "#FFFFFF",
+      "accent": "#FFB238",
+      "plate": {
+        "shape": "none",
+        "colour": "#000000",
+        "opacity": 0,
+        "radius": 0,
+        "padding": [
+          0,
+          0
+        ]
+      },
+      "place": "low",
+      "outline": {
+        "colour": "#000000",
+        "width": 6
+      },
+      "shadow": {
+        "x": 4,
+        "y": 4,
+        "blur": 0,
+        "colour": "#000000",
+        "opacity": 0.75
+      },
+      "lines": {
+        "portrait": {
+          "size": 104,
+          "chars": 19
+        },
+        "landscape": {
+          "size": 88,
+          "chars": 36
+        }
+      },
+      "gap": 20,
+      "word": {
+        "pop": null,
+        "mark": "colour"
+      },
+      "entrance": {
+        "kind": "none",
+        "seconds": 0
+      },
+      "exit": {
+        "kind": "none",
+        "seconds": 0
+      }
+    }
+  },
+  "marker": {
+    "description": "Hand-lettered with a fat marker, like a mixtape's cover: loose, loud and a little uneven.",
+    "tags": [
+      "handwritten",
+      "marker",
+      "loud",
+      "music",
+      "diy"
+    ],
+    "title": {
+      "face": {
+        "family": "Permanent Marker",
+        "weight": 400
+      },
+      "size": 108,
+      "case": "as_written",
+      "letter_spacing": 0,
+      "line_height": 1.15,
+      "colour": "#FFFFFF",
+      "accent": "#FF3D7F",
+      "plate": {
+        "shape": "none",
+        "colour": "#000000",
+        "opacity": 0,
+        "radius": 0,
+        "padding": [
+          0,
+          0
+        ]
+      },
+      "outline": {
+        "colour": "#111111",
+        "width": 6
+      },
+      "shadow": {
+        "x": 0,
+        "y": 4,
+        "blur": 14,
+        "colour": "#000000",
+        "opacity": 0.6
+      },
+      "entrance": {
+        "kind": "pop",
+        "seconds": 0.2
+      },
+      "exit": {
+        "kind": "fade",
+        "seconds": 0.3
+      }
+    },
+    "caption": {
+      "face": {
+        "family": "Permanent Marker",
+        "weight": 400
+      },
+      "size": 58,
+      "case": "as_written",
+      "letter_spacing": 0,
+      "line_height": 1.2,
+      "colour": "#FFFFFF",
+      "accent": "#FF3D7F",
+      "plate": {
+        "shape": "none",
+        "colour": "#000000",
+        "opacity": 0,
+        "radius": 0,
+        "padding": [
+          0,
+          0
+        ]
+      },
+      "outline": {
+        "colour": "#111111",
+        "width": 5
+      },
+      "shadow": {
+        "x": 0,
+        "y": 3,
+        "blur": 10,
+        "colour": "#000000",
+        "opacity": 0.6
+      },
+      "entrance": {
+        "kind": "pop",
+        "seconds": 0.18
+      },
+      "exit": {
+        "kind": "fade",
+        "seconds": 0.25
+      },
+      "place": "low"
+    },
+    "card": {
+      "face": {
+        "family": "Permanent Marker",
+        "weight": 400
+      },
+      "size": 62,
+      "case": "as_written",
+      "letter_spacing": 0,
+      "line_height": 1.15,
+      "colour": "#FFFFFF",
+      "accent": "#FF3D7F",
+      "plate": {
+        "shape": "none",
+        "colour": "#000000",
+        "opacity": 0,
+        "radius": 0,
+        "padding": [
+          6,
+          22
+        ]
+      },
+      "outline": {
+        "colour": "#111111",
+        "width": 5
+      },
+      "shadow": {
+        "x": 0,
+        "y": 3,
+        "blur": 10,
+        "colour": "#000000",
+        "opacity": 0.6
+      },
+      "entrance": {
+        "kind": "pop",
+        "seconds": 0.2
+      },
+      "exit": {
+        "kind": "fade",
+        "seconds": 0.25
+      },
+      "sub_size": 40
+    },
+    "words": {
+      "face": {
+        "family": "Permanent Marker",
+        "weight": 400
+      },
+      "case": "upper",
+      "letter_spacing": 0,
+      "line_height": 1.15,
+      "colour": "#FFFFFF",
+      "accent": "#FF3D7F",
+      "plate": {
+        "shape": "none",
+        "colour": "#000000",
+        "opacity": 0,
+        "radius": 0,
+        "padding": [
+          0,
+          0
+        ]
+      },
+      "place": "low",
+      "outline": {
+        "colour": "#111111",
+        "width": 8
+      },
+      "shadow": {
+        "x": 0,
+        "y": 4,
+        "blur": 10,
+        "colour": "#000000",
+        "opacity": 0.5
+      },
+      "lines": {
+        "portrait": {
+          "size": 84,
+          "chars": 15
+        },
+        "landscape": {
+          "size": 70,
+          "chars": 34
+        }
+      },
+      "gap": 16,
+      "word": {
+        "pop": {
+          "seconds": 0.12,
+          "from": 0.6
+        },
+        "mark": "colour"
+      },
+      "entrance": {
+        "kind": "none",
+        "seconds": 0
+      },
+      "exit": {
+        "kind": "none",
+        "seconds": 0
+      }
+    }
+  },
+  "gig-poster": {
+    "description": "A screen-printed gig poster: blocky heavy capitals in cream with a red print slipped out of register.",
+    "tags": [
+      "poster",
+      "music",
+      "heavy",
+      "loud",
+      "retro"
+    ],
+    "title": {
+      "face": {
+        "family": "Dela Gothic One",
+        "weight": 400
+      },
+      "size": 108,
+      "case": "upper",
+      "letter_spacing": 0.02,
+      "line_height": 1.05,
+      "colour": "#F7E8C6",
+      "accent": "#E8442E",
+      "plate": {
+        "shape": "none",
+        "colour": "#000000",
+        "opacity": 0,
+        "radius": 0,
+        "padding": [
+          0,
+          0
+        ]
+      },
+      "outline": {
+        "colour": "#111111",
+        "width": 4
+      },
+      "shadow": {
+        "x": 6,
+        "y": 6,
+        "blur": 0,
+        "colour": "#E8442E",
+        "opacity": 1
+      },
+      "entrance": {
+        "kind": "pop",
+        "seconds": 0.2
+      },
+      "exit": {
+        "kind": "none",
+        "seconds": 0
+      }
+    },
+    "caption": {
+      "face": {
+        "family": "Dela Gothic One",
+        "weight": 400
+      },
+      "size": 48,
+      "case": "upper",
+      "letter_spacing": 0.04,
+      "line_height": 1.15,
+      "colour": "#F7E8C6",
+      "accent": "#E8442E",
+      "plate": {
+        "shape": "none",
+        "colour": "#000000",
+        "opacity": 0,
+        "radius": 0,
+        "padding": [
+          0,
+          0
+        ]
+      },
+      "outline": {
+        "colour": "#111111",
+        "width": 4
+      },
+      "shadow": {
+        "x": 3,
+        "y": 3,
+        "blur": 0,
+        "colour": "#E8442E",
+        "opacity": 1
+      },
+      "entrance": {
+        "kind": "pop",
+        "seconds": 0.18
+      },
+      "exit": {
+        "kind": "none",
+        "seconds": 0
+      },
+      "place": "top"
+    },
+    "card": {
+      "face": {
+        "family": "Dela Gothic One",
+        "weight": 400
+      },
+      "size": 56,
+      "case": "upper",
+      "letter_spacing": 0.02,
+      "line_height": 1.1,
+      "colour": "#F7E8C6",
+      "accent": "#F7E8C6",
+      "plate": {
+        "shape": "box",
+        "colour": "#E8442E",
+        "opacity": 1,
+        "radius": 0,
+        "padding": [
+          18,
+          28
+        ]
+      },
+      "entrance": {
+        "kind": "pop",
+        "seconds": 0.2
+      },
+      "exit": {
+        "kind": "reverse",
+        "seconds": 0.2
+      },
+      "sub_size": 32
+    },
+    "words": {
+      "face": {
+        "family": "Dela Gothic One",
+        "weight": 400
+      },
+      "case": "upper",
+      "letter_spacing": 0.02,
+      "line_height": 1.1,
+      "colour": "#F7E8C6",
+      "accent": "#E8442E",
+      "plate": {
+        "shape": "none",
+        "colour": "#000000",
+        "opacity": 0,
+        "radius": 0,
+        "padding": [
+          0,
+          0
+        ]
+      },
+      "place": "low",
+      "outline": {
+        "colour": "#111111",
+        "width": 8
+      },
+      "shadow": {
+        "x": 5,
+        "y": 5,
+        "blur": 0,
+        "colour": "#111111",
+        "opacity": 0.9
+      },
+      "lines": {
+        "portrait": {
+          "size": 60,
+          "chars": 16
+        },
+        "landscape": {
+          "size": 62,
+          "chars": 31
+        }
+      },
+      "gap": 16,
+      "word": {
+        "pop": {
+          "seconds": 0.1,
+          "from": 0.6
+        },
+        "mark": "colour"
+      },
+      "entrance": {
+        "kind": "none",
+        "seconds": 0
+      },
+      "exit": {
+        "kind": "none",
+        "seconds": 0
+      }
+    }
+  },
+  "rave": {
+    "description": "A club-night flyer: wide, squared capitals, the word being said in acid green.",
+    "tags": [
+      "music",
+      "wide",
+      "club",
+      "bold",
+      "night"
+    ],
+    "title": {
+      "face": {
+        "family": "Unbounded",
+        "weight": 800
+      },
+      "size": 92,
+      "case": "upper",
+      "letter_spacing": 0,
+      "line_height": 1.05,
+      "colour": "#FFFFFF",
+      "accent": "#C6FF1A",
+      "plate": {
+        "shape": "none",
+        "colour": "#000000",
+        "opacity": 0,
+        "radius": 0,
+        "padding": [
+          0,
+          0
+        ]
+      },
+      "outline": {
+        "colour": "#000000",
+        "width": 6
+      },
+      "shadow": {
+        "x": 0,
+        "y": 4,
+        "blur": 18,
+        "colour": "#000000",
+        "opacity": 0.55
+      },
+      "entrance": {
+        "kind": "slide",
+        "seconds": 0.3,
+        "distance": 80
+      },
+      "exit": {
+        "kind": "reverse",
+        "seconds": 0.25
+      }
+    },
+    "caption": {
+      "face": {
+        "family": "Unbounded",
+        "weight": 600
+      },
+      "size": 42,
+      "case": "upper",
+      "letter_spacing": 0.02,
+      "line_height": 1.2,
+      "colour": "#FFFFFF",
+      "accent": "#C6FF1A",
+      "plate": {
+        "shape": "none",
+        "colour": "#000000",
+        "opacity": 0,
+        "radius": 0,
+        "padding": [
+          0,
+          0
+        ]
+      },
+      "outline": {
+        "colour": "#000000",
+        "width": 4
+      },
+      "shadow": {
+        "x": 0,
+        "y": 3,
+        "blur": 10,
+        "colour": "#000000",
+        "opacity": 0.6
+      },
+      "entrance": {
+        "kind": "slide",
+        "seconds": 0.25,
+        "distance": 60
+      },
+      "exit": {
+        "kind": "reverse",
+        "seconds": 0.2
+      },
+      "place": "top"
+    },
+    "card": {
+      "face": {
+        "family": "Unbounded",
+        "weight": 700
+      },
+      "size": 50,
+      "case": "upper",
+      "letter_spacing": 0,
+      "line_height": 1.15,
+      "colour": "#FFFFFF",
+      "accent": "#C6FF1A",
+      "plate": {
+        "shape": "box",
+        "colour": "#0A0A0A",
+        "opacity": 0.85,
+        "radius": 0,
+        "padding": [
+          18,
+          28
+        ]
+      },
+      "entrance": {
+        "kind": "slide",
+        "seconds": 0.3,
+        "distance": 80
+      },
+      "exit": {
+        "kind": "reverse",
+        "seconds": 0.2
+      },
+      "sub_size": 30
+    },
+    "words": {
+      "face": {
+        "family": "Unbounded",
+        "weight": 700
+      },
+      "case": "upper",
+      "letter_spacing": 0,
+      "line_height": 1.1,
+      "colour": "#FFFFFF",
+      "accent": "#C6FF1A",
+      "plate": {
+        "shape": "none",
+        "colour": "#000000",
+        "opacity": 0,
+        "radius": 0,
+        "padding": [
+          0,
+          0
+        ]
+      },
+      "place": "low",
+      "outline": {
+        "colour": "#000000",
+        "width": 7
+      },
+      "shadow": {
+        "x": 0,
+        "y": 3,
+        "blur": 10,
+        "colour": "#000000",
+        "opacity": 0.5
+      },
+      "lines": {
+        "portrait": {
+          "size": 66,
+          "chars": 15
+        },
+        "landscape": {
+          "size": 56,
+          "chars": 33
+        }
+      },
+      "gap": 16,
+      "word": {
+        "pop": {
+          "seconds": 0.1,
+          "from": 0.7
+        },
+        "mark": "colour"
+      },
+      "entrance": {
+        "kind": "none",
+        "seconds": 0
+      },
+      "exit": {
+        "kind": "none",
+        "seconds": 0
+      }
+    }
+  },
+  "lowercase": {
+    "description": "Everything in lower case, in a quirky grotesk: understated and a little nerdy, for moods and music.",
+    "tags": [
+      "lower case",
+      "minimal",
+      "music",
+      "calm",
+      "grotesk"
+    ],
+    "title": {
+      "face": {
+        "family": "Space Grotesk",
+        "weight": 500
+      },
+      "size": 96,
+      "case": "lower",
+      "letter_spacing": -0.02,
+      "line_height": 1.1,
+      "colour": "#FFFFFF",
+      "accent": "#FF8A5B",
+      "plate": {
+        "shape": "none",
+        "colour": "#000000",
+        "opacity": 0,
+        "radius": 0,
+        "padding": [
+          0,
+          0
+        ]
+      },
+      "outline": {
+        "colour": "#000000",
+        "width": 3
+      },
+      "shadow": {
+        "x": 0,
+        "y": 3,
+        "blur": 16,
+        "colour": "#000000",
+        "opacity": 0.55
+      },
+      "entrance": {
+        "kind": "fade",
+        "seconds": 0.5
+      },
+      "exit": {
+        "kind": "fade",
+        "seconds": 0.4
+      }
+    },
+    "caption": {
+      "face": {
+        "family": "Space Grotesk",
+        "weight": 500
+      },
+      "size": 50,
+      "case": "lower",
+      "letter_spacing": 0,
+      "line_height": 1.2,
+      "colour": "#FFFFFF",
+      "accent": "#FF8A5B",
+      "plate": {
+        "shape": "none",
+        "colour": "#000000",
+        "opacity": 0,
+        "radius": 0,
+        "padding": [
+          0,
+          0
+        ]
+      },
+      "outline": {
+        "colour": "#000000",
+        "width": 3
+      },
+      "shadow": {
+        "x": 0,
+        "y": 2,
+        "blur": 10,
+        "colour": "#000000",
+        "opacity": 0.7
+      },
+      "entrance": {
+        "kind": "fade",
+        "seconds": 0.4
+      },
+      "exit": {
+        "kind": "fade",
+        "seconds": 0.3
+      },
+      "place": "bottom_left"
+    },
+    "card": {
+      "face": {
+        "family": "Space Grotesk",
+        "weight": 600
+      },
+      "size": 52,
+      "case": "lower",
+      "letter_spacing": 0,
+      "line_height": 1.15,
+      "colour": "#FFFFFF",
+      "accent": "#FF8A5B",
+      "plate": {
+        "shape": "none",
+        "colour": "#000000",
+        "opacity": 0,
+        "radius": 0,
+        "padding": [
+          6,
+          22
+        ]
+      },
+      "outline": {
+        "colour": "#000000",
+        "width": 3
+      },
+      "shadow": {
+        "x": 0,
+        "y": 2,
+        "blur": 10,
+        "colour": "#000000",
+        "opacity": 0.7
+      },
+      "entrance": {
+        "kind": "fade",
+        "seconds": 0.4
+      },
+      "exit": {
+        "kind": "fade",
+        "seconds": 0.3
+      },
+      "sub_size": 34
+    },
+    "words": {
+      "face": {
+        "family": "Space Grotesk",
+        "weight": 600
+      },
+      "case": "lower",
+      "letter_spacing": 0,
+      "line_height": 1.15,
+      "colour": "#FFFFFF",
+      "accent": "#FF8A5B",
+      "plate": {
+        "shape": "none",
+        "colour": "#000000",
+        "opacity": 0,
+        "radius": 0,
+        "padding": [
+          0,
+          0
+        ]
+      },
+      "place": "low",
+      "outline": {
+        "colour": "#000000",
+        "width": 5
+      },
+      "shadow": {
+        "x": 0,
+        "y": 3,
+        "blur": 10,
+        "colour": "#000000",
+        "opacity": 0.55
+      },
+      "lines": {
+        "portrait": {
+          "size": 76,
+          "chars": 20
+        },
+        "landscape": {
+          "size": 64,
+          "chars": 36
+        }
+      },
+      "gap": 16,
+      "word": {
+        "pop": null,
+        "mark": "colour"
+      },
+      "entrance": {
+        "kind": "none",
+        "seconds": 0
+      },
+      "exit": {
+        "kind": "none",
+        "seconds": 0
+      }
+    }
+  },
+  "news-desk": {
+    "description": "A news channel's lower thirds: bold condensed white on deep blue, a red tab, sliding in from the side.",
+    "tags": [
+      "news",
+      "broadcast",
+      "lower third",
+      "condensed",
+      "band"
+    ],
+    "title": {
+      "face": {
+        "family": "Roboto Condensed",
+        "weight": 700
+      },
+      "size": 92,
+      "case": "as_written",
+      "letter_spacing": 0,
+      "line_height": 1.1,
+      "colour": "#FFFFFF",
+      "accent": "#D7262E",
+      "plate": {
+        "shape": "box",
+        "colour": "#0B2A5B",
+        "opacity": 0.95,
+        "radius": 0,
+        "padding": [
+          22,
+          36
+        ]
+      },
+      "entrance": {
+        "kind": "slide",
+        "seconds": 0.3,
+        "distance": 120
+      },
+      "exit": {
+        "kind": "reverse",
+        "seconds": 0.25
+      }
+    },
+    "caption": {
+      "face": {
+        "family": "Roboto Condensed",
+        "weight": 700
+      },
+      "size": 50,
+      "case": "as_written",
+      "letter_spacing": 0,
+      "line_height": 1.15,
+      "colour": "#FFFFFF",
+      "accent": "#D7262E",
+      "plate": {
+        "shape": "bar",
+        "colour": "#0B2A5B",
+        "opacity": 0.92,
+        "radius": 0,
+        "padding": [
+          14,
+          0
+        ]
+      },
+      "entrance": {
+        "kind": "slide",
+        "seconds": 0.3,
+        "distance": 80
+      },
+      "exit": {
+        "kind": "reverse",
+        "seconds": 0.25
+      },
+      "place": "bottom_left"
+    },
+    "card": {
+      "face": {
+        "family": "Roboto Condensed",
+        "weight": 700
+      },
+      "size": 56,
+      "case": "as_written",
+      "letter_spacing": 0,
+      "line_height": 1.15,
+      "colour": "#FFFFFF",
+      "accent": "#D7262E",
+      "plate": {
+        "shape": "box",
+        "colour": "#0B2A5B",
+        "opacity": 0.95,
+        "radius": 0,
+        "padding": [
+          16,
+          28
+        ]
+      },
+      "entrance": {
+        "kind": "slide",
+        "seconds": 0.3,
+        "distance": 120
+      },
+      "exit": {
+        "kind": "reverse",
+        "seconds": 0.25
+      },
+      "sub_size": 34
+    },
+    "words": {
+      "face": {
+        "family": "Roboto Condensed",
+        "weight": 700
+      },
+      "case": "as_written",
+      "letter_spacing": 0,
+      "line_height": 1.15,
+      "colour": "#FFFFFF",
+      "accent": "#FFFFFF",
+      "plate": {
+        "shape": "none",
+        "colour": "#000000",
+        "opacity": 0,
+        "radius": 0,
+        "padding": [
+          0,
+          0
+        ]
+      },
+      "place": "low",
+      "outline": {
+        "colour": "#000000",
+        "width": 5
+      },
+      "shadow": {
+        "x": 0,
+        "y": 3,
+        "blur": 10,
+        "colour": "#000000",
+        "opacity": 0.6
+      },
+      "lines": {
+        "portrait": {
+          "size": 72,
+          "chars": 22
+        },
+        "landscape": {
+          "size": 60,
+          "chars": 36
+        }
+      },
+      "gap": 14,
+      "word": {
+        "pop": null,
+        "mark": "none"
+      },
+      "entrance": {
+        "kind": "none",
+        "seconds": 0
+      },
+      "exit": {
+        "kind": "none",
+        "seconds": 0
+      }
+    }
+  },
+  "match-day": {
+    "description": "Matchday graphics: heavy italic capitals sliding in on dark plates, the said word in bright green.",
+    "tags": [
+      "sports",
+      "loud",
+      "italic",
+      "fast",
+      "broadcast"
+    ],
+    "title": {
+      "face": {
+        "family": "Kanit",
+        "weight": 800,
+        "italic": true
+      },
+      "size": 112,
+      "case": "upper",
+      "letter_spacing": 0,
+      "line_height": 1.0,
+      "colour": "#FFFFFF",
+      "accent": "#2BE36B",
+      "plate": {
+        "shape": "box",
+        "colour": "#0A0F1E",
+        "opacity": 0.9,
+        "radius": 0,
+        "padding": [
+          20,
+          40
+        ]
+      },
+      "entrance": {
+        "kind": "slide",
+        "seconds": 0.25,
+        "distance": 160
+      },
+      "exit": {
+        "kind": "reverse",
+        "seconds": 0.2
+      }
+    },
+    "caption": {
+      "face": {
+        "family": "Kanit",
+        "weight": 700,
+        "italic": true
+      },
+      "size": 52,
+      "case": "upper",
+      "letter_spacing": 0.02,
+      "line_height": 1.1,
+      "colour": "#FFFFFF",
+      "accent": "#2BE36B",
+      "plate": {
+        "shape": "box",
+        "colour": "#0A0F1E",
+        "opacity": 0.9,
+        "radius": 0,
+        "padding": [
+          12,
+          26
+        ]
+      },
+      "entrance": {
+        "kind": "slide",
+        "seconds": 0.2,
+        "distance": 100
+      },
+      "exit": {
+        "kind": "reverse",
+        "seconds": 0.2
+      },
+      "place": "top_left"
+    },
+    "card": {
+      "face": {
+        "family": "Kanit",
+        "weight": 800,
+        "italic": true
+      },
+      "size": 60,
+      "case": "upper",
+      "letter_spacing": 0,
+      "line_height": 1.05,
+      "colour": "#FFFFFF",
+      "accent": "#2BE36B",
+      "plate": {
+        "shape": "box",
+        "colour": "#0A0F1E",
+        "opacity": 0.9,
+        "radius": 0,
+        "padding": [
+          18,
+          36
+        ]
+      },
+      "entrance": {
+        "kind": "slide",
+        "seconds": 0.25,
+        "distance": 160
+      },
+      "exit": {
+        "kind": "reverse",
+        "seconds": 0.2
+      },
+      "sub_size": 36
+    },
+    "words": {
+      "face": {
+        "family": "Kanit",
+        "weight": 800,
+        "italic": true
+      },
+      "case": "upper",
+      "letter_spacing": 0,
+      "line_height": 1.05,
+      "colour": "#FFFFFF",
+      "accent": "#2BE36B",
+      "plate": {
+        "shape": "none",
+        "colour": "#000000",
+        "opacity": 0,
+        "radius": 0,
+        "padding": [
+          0,
+          0
+        ]
+      },
+      "place": "low",
+      "outline": {
+        "colour": "#000000",
+        "width": 8
+      },
+      "shadow": {
+        "x": 0,
+        "y": 4,
+        "blur": 10,
+        "colour": "#000000",
+        "opacity": 0.5
+      },
+      "lines": {
+        "portrait": {
+          "size": 86,
+          "chars": 16
+        },
+        "landscape": {
+          "size": 72,
+          "chars": 36
+        }
+      },
+      "gap": 14,
+      "word": {
+        "pop": {
+          "seconds": 0.08,
+          "from": 0.5
+        },
+        "mark": "colour"
+      },
+      "entrance": {
+        "kind": "none",
+        "seconds": 0
+      },
+      "exit": {
+        "kind": "none",
+        "seconds": 0
+      }
+    }
+  },
+  "stadium": {
+    "description": "A stadium's big screen: tall squared capitals in white and orange, set huge; writes Hindi in its own Devanagari.",
+    "tags": [
+      "sports",
+      "condensed",
+      "loud",
+      "cricket",
+      "hindi"
+    ],
+    "title": {
+      "face": {
+        "family": "Teko",
+        "weight": 600
+      },
+      "size": 150,
+      "case": "upper",
+      "letter_spacing": 0.02,
+      "line_height": 0.95,
+      "colour": "#FFFFFF",
+      "accent": "#FF7A00",
+      "plate": {
+        "shape": "none",
+        "colour": "#000000",
+        "opacity": 0,
+        "radius": 0,
+        "padding": [
+          0,
+          0
+        ]
+      },
+      "outline": {
+        "colour": "#000000",
+        "width": 6
+      },
+      "shadow": {
+        "x": 0,
+        "y": 5,
+        "blur": 14,
+        "colour": "#000000",
+        "opacity": 0.6
+      },
+      "entrance": {
+        "kind": "pop",
+        "seconds": 0.2
+      },
+      "exit": {
+        "kind": "fade",
+        "seconds": 0.25
+      }
+    },
+    "caption": {
+      "face": {
+        "family": "Teko",
+        "weight": 600
+      },
+      "size": 70,
+      "case": "upper",
+      "letter_spacing": 0.03,
+      "line_height": 1.0,
+      "colour": "#111111",
+      "accent": "#FF7A00",
+      "plate": {
+        "shape": "box",
+        "colour": "#FF7A00",
+        "opacity": 1,
+        "radius": 0,
+        "padding": [
+          6,
+          22
+        ]
+      },
+      "entrance": {
+        "kind": "slide",
+        "seconds": 0.2,
+        "distance": 80
+      },
+      "exit": {
+        "kind": "reverse",
+        "seconds": 0.2
+      },
+      "place": "top"
+    },
+    "card": {
+      "face": {
+        "family": "Teko",
+        "weight": 600
+      },
+      "size": 84,
+      "case": "upper",
+      "letter_spacing": 0.02,
+      "line_height": 1.0,
+      "colour": "#FFFFFF",
+      "accent": "#FF7A00",
+      "plate": {
+        "shape": "box",
+        "colour": "#111111",
+        "opacity": 0.88,
+        "radius": 0,
+        "padding": [
+          10,
+          28
+        ]
+      },
+      "entrance": {
+        "kind": "slide",
+        "seconds": 0.25,
+        "distance": 120
+      },
+      "exit": {
+        "kind": "reverse",
+        "seconds": 0.2
+      },
+      "sub_size": 48
+    },
+    "words": {
+      "face": {
+        "family": "Teko",
+        "weight": 600
+      },
+      "case": "upper",
+      "letter_spacing": 0.02,
+      "line_height": 1.0,
+      "colour": "#FFFFFF",
+      "accent": "#FF7A00",
+      "plate": {
+        "shape": "none",
+        "colour": "#000000",
+        "opacity": 0,
+        "radius": 0,
+        "padding": [
+          0,
+          0
+        ]
+      },
+      "place": "low",
+      "outline": {
+        "colour": "#000000",
+        "width": 8
+      },
+      "shadow": {
+        "x": 0,
+        "y": 4,
+        "blur": 12,
+        "colour": "#000000",
+        "opacity": 0.5
+      },
+      "lines": {
+        "portrait": {
+          "size": 120,
+          "chars": 16
+        },
+        "landscape": {
+          "size": 96,
+          "chars": 36
+        }
+      },
+      "gap": 16,
+      "word": {
+        "pop": {
+          "seconds": 0.1,
+          "from": 0.6
+        },
+        "mark": "colour"
+      },
+      "entrance": {
+        "kind": "none",
+        "seconds": 0
+      },
+      "exit": {
+        "kind": "none",
+        "seconds": 0
+      }
+    }
+  },
+  "stream": {
+    "description": "A gaming stream's overlay: squared techno capitals on dark plates with a violet edge.",
+    "tags": [
+      "gaming",
+      "stream",
+      "techno",
+      "bold",
+      "violet"
+    ],
+    "title": {
+      "face": {
+        "family": "Chakra Petch",
+        "weight": 700
+      },
+      "size": 100,
+      "case": "upper",
+      "letter_spacing": 0.02,
+      "line_height": 1.05,
+      "colour": "#FFFFFF",
+      "accent": "#9B5CFF",
+      "plate": {
+        "shape": "box",
+        "colour": "#0D0B14",
+        "opacity": 0.88,
+        "radius": 0,
+        "padding": [
+          20,
+          36
+        ]
+      },
+      "entrance": {
+        "kind": "slide",
+        "seconds": 0.25,
+        "distance": 100
+      },
+      "exit": {
+        "kind": "reverse",
+        "seconds": 0.2
+      }
+    },
+    "caption": {
+      "face": {
+        "family": "Chakra Petch",
+        "weight": 600
+      },
+      "size": 46,
+      "case": "upper",
+      "letter_spacing": 0.03,
+      "line_height": 1.15,
+      "colour": "#FFFFFF",
+      "accent": "#9B5CFF",
+      "plate": {
+        "shape": "box",
+        "colour": "#0D0B14",
+        "opacity": 0.88,
+        "radius": 0,
+        "padding": [
+          16,
+          28
+        ]
+      },
+      "entrance": {
+        "kind": "slide",
+        "seconds": 0.2,
+        "distance": 80
+      },
+      "exit": {
+        "kind": "reverse",
+        "seconds": 0.2
+      },
+      "place": "top_right"
+    },
+    "card": {
+      "face": {
+        "family": "Chakra Petch",
+        "weight": 700
+      },
+      "size": 54,
+      "case": "upper",
+      "letter_spacing": 0.02,
+      "line_height": 1.1,
+      "colour": "#FFFFFF",
+      "accent": "#9B5CFF",
+      "plate": {
+        "shape": "box",
+        "colour": "#0D0B14",
+        "opacity": 0.88,
+        "radius": 0,
+        "padding": [
+          16,
+          28
+        ]
+      },
+      "entrance": {
+        "kind": "slide",
+        "seconds": 0.25,
+        "distance": 100
+      },
+      "exit": {
+        "kind": "reverse",
+        "seconds": 0.2
+      },
+      "sub_size": 34
+    },
+    "words": {
+      "face": {
+        "family": "Chakra Petch",
+        "weight": 700
+      },
+      "case": "upper",
+      "letter_spacing": 0.01,
+      "line_height": 1.1,
+      "colour": "#FFFFFF",
+      "accent": "#B98CFF",
+      "plate": {
+        "shape": "none",
+        "colour": "#000000",
+        "opacity": 0,
+        "radius": 0,
+        "padding": [
+          0,
+          0
+        ]
+      },
+      "place": "low",
+      "outline": {
+        "colour": "#000000",
+        "width": 7
+      },
+      "shadow": {
+        "x": 0,
+        "y": 3,
+        "blur": 10,
+        "colour": "#000000",
+        "opacity": 0.5
+      },
+      "lines": {
+        "portrait": {
+          "size": 80,
+          "chars": 17
+        },
+        "landscape": {
+          "size": 68,
+          "chars": 36
+        }
+      },
+      "gap": 16,
+      "word": {
+        "pop": {
+          "seconds": 0.1,
+          "from": 0.6
+        },
+        "mark": "colour"
+      },
+      "entrance": {
+        "kind": "none",
+        "seconds": 0
+      },
+      "exit": {
+        "kind": "none",
+        "seconds": 0
+      }
+    }
+  },
+  "terminal": {
+    "description": "A code terminal: monospaced text typed on a character at a time, on a black panel with amber highlights.",
+    "tags": [
+      "mono",
+      "code",
+      "tech",
+      "typed",
+      "developer"
+    ],
+    "title": {
+      "face": {
+        "family": "JetBrains Mono",
+        "weight": 700
+      },
+      "size": 80,
+      "case": "as_written",
+      "letter_spacing": -0.01,
+      "line_height": 1.2,
+      "colour": "#F2F2F2",
+      "accent": "#FFB000",
+      "plate": {
+        "shape": "box",
+        "colour": "#0C0C0C",
+        "opacity": 0.92,
+        "radius": 10,
+        "padding": [
+          22,
+          32
+        ]
+      },
+      "entrance": {
+        "kind": "type_on",
+        "seconds": 0.9
+      },
+      "exit": {
+        "kind": "fade",
+        "seconds": 0.25
+      }
+    },
+    "caption": {
+      "face": {
+        "family": "JetBrains Mono",
+        "weight": 500
+      },
+      "size": 44,
+      "case": "as_written",
+      "letter_spacing": 0,
+      "line_height": 1.25,
+      "colour": "#F2F2F2",
+      "accent": "#FFB000",
+      "plate": {
+        "shape": "box",
+        "colour": "#0C0C0C",
+        "opacity": 0.92,
+        "radius": 10,
+        "padding": [
+          14,
+          22
+        ]
+      },
+      "entrance": {
+        "kind": "type_on",
+        "seconds": 0.6
+      },
+      "exit": {
+        "kind": "fade",
+        "seconds": 0.2
+      },
+      "place": "bottom_left"
+    },
+    "card": {
+      "face": {
+        "family": "JetBrains Mono",
+        "weight": 700
+      },
+      "size": 48,
+      "case": "as_written",
+      "letter_spacing": 0,
+      "line_height": 1.2,
+      "colour": "#F2F2F2",
+      "accent": "#FFB000",
+      "plate": {
+        "shape": "box",
+        "colour": "#0C0C0C",
+        "opacity": 0.92,
+        "radius": 10,
+        "padding": [
+          16,
+          24
+        ]
+      },
+      "entrance": {
+        "kind": "type_on",
+        "seconds": 0.6
+      },
+      "exit": {
+        "kind": "fade",
+        "seconds": 0.2
+      },
+      "sub_size": 32
+    },
+    "words": {
+      "face": {
+        "family": "JetBrains Mono",
+        "weight": 700
+      },
+      "case": "as_written",
+      "letter_spacing": -0.01,
+      "line_height": 1.2,
+      "colour": "#F2F2F2",
+      "accent": "#FFB000",
+      "plate": {
+        "shape": "none",
+        "colour": "#000000",
+        "opacity": 0,
+        "radius": 0,
+        "padding": [
+          0,
+          0
+        ]
+      },
+      "place": "low",
+      "outline": {
+        "colour": "#000000",
+        "width": 6
+      },
+      "shadow": {
+        "x": 0,
+        "y": 3,
+        "blur": 10,
+        "colour": "#000000",
+        "opacity": 0.5
+      },
+      "lines": {
+        "portrait": {
+          "size": 64,
+          "chars": 22
+        },
+        "landscape": {
+          "size": 54,
+          "chars": 36
+        }
+      },
+      "gap": 22,
+      "word": {
+        "pop": null,
+        "mark": "colour"
+      },
+      "entrance": {
+        "kind": "none",
+        "seconds": 0
+      },
+      "exit": {
+        "kind": "none",
+        "seconds": 0
+      }
+    }
+  },
+  "keynote": {
+    "description": "A product keynote: large, clean sans in sentence case on the picture itself, rising in softly.",
+    "tags": [
+      "tech",
+      "clean",
+      "product",
+      "launch",
+      "minimal"
+    ],
+    "title": {
+      "face": {
+        "family": "Geist",
+        "weight": 600
+      },
+      "size": 112,
+      "case": "as_written",
+      "letter_spacing": -0.03,
+      "line_height": 1.05,
+      "colour": "#FFFFFF",
+      "accent": "#5EA8FF",
+      "plate": {
+        "shape": "none",
+        "colour": "#000000",
+        "opacity": 0,
+        "radius": 0,
+        "padding": [
+          0,
+          0
+        ]
+      },
+      "outline": {
+        "colour": "#000000",
+        "width": 3
+      },
+      "shadow": {
+        "x": 0,
+        "y": 4,
+        "blur": 24,
+        "colour": "#000000",
+        "opacity": 0.5
+      },
+      "entrance": {
+        "kind": "rise",
+        "seconds": 0.6,
+        "distance": 30
+      },
+      "exit": {
+        "kind": "fade",
+        "seconds": 0.4
+      }
+    },
+    "caption": {
+      "face": {
+        "family": "Geist",
+        "weight": 500
+      },
+      "size": 54,
+      "case": "as_written",
+      "letter_spacing": -0.01,
+      "line_height": 1.2,
+      "colour": "#FFFFFF",
+      "accent": "#5EA8FF",
+      "plate": {
+        "shape": "none",
+        "colour": "#000000",
+        "opacity": 0,
+        "radius": 0,
+        "padding": [
+          0,
+          0
+        ]
+      },
+      "outline": {
+        "colour": "#000000",
+        "width": 2
+      },
+      "shadow": {
+        "x": 0,
+        "y": 2,
+        "blur": 14,
+        "colour": "#000000",
+        "opacity": 0.7
+      },
+      "entrance": {
+        "kind": "rise",
+        "seconds": 0.5,
+        "distance": 20
+      },
+      "exit": {
+        "kind": "fade",
+        "seconds": 0.3
+      },
+      "place": "low"
+    },
+    "card": {
+      "face": {
+        "family": "Geist",
+        "weight": 600
+      },
+      "size": 56,
+      "case": "as_written",
+      "letter_spacing": -0.02,
+      "line_height": 1.15,
+      "colour": "#FFFFFF",
+      "accent": "#5EA8FF",
+      "plate": {
+        "shape": "none",
+        "colour": "#000000",
+        "opacity": 0,
+        "radius": 0,
+        "padding": [
+          6,
+          22
+        ]
+      },
+      "outline": {
+        "colour": "#000000",
+        "width": 3
+      },
+      "shadow": {
+        "x": 0,
+        "y": 2,
+        "blur": 14,
+        "colour": "#000000",
+        "opacity": 0.7
+      },
+      "entrance": {
+        "kind": "rise",
+        "seconds": 0.5,
+        "distance": 20
+      },
+      "exit": {
+        "kind": "fade",
+        "seconds": 0.3
+      },
+      "sub_size": 36
+    },
+    "words": {
+      "face": {
+        "family": "Geist",
+        "weight": 600
+      },
+      "case": "as_written",
+      "letter_spacing": -0.01,
+      "line_height": 1.15,
+      "colour": "#FFFFFF",
+      "accent": "#5EA8FF",
+      "plate": {
+        "shape": "none",
+        "colour": "#000000",
+        "opacity": 0,
+        "radius": 0,
+        "padding": [
+          0,
+          0
+        ]
+      },
+      "place": "low",
+      "outline": {
+        "colour": "#000000",
+        "width": 4
+      },
+      "shadow": {
+        "x": 0,
+        "y": 3,
+        "blur": 14,
+        "colour": "#000000",
+        "opacity": 0.55
+      },
+      "lines": {
+        "portrait": {
+          "size": 76,
+          "chars": 21
+        },
+        "landscape": {
+          "size": 64,
+          "chars": 36
+        }
+      },
+      "gap": 16,
+      "word": {
+        "pop": {
+          "seconds": 0.15,
+          "from": 0.9
+        },
+        "mark": "none"
+      },
+      "entrance": {
+        "kind": "none",
+        "seconds": 0
+      },
+      "exit": {
+        "kind": "none",
+        "seconds": 0
+      }
+    }
+  },
+  "notification": {
+    "description": "A phone notification: dark text on rounded white cards, the way an app tells you something.",
+    "tags": [
+      "app",
+      "interface",
+      "clean",
+      "card",
+      "friendly"
+    ],
+    "title": {
+      "face": {
+        "family": "Plus Jakarta Sans",
+        "weight": 700
+      },
+      "size": 84,
+      "case": "as_written",
+      "letter_spacing": -0.02,
+      "line_height": 1.15,
+      "colour": "#111111",
+      "accent": "#2F6BFF",
+      "plate": {
+        "shape": "box",
+        "colour": "#FFFFFF",
+        "opacity": 0.96,
+        "radius": 36,
+        "padding": [
+          28,
+          44
+        ]
+      },
+      "entrance": {
+        "kind": "rise",
+        "seconds": 0.35,
+        "distance": 60
+      },
+      "exit": {
+        "kind": "reverse",
+        "seconds": 0.25
+      }
+    },
+    "caption": {
+      "face": {
+        "family": "Plus Jakarta Sans",
+        "weight": 600
+      },
+      "size": 46,
+      "case": "as_written",
+      "letter_spacing": 0,
+      "line_height": 1.2,
+      "colour": "#111111",
+      "accent": "#2F6BFF",
+      "plate": {
+        "shape": "box",
+        "colour": "#FFFFFF",
+        "opacity": 0.96,
+        "radius": 28,
+        "padding": [
+          18,
+          30
+        ]
+      },
+      "entrance": {
+        "kind": "pop",
+        "seconds": 0.25
+      },
+      "exit": {
+        "kind": "reverse",
+        "seconds": 0.2
+      },
+      "place": "top"
+    },
+    "card": {
+      "face": {
+        "family": "Plus Jakarta Sans",
+        "weight": 700
+      },
+      "size": 50,
+      "case": "as_written",
+      "letter_spacing": 0,
+      "line_height": 1.2,
+      "colour": "#111111",
+      "accent": "#2F6BFF",
+      "plate": {
+        "shape": "box",
+        "colour": "#FFFFFF",
+        "opacity": 0.96,
+        "radius": 30,
+        "padding": [
+          20,
+          30
+        ]
+      },
+      "entrance": {
+        "kind": "rise",
+        "seconds": 0.35,
+        "distance": 60
+      },
+      "exit": {
+        "kind": "reverse",
+        "seconds": 0.25
+      },
+      "sub_size": 34
+    },
+    "words": {
+      "face": {
+        "family": "Plus Jakarta Sans",
+        "weight": 700
+      },
+      "case": "as_written",
+      "letter_spacing": -0.01,
+      "line_height": 1.15,
+      "colour": "#FFFFFF",
+      "accent": "#8FB8FF",
+      "plate": {
+        "shape": "none",
+        "colour": "#000000",
+        "opacity": 0,
+        "radius": 0,
+        "padding": [
+          0,
+          0
+        ]
+      },
+      "place": "low",
+      "outline": {
+        "colour": "#111111",
+        "width": 6
+      },
+      "shadow": {
+        "x": 0,
+        "y": 3,
+        "blur": 10,
+        "colour": "#000000",
+        "opacity": 0.5
+      },
+      "lines": {
+        "portrait": {
+          "size": 74,
+          "chars": 21
+        },
+        "landscape": {
+          "size": 62,
+          "chars": 36
+        }
+      },
+      "gap": 16,
+      "word": {
+        "pop": {
+          "seconds": 0.12,
+          "from": 0.8
+        },
+        "mark": "colour"
+      },
+      "entrance": {
+        "kind": "none",
+        "seconds": 0
+      },
+      "exit": {
+        "kind": "none",
+        "seconds": 0
+      }
+    }
+  },
+  "spec-sheet": {
+    "description": "A product spec sheet: small monospaced capitals in the corners, read like measurements and part numbers.",
+    "tags": [
+      "mono",
+      "data",
+      "corner",
+      "product",
+      "small"
+    ],
+    "title": {
+      "face": {
+        "family": "DM Mono",
+        "weight": 500
+      },
+      "size": 64,
+      "case": "upper",
+      "letter_spacing": 0.06,
+      "line_height": 1.25,
+      "colour": "#FFFFFF",
+      "accent": "#FF5A1F",
+      "plate": {
+        "shape": "none",
+        "colour": "#000000",
+        "opacity": 0,
+        "radius": 0,
+        "padding": [
+          0,
+          0
+        ]
+      },
+      "outline": {
+        "colour": "#000000",
+        "width": 3
+      },
+      "shadow": {
+        "x": 0,
+        "y": 2,
+        "blur": 10,
+        "colour": "#000000",
+        "opacity": 0.6
+      },
+      "entrance": {
+        "kind": "type_on",
+        "seconds": 0.5
+      },
+      "exit": {
+        "kind": "none",
+        "seconds": 0
+      }
+    },
+    "caption": {
+      "face": {
+        "family": "DM Mono",
+        "weight": 500
+      },
+      "size": 38,
+      "case": "upper",
+      "letter_spacing": 0.08,
+      "line_height": 1.3,
+      "colour": "#FFFFFF",
+      "accent": "#FF7A3D",
+      "plate": {
+        "shape": "none",
+        "colour": "#000000",
+        "opacity": 0,
+        "radius": 0,
+        "padding": [
+          0,
+          0
+        ]
+      },
+      "outline": {
+        "colour": "#000000",
+        "width": 4
+      },
+      "shadow": {
+        "x": 0,
+        "y": 2,
+        "blur": 8,
+        "colour": "#000000",
+        "opacity": 0.7
+      },
+      "entrance": {
+        "kind": "type_on",
+        "seconds": 0.4
+      },
+      "exit": {
+        "kind": "none",
+        "seconds": 0
+      },
+      "place": "top_left"
+    },
+    "card": {
+      "face": {
+        "family": "DM Mono",
+        "weight": 500
+      },
+      "size": 40,
+      "case": "upper",
+      "letter_spacing": 0.06,
+      "line_height": 1.3,
+      "colour": "#FFFFFF",
+      "accent": "#FF5A1F",
+      "plate": {
+        "shape": "none",
+        "colour": "#000000",
+        "opacity": 0,
+        "radius": 0,
+        "padding": [
+          6,
+          22
+        ]
+      },
+      "outline": {
+        "colour": "#000000",
+        "width": 3
+      },
+      "shadow": {
+        "x": 0,
+        "y": 2,
+        "blur": 8,
+        "colour": "#000000",
+        "opacity": 0.7
+      },
+      "entrance": {
+        "kind": "type_on",
+        "seconds": 0.4
+      },
+      "exit": {
+        "kind": "none",
+        "seconds": 0
+      },
+      "sub_size": 30
+    },
+    "words": {
+      "face": {
+        "family": "DM Mono",
+        "weight": 500
+      },
+      "case": "upper",
+      "letter_spacing": 0.02,
+      "line_height": 1.2,
+      "colour": "#FFFFFF",
+      "accent": "#FF7A3D",
+      "plate": {
+        "shape": "none",
+        "colour": "#000000",
+        "opacity": 0,
+        "radius": 0,
+        "padding": [
+          0,
+          0
+        ]
+      },
+      "place": "bottom_left",
+      "outline": {
+        "colour": "#000000",
+        "width": 5
+      },
+      "shadow": {
+        "x": 0,
+        "y": 2,
+        "blur": 8,
+        "colour": "#000000",
+        "opacity": 0.6
+      },
+      "lines": {
+        "portrait": {
+          "size": 56,
+          "chars": 22
+        },
+        "landscape": {
+          "size": 46,
+          "chars": 36
+        }
+      },
+      "gap": 18,
+      "word": {
+        "pop": null,
+        "mark": "colour"
+      },
+      "entrance": {
+        "kind": "none",
+        "seconds": 0
+      },
+      "exit": {
+        "kind": "none",
+        "seconds": 0
+      }
+    }
+  },
+  "wayfinding": {
+    "description": "Airport and station signs: bold, open letters in yellow on black panels, made to be read from afar.",
+    "tags": [
+      "signage",
+      "bold",
+      "yellow",
+      "clear",
+      "interface"
+    ],
+    "title": {
+      "face": {
+        "family": "Overpass",
+        "weight": 800
+      },
+      "size": 100,
+      "case": "as_written",
+      "letter_spacing": 0,
+      "line_height": 1.1,
+      "colour": "#FFC800",
+      "accent": "#FFC800",
+      "plate": {
+        "shape": "box",
+        "colour": "#111111",
+        "opacity": 0.94,
+        "radius": 6,
+        "padding": [
+          22,
+          36
+        ]
+      },
+      "entrance": {
+        "kind": "fade",
+        "seconds": 0.2
+      },
+      "exit": {
+        "kind": "fade",
+        "seconds": 0.2
+      }
+    },
+    "caption": {
+      "face": {
+        "family": "Overpass",
+        "weight": 700
+      },
+      "size": 52,
+      "case": "as_written",
+      "letter_spacing": 0,
+      "line_height": 1.15,
+      "colour": "#FFC800",
+      "accent": "#FFC800",
+      "plate": {
+        "shape": "box",
+        "colour": "#111111",
+        "opacity": 0.94,
+        "radius": 6,
+        "padding": [
+          16,
+          28
+        ]
+      },
+      "entrance": {
+        "kind": "fade",
+        "seconds": 0.2
+      },
+      "exit": {
+        "kind": "fade",
+        "seconds": 0.2
+      },
+      "place": "top_left"
+    },
+    "card": {
+      "face": {
+        "family": "Overpass",
+        "weight": 800
+      },
+      "size": 54,
+      "case": "as_written",
+      "letter_spacing": 0,
+      "line_height": 1.15,
+      "colour": "#FFC800",
+      "accent": "#FFC800",
+      "plate": {
+        "shape": "box",
+        "colour": "#111111",
+        "opacity": 0.94,
+        "radius": 6,
+        "padding": [
+          16,
+          28
+        ]
+      },
+      "entrance": {
+        "kind": "fade",
+        "seconds": 0.2
+      },
+      "exit": {
+        "kind": "fade",
+        "seconds": 0.2
+      },
+      "sub_size": 36
+    },
+    "words": {
+      "face": {
+        "family": "Overpass",
+        "weight": 800
+      },
+      "case": "as_written",
+      "letter_spacing": 0,
+      "line_height": 1.15,
+      "colour": "#FFC800",
+      "accent": "#111111",
+      "plate": {
+        "shape": "none",
+        "colour": "#000000",
+        "opacity": 0,
+        "radius": 0,
+        "padding": [
+          0,
+          0
+        ]
+      },
+      "place": "low",
+      "outline": {
+        "colour": "#111111",
+        "width": 8
+      },
+      "shadow": {
+        "x": 0,
+        "y": 3,
+        "blur": 10,
+        "colour": "#000000",
+        "opacity": 0.5
+      },
+      "lines": {
+        "portrait": {
+          "size": 76,
+          "chars": 22
+        },
+        "landscape": {
+          "size": 64,
+          "chars": 36
+        }
+      },
+      "gap": 16,
+      "word": {
+        "pop": null,
+        "mark": "box"
+      },
+      "entrance": {
+        "kind": "none",
+        "seconds": 0
+      },
+      "exit": {
+        "kind": "none",
+        "seconds": 0
+      }
+    }
+  },
+  "invitation": {
+    "description": "A wedding invitation: a formal script for titles over refined serif lines in ivory.",
+    "tags": [
+      "wedding",
+      "script",
+      "elegant",
+      "celebration",
+      "serif"
+    ],
+    "title": {
+      "face": {
+        "family": "Pinyon Script",
+        "weight": 400
+      },
+      "size": 130,
+      "case": "as_written",
+      "letter_spacing": 0,
+      "line_height": 1.15,
+      "colour": "#FFF8EC",
+      "accent": "#D9BE8A",
+      "plate": {
+        "shape": "none",
+        "colour": "#000000",
+        "opacity": 0,
+        "radius": 0,
+        "padding": [
+          0,
+          0
+        ]
+      },
+      "outline": {
+        "colour": "#000000",
+        "width": 2
+      },
+      "shadow": {
+        "x": 0,
+        "y": 3,
+        "blur": 18,
+        "colour": "#000000",
+        "opacity": 0.65
+      },
+      "entrance": {
+        "kind": "fade",
+        "seconds": 1.0
+      },
+      "exit": {
+        "kind": "fade",
+        "seconds": 0.8
+      }
+    },
+    "caption": {
+      "face": {
+        "family": "Cormorant Garamond",
+        "weight": 700,
+        "italic": true
+      },
+      "size": 58,
+      "case": "as_written",
+      "letter_spacing": 0,
+      "line_height": 1.2,
+      "colour": "#FFF8EC",
+      "accent": "#D9BE8A",
+      "plate": {
+        "shape": "none",
+        "colour": "#000000",
+        "opacity": 0,
+        "radius": 0,
+        "padding": [
+          0,
+          0
+        ]
+      },
+      "outline": {
+        "colour": "#000000",
+        "width": 3
+      },
+      "shadow": {
+        "x": 0,
+        "y": 2,
+        "blur": 8,
+        "colour": "#000000",
+        "opacity": 0.85
+      },
+      "entrance": {
+        "kind": "fade",
+        "seconds": 0.8
+      },
+      "exit": {
+        "kind": "fade",
+        "seconds": 0.6
+      },
+      "place": "low"
+    },
+    "card": {
+      "face": {
+        "family": "Cormorant Garamond",
+        "weight": 700
+      },
+      "size": 58,
+      "case": "as_written",
+      "letter_spacing": 0,
+      "line_height": 1.15,
+      "colour": "#FFF8EC",
+      "accent": "#D9BE8A",
+      "plate": {
+        "shape": "none",
+        "colour": "#000000",
+        "opacity": 0,
+        "radius": 0,
+        "padding": [
+          6,
+          22
+        ]
+      },
+      "outline": {
+        "colour": "#000000",
+        "width": 2
+      },
+      "shadow": {
+        "x": 0,
+        "y": 2,
+        "blur": 12,
+        "colour": "#000000",
+        "opacity": 0.75
+      },
+      "entrance": {
+        "kind": "fade",
+        "seconds": 0.8
+      },
+      "exit": {
+        "kind": "fade",
+        "seconds": 0.6
+      },
+      "sub_size": 38
+    },
+    "words": {
+      "face": {
+        "family": "Cormorant Garamond",
+        "weight": 700
+      },
+      "case": "as_written",
+      "letter_spacing": 0,
+      "line_height": 1.15,
+      "colour": "#FFF8EC",
+      "accent": "#F0DDB5",
+      "plate": {
+        "shape": "none",
+        "colour": "#000000",
+        "opacity": 0,
+        "radius": 0,
+        "padding": [
+          0,
+          0
+        ]
+      },
+      "place": "low",
+      "outline": {
+        "colour": "#000000",
+        "width": 5
+      },
+      "shadow": {
+        "x": 0,
+        "y": 3,
+        "blur": 12,
+        "colour": "#000000",
+        "opacity": 0.6
+      },
+      "lines": {
+        "portrait": {
+          "size": 82,
+          "chars": 22
+        },
+        "landscape": {
+          "size": 70,
+          "chars": 36
+        }
+      },
+      "gap": 18,
+      "word": {
+        "pop": null,
+        "mark": "none"
+      },
+      "entrance": {
+        "kind": "none",
+        "seconds": 0
+      },
+      "exit": {
+        "kind": "none",
+        "seconds": 0
+      }
+    }
+  },
+  "diary": {
+    "description": "Handwritten diary notes: a natural pen hand in white, sentence case, as if jotted over the picture.",
+    "tags": [
+      "handwritten",
+      "personal",
+      "journal",
+      "vlog",
+      "warm"
+    ],
+    "title": {
+      "face": {
+        "family": "Caveat",
+        "weight": 700
+      },
+      "size": 124,
+      "case": "as_written",
+      "letter_spacing": 0,
+      "line_height": 1.05,
+      "colour": "#FFFFFF",
+      "accent": "#FFB4CF",
+      "plate": {
+        "shape": "none",
+        "colour": "#000000",
+        "opacity": 0,
+        "radius": 0,
+        "padding": [
+          0,
+          0
+        ]
+      },
+      "outline": {
+        "colour": "#000000",
+        "width": 3
+      },
+      "shadow": {
+        "x": 0,
+        "y": 3,
+        "blur": 14,
+        "colour": "#000000",
+        "opacity": 0.6
+      },
+      "entrance": {
+        "kind": "fade",
+        "seconds": 0.5
+      },
+      "exit": {
+        "kind": "fade",
+        "seconds": 0.4
+      }
+    },
+    "caption": {
+      "face": {
+        "family": "Caveat",
+        "weight": 700
+      },
+      "size": 70,
+      "case": "as_written",
+      "letter_spacing": 0,
+      "line_height": 1.1,
+      "colour": "#FFFFFF",
+      "accent": "#FFB4CF",
+      "plate": {
+        "shape": "none",
+        "colour": "#000000",
+        "opacity": 0,
+        "radius": 0,
+        "padding": [
+          0,
+          0
+        ]
+      },
+      "outline": {
+        "colour": "#1A1A1A",
+        "width": 3
+      },
+      "shadow": {
+        "x": 0,
+        "y": 3,
+        "blur": 10,
+        "colour": "#000000",
+        "opacity": 0.7
+      },
+      "entrance": {
+        "kind": "fade",
+        "seconds": 0.4
+      },
+      "exit": {
+        "kind": "fade",
+        "seconds": 0.3
+      },
+      "place": "low"
+    },
+    "card": {
+      "face": {
+        "family": "Caveat",
+        "weight": 700
+      },
+      "size": 74,
+      "case": "as_written",
+      "letter_spacing": 0,
+      "line_height": 1.05,
+      "colour": "#FFFFFF",
+      "accent": "#FFB4CF",
+      "plate": {
+        "shape": "none",
+        "colour": "#000000",
+        "opacity": 0,
+        "radius": 0,
+        "padding": [
+          6,
+          22
+        ]
+      },
+      "outline": {
+        "colour": "#000000",
+        "width": 3
+      },
+      "shadow": {
+        "x": 0,
+        "y": 3,
+        "blur": 10,
+        "colour": "#000000",
+        "opacity": 0.7
+      },
+      "entrance": {
+        "kind": "fade",
+        "seconds": 0.4
+      },
+      "exit": {
+        "kind": "fade",
+        "seconds": 0.3
+      },
+      "sub_size": 48
+    },
+    "words": {
+      "face": {
+        "family": "Caveat",
+        "weight": 700
+      },
+      "case": "as_written",
+      "letter_spacing": 0,
+      "line_height": 1.05,
+      "colour": "#FFFFFF",
+      "accent": "#FFB4CF",
+      "plate": {
+        "shape": "none",
+        "colour": "#000000",
+        "opacity": 0,
+        "radius": 0,
+        "padding": [
+          0,
+          0
+        ]
+      },
+      "place": "low",
+      "outline": {
+        "colour": "#1A1A1A",
+        "width": 5
+      },
+      "shadow": {
+        "x": 0,
+        "y": 3,
+        "blur": 10,
+        "colour": "#000000",
+        "opacity": 0.55
+      },
+      "lines": {
+        "portrait": {
+          "size": 100,
+          "chars": 22
+        },
+        "landscape": {
+          "size": 84,
+          "chars": 36
+        }
+      },
+      "gap": 16,
+      "word": {
+        "pop": {
+          "seconds": 0.14,
+          "from": 0.8
+        },
+        "mark": "colour"
+      },
+      "entrance": {
+        "kind": "none",
+        "seconds": 0
+      },
+      "exit": {
+        "kind": "none",
+        "seconds": 0
+      }
+    }
+  },
+  "sticky-note": {
+    "description": "Notes on a sticky: marker handwriting on square yellow paper, for teaching and lists; writes Hindi too.",
+    "tags": [
+      "handwritten",
+      "notes",
+      "teaching",
+      "yellow",
+      "hindi"
+    ],
+    "title": {
+      "face": {
+        "family": "Kalam",
+        "weight": 700
+      },
+      "size": 96,
+      "case": "as_written",
+      "letter_spacing": 0,
+      "line_height": 1.2,
+      "colour": "#1E1B16",
+      "accent": "#E2574C",
+      "plate": {
+        "shape": "box",
+        "colour": "#FFE76A",
+        "opacity": 1,
+        "radius": 4,
+        "padding": [
+          26,
+          36
+        ]
+      },
+      "entrance": {
+        "kind": "pop",
+        "seconds": 0.2
+      },
+      "exit": {
+        "kind": "fade",
+        "seconds": 0.25
+      }
+    },
+    "caption": {
+      "face": {
+        "family": "Kalam",
+        "weight": 700
+      },
+      "size": 52,
+      "case": "as_written",
+      "letter_spacing": 0,
+      "line_height": 1.25,
+      "colour": "#1E1B16",
+      "accent": "#E2574C",
+      "plate": {
+        "shape": "box",
+        "colour": "#FFE76A",
+        "opacity": 1,
+        "radius": 4,
+        "padding": [
+          18,
+          28
+        ]
+      },
+      "entrance": {
+        "kind": "pop",
+        "seconds": 0.2
+      },
+      "exit": {
+        "kind": "fade",
+        "seconds": 0.2
+      },
+      "place": "top_left"
+    },
+    "card": {
+      "face": {
+        "family": "Kalam",
+        "weight": 700
+      },
+      "size": 56,
+      "case": "as_written",
+      "letter_spacing": 0,
+      "line_height": 1.2,
+      "colour": "#1E1B16",
+      "accent": "#E2574C",
+      "plate": {
+        "shape": "box",
+        "colour": "#FFE76A",
+        "opacity": 1,
+        "radius": 4,
+        "padding": [
+          18,
+          28
+        ]
+      },
+      "entrance": {
+        "kind": "pop",
+        "seconds": 0.2
+      },
+      "exit": {
+        "kind": "fade",
+        "seconds": 0.2
+      },
+      "sub_size": 38
+    },
+    "words": {
+      "face": {
+        "family": "Kalam",
+        "weight": 700
+      },
+      "case": "as_written",
+      "letter_spacing": 0,
+      "line_height": 1.25,
+      "colour": "#FFFFFF",
+      "accent": "#FFE76A",
+      "plate": {
+        "shape": "none",
+        "colour": "#000000",
+        "opacity": 0,
+        "radius": 0,
+        "padding": [
+          0,
+          0
+        ]
+      },
+      "place": "low",
+      "outline": {
+        "colour": "#1E1B16",
+        "width": 7
+      },
+      "shadow": {
+        "x": 0,
+        "y": 3,
+        "blur": 10,
+        "colour": "#000000",
+        "opacity": 0.5
+      },
+      "lines": {
+        "portrait": {
+          "size": 80,
+          "chars": 21
+        },
+        "landscape": {
+          "size": 68,
+          "chars": 36
+        }
+      },
+      "gap": 16,
+      "word": {
+        "pop": {
+          "seconds": 0.12,
+          "from": 0.7
+        },
+        "mark": "colour"
+      },
+      "entrance": {
+        "kind": "none",
+        "seconds": 0
+      },
+      "exit": {
+        "kind": "none",
+        "seconds": 0
+      }
+    }
+  },
+  "devanagari": {
+    "description": "Devanagari first: Mukta's sturdy Hindi letters with matching Latin, heavy spoken words and a saffron mark.",
+    "tags": [
+      "hindi",
+      "devanagari",
+      "bold",
+      "bilingual",
+      "creator"
+    ],
+    "title": {
+      "face": {
+        "family": "Mukta",
+        "weight": 800
+      },
+      "size": 108,
+      "case": "as_written",
+      "letter_spacing": 0,
+      "line_height": 1.25,
+      "colour": "#FFFFFF",
+      "accent": "#FF9933",
+      "plate": {
+        "shape": "box",
+        "colour": "#121212",
+        "opacity": 0.78,
+        "radius": 18,
+        "padding": [
+          22,
+          40
+        ]
+      },
+      "entrance": {
+        "kind": "rise",
+        "seconds": 0.4,
+        "distance": 60
+      },
+      "exit": {
+        "kind": "reverse",
+        "seconds": 0.3
+      }
+    },
+    "caption": {
+      "face": {
+        "family": "Mukta",
+        "weight": 700
+      },
+      "size": 58,
+      "case": "as_written",
+      "letter_spacing": 0,
+      "line_height": 1.3,
+      "colour": "#FFFFFF",
+      "accent": "#FF9933",
+      "plate": {
+        "shape": "box",
+        "colour": "#121212",
+        "opacity": 0.78,
+        "radius": 18,
+        "padding": [
+          18,
+          34
+        ]
+      },
+      "entrance": {
+        "kind": "rise",
+        "seconds": 0.4,
+        "distance": 60
+      },
+      "exit": {
+        "kind": "reverse",
+        "seconds": 0.3
+      },
+      "place": "low"
+    },
+    "card": {
+      "face": {
+        "family": "Mukta",
+        "weight": 800
+      },
+      "size": 60,
+      "case": "as_written",
+      "letter_spacing": 0,
+      "line_height": 1.25,
+      "colour": "#FFFFFF",
+      "accent": "#FF9933",
+      "plate": {
+        "shape": "box",
+        "colour": "#121212",
+        "opacity": 0.78,
+        "radius": 18,
+        "padding": [
+          18,
+          34
+        ]
+      },
+      "entrance": {
+        "kind": "rise",
+        "seconds": 0.4,
+        "distance": 60
+      },
+      "exit": {
+        "kind": "reverse",
+        "seconds": 0.3
+      },
+      "sub_size": 40
+    },
+    "words": {
+      "face": {
+        "family": "Mukta",
+        "weight": 800
+      },
+      "case": "as_written",
+      "letter_spacing": 0,
+      "line_height": 1.3,
+      "colour": "#FFFFFF",
+      "accent": "#FFB347",
+      "plate": {
+        "shape": "none",
+        "colour": "#000000",
+        "opacity": 0,
+        "radius": 0,
+        "padding": [
+          0,
+          0
+        ]
+      },
+      "place": "low",
+      "outline": {
+        "colour": "#000000",
+        "width": 8
+      },
+      "shadow": {
+        "x": 0,
+        "y": 4,
+        "blur": 10,
+        "colour": "#000000",
+        "opacity": 0.5
+      },
+      "lines": {
+        "portrait": {
+          "size": 88,
+          "chars": 19
+        },
+        "landscape": {
+          "size": 74,
+          "chars": 36
+        }
+      },
+      "gap": 16,
+      "word": {
+        "pop": {
+          "seconds": 0.12,
+          "from": 0.7
+        },
+        "mark": "colour"
+      },
+      "entrance": {
+        "kind": "none",
+        "seconds": 0
+      },
+      "exit": {
+        "kind": "none",
+        "seconds": 0
+      }
+    }
+  },
+  "devanagari-serif": {
+    "description": "A Devanagari serif for Hindi stories and essays: Eczar's calligraphic strokes in warm ivory, fading in.",
+    "tags": [
+      "hindi",
+      "devanagari",
+      "serif",
+      "story",
+      "warm"
+    ],
+    "title": {
+      "face": {
+        "family": "Eczar",
+        "weight": 700
+      },
+      "size": 104,
+      "case": "as_written",
+      "letter_spacing": 0,
+      "line_height": 1.25,
+      "colour": "#FFF6E8",
+      "accent": "#E0A43A",
+      "plate": {
+        "shape": "none",
+        "colour": "#000000",
+        "opacity": 0,
+        "radius": 0,
+        "padding": [
+          0,
+          0
+        ]
+      },
+      "outline": {
+        "colour": "#1A120B",
+        "width": 3
+      },
+      "shadow": {
+        "x": 0,
+        "y": 3,
+        "blur": 18,
+        "colour": "#000000",
+        "opacity": 0.65
+      },
+      "entrance": {
+        "kind": "fade",
+        "seconds": 0.7
+      },
+      "exit": {
+        "kind": "fade",
+        "seconds": 0.5
+      }
+    },
+    "caption": {
+      "face": {
+        "family": "Eczar",
+        "weight": 600
+      },
+      "size": 56,
+      "case": "as_written",
+      "letter_spacing": 0,
+      "line_height": 1.3,
+      "colour": "#FFF6E8",
+      "accent": "#E0A43A",
+      "plate": {
+        "shape": "none",
+        "colour": "#000000",
+        "opacity": 0,
+        "radius": 0,
+        "padding": [
+          0,
+          0
+        ]
+      },
+      "outline": {
+        "colour": "#1A120B",
+        "width": 4
+      },
+      "shadow": {
+        "x": 0,
+        "y": 2,
+        "blur": 8,
+        "colour": "#000000",
+        "opacity": 0.85
+      },
+      "entrance": {
+        "kind": "fade",
+        "seconds": 0.5
+      },
+      "exit": {
+        "kind": "fade",
+        "seconds": 0.4
+      },
+      "place": "low"
+    },
+    "card": {
+      "face": {
+        "family": "Eczar",
+        "weight": 700
+      },
+      "size": 60,
+      "case": "as_written",
+      "letter_spacing": 0,
+      "line_height": 1.25,
+      "colour": "#FFF6E8",
+      "accent": "#E0A43A",
+      "plate": {
+        "shape": "box",
+        "colour": "#1A120B",
+        "opacity": 0.76,
+        "radius": 10,
+        "padding": [
+          16,
+          28
+        ]
+      },
+      "entrance": {
+        "kind": "fade",
+        "seconds": 0.5
+      },
+      "exit": {
+        "kind": "fade",
+        "seconds": 0.4
+      },
+      "sub_size": 40
+    },
+    "words": {
+      "face": {
+        "family": "Eczar",
+        "weight": 700
+      },
+      "case": "as_written",
+      "letter_spacing": 0,
+      "line_height": 1.3,
+      "colour": "#FFF6E8",
+      "accent": "#F2C46D",
+      "plate": {
+        "shape": "none",
+        "colour": "#000000",
+        "opacity": 0,
+        "radius": 0,
+        "padding": [
+          0,
+          0
+        ]
+      },
+      "place": "low",
+      "outline": {
+        "colour": "#1A120B",
+        "width": 6
+      },
+      "shadow": {
+        "x": 0,
+        "y": 3,
+        "blur": 10,
+        "colour": "#000000",
+        "opacity": 0.55
+      },
+      "lines": {
+        "portrait": {
+          "size": 82,
+          "chars": 19
+        },
+        "landscape": {
+          "size": 70,
+          "chars": 36
+        }
+      },
+      "gap": 16,
+      "word": {
+        "pop": null,
+        "mark": "colour"
+      },
+      "entrance": {
+        "kind": "none",
+        "seconds": 0
+      },
+      "exit": {
+        "kind": "none",
+        "seconds": 0
+      }
+    }
+  }
+}

@@ -6,18 +6,15 @@ read the narration. They are grouped into short lines that never cross a cut,
 and each line is a clip on the Captions track, so the creator can move, trim
 or delete one like any other clip.
 
-All the lines are drawn by one HyperFrames render, back to back in a single
-transparent .mov, and each clip plays its own span of it. A render costs about
-25 s to start up, so rendering each line on its own would take hours on a long
-video.
+All the lines are drawn by Frameflow's type library in a style, back to back in
+a single transparent .mov, and each clip plays its own span of it.
 """
-import hashlib
-import json
 from pathlib import Path
 
 from project import hyperframes
 from project.operations import main_index
 from project.reconcile import merge_spans, source_key, subtract_spans
+from project.type_library import TypeLibraryError, draw, styles
 
 TRACK_ID = "Captions"
 BREAK_SECONDS = 0.35    # a pause this long between words starts a new line
@@ -25,63 +22,6 @@ TAIL_SECONDS = 0.3      # a line stays up this long after its last word,
 HOLD_SECONDS = 0.5      # or until the next line, if that starts this soon after
 LONGEST_WORD = 1.5      # Whisper can stretch one word over seconds of noise
 SHORTEST_LINE = 0.3     # a line up for less flickers, so it takes the word before it
-
-_PAGE = """<!doctype html>
-<html lang="en"><head><meta charset="utf-8">
-<meta name="viewport" content="width={w},height={h}"><title>captions</title>
-<style>
-{font_face}*{{box-sizing:border-box;margin:0}}
-html,body{{width:{w}px;height:{h}px;overflow:hidden;background:transparent}}
-#root{{width:{w}px;height:{h}px;position:relative}}
-.line{{position:absolute;left:50%;top:{y}px;transform:translate(-50%,-50%);width:max-content;max-width:{max_w}px;
-  display:none;text-align:center;font-family:{family};font-weight:900;
-  font-size:{size}px;line-height:1.15;color:{text};-webkit-text-stroke:{stroke}px {outline};paint-order:stroke fill;
-  text-shadow:0 {shadow}px {blur}px rgba(0,0,0,.55)}}
-.line span{{display:inline-block;margin:0 {gap}px}}
-</style></head>
-<body><div id="root" data-composition-id="main" data-start="0" data-duration="{d}" data-width="{w}" data-height="{h}" data-fps="{fps}">
-<div id="lines" class="clip" data-start="0" data-duration="{d}" data-track-index="0"></div></div>
-<script>
-// [line start, line end, [[word start, word], ...]], in seconds of this render.
-const LINES = {lines}, D = {d}, POP = 0.12, EPS = {eps}, HIGHLIGHT = "{highlight}", TEXT = "{text}";
-const box = document.getElementById("lines");
-const els = LINES.map(([, , words]) => {{
-  const line = document.createElement("div");
-  line.className = "line";
-  for (const [, word] of words) {{
-    const span = document.createElement("span");
-    span.textContent = word;
-    line.appendChild(span);
-  }}
-  box.appendChild(line);
-  return line;
-}});
-let now = 0;
-function show(t) {{
-  LINES.forEach(([start, end, words], i) => {{
-    const on = t >= start - EPS && t < end - EPS;
-    els[i].style.display = on ? "block" : "none";
-    if (!on) return;
-    const said = words.filter(([at]) => t >= at - EPS).length;
-    words.forEach(([at], j) => {{
-      const span = els[i].children[j], k = Math.min(1, Math.max(0, (t - at) / POP));
-      span.style.opacity = j < said ? 1 : 0;
-      span.style.transform = "scale(" + (0.7 + 0.3 * (1 - Math.pow(1 - k, 3))) + ")";
-      span.style.color = j === said - 1 ? HIGHLIGHT : TEXT;
-    }});
-  }});
-}}
-const timeline = {{
-  seek(t) {{ now = t; show(t); return timeline; }},
-  time() {{ return now; }}, duration() {{ return D; }}, totalDuration() {{ return D; }},
-  progress() {{ return now / D; }}, pause() {{ return timeline; }}, play() {{ return timeline; }},
-  paused() {{ return true; }}, isActive() {{ return false; }},
-}};
-window.__timelines = {{ main: timeline }};
-timeline.seek(0);
-</script></body></html>
-"""
-
 
 def run(words: list[dict], source_in: float, source_out: float, at: float) -> dict:
     """The words said between source_in and source_out, moved to play from `at` on the timeline.
@@ -134,47 +74,21 @@ def lines(runs: list[dict], fps: float, max_chars: int) -> list[dict]:
     return found
 
 
-def page(found: list[dict], width: int, height: int, fps: float,
-         kit: dict = hyperframes.BRAND, at: float | None = None) -> tuple[str, list[int]]:
-    """One composition showing every line back to back, in the brand kit's style, and the
-    frame each line starts at in it. `at` puts the lines' middle that far down the frame instead."""
-    rows, offsets, offset = [], [], 0
-    for line in found:
-        offsets.append(offset)
-        rows.append([offset / fps, (offset + line["end"] - line["start"]) / fps,
-                     [[(f - line["start"] + offset) / fps, text.upper() if kit["uppercase_captions"] else text]
-                      for f, text in line["words"]]])
-        offset += line["end"] - line["start"]
-    unit = min(width, height) / 1080
-    portrait = height > width
-    font_face, family = hyperframes.brand_css(kit, '"Arial Black",Arial,Helvetica,sans-serif')
-    html = _PAGE.format(
-        w=width, h=height, fps=hyperframes._rate(fps), d=round(offset / fps, 6), eps=0.5 / fps,
-        lines=json.dumps(rows, ensure_ascii=False).replace("</", "<\\/"), highlight=kit["accent"],
-        text=kit["text"], font_face=font_face, family=family, outline=hyperframes.contrast(kit["text"]),
-        # Portrait: above the app's buttons and text at the bottom of a reel.
-        y=round(height * (at if at is not None else 0.68 if portrait else 0.84)), max_w=round(width * 0.86),
-        size=round((84 if portrait else 72) * unit), stroke=round(10 * unit), shadow=round(6 * unit),
-        blur=round(14 * unit), gap=round(8 * unit))
-    return html, offsets
-
-
-def add(ir: dict, runs: list[dict], folder: Path, at: float | None = None) -> int:
-    """Render captions for these runs onto the Captions track, `at` that far down the frame if
+def add(ir: dict, runs: list[dict], folder: Path, at: float | None = None, style: str = styles.DEFAULT) -> int:
+    """Draw captions for these runs onto the Captions track in a type style, `at` that far down the frame if
     given. Changes `ir` in place; returns how many lines there are."""
     project = ir["project"]
     fps, width, height = project["fps"], project["width"], project["height"]
-    # What fits on one line at the font size page() picks, measured in Arial Black capitals.
-    found = lines(runs, fps, 14 if width <= height else 28)
+    setting = styles.resolve(style, styles.video_slug(folder), hyperframes.brand_set())["words"]
+    # What fits on one line at the style's size: for frameflow, measured in Arial Black capitals.
+    found = lines(runs, fps, setting["lines"]["portrait" if width <= height else "landscape"]["chars"])
     if not found:
         return 0
-    kit = hyperframes.brand()
-    html, offsets = page(found, width, height, fps, kit, at)
-    composition = folder / hyperframes.GRAPHICS_DIR / "captions" / hashlib.sha256(html.encode()).hexdigest()[:16]
-    composition.mkdir(parents=True, exist_ok=True)
-    (composition / "index.html").write_text(html, encoding="utf-8")
-    hyperframes.brand_files(kit, composition)
-    movie = hyperframes.render_cached(composition, folder, fps).resolve().as_posix()
+    try:
+        movie, offsets = draw.words_movie(found, setting, width, height, fps, folder, at)
+    except TypeLibraryError as e:
+        raise TypeLibraryError(f"style {style!r}, word captions: {e}") from e
+    movie = movie.resolve().as_posix()
 
     track = next((t for t in ir["tracks"] if t["id"] == TRACK_ID), None)
     if track is None:
@@ -185,7 +99,7 @@ def add(ir: dict, runs: list[dict], folder: Path, at: float | None = None) -> in
         track["clips"].append({
             "id": "", "source": movie, "source_in": round(offset / fps, 6),
             "source_out": round((offset + length) / fps, 6), "timeline_start": round(line["start"] / fps, 6),
-            "timeline_duration": round(length / fps, 6), "generator": "hyperframes",
+            "timeline_duration": round(length / fps, 6), "generator": "type", "style": style,
             "text": " ".join(text for _, text in line["words"])})
     track["clips"].sort(key=lambda c: c["timeline_start"])
     for n, clip in enumerate(track["clips"], start=1):
@@ -208,6 +122,7 @@ def follow_cut(before: dict, after: dict, words: dict[str, list[dict]], folder: 
     counts = {"moved": 0, "removed": 0, "added": 0}
     if not tracks:
         return counts
+    style = next((c["style"] for t in tracks for c in t["clips"] if c.get("style")), styles.DEFAULT)
     old = before["tracks"][main_index(before)]["clips"]
     new = after["tracks"][main_index(after)]["clips"]
     lost: dict[str, list] = {}       # recording spans whose words this edit left without a line
@@ -255,5 +170,5 @@ def follow_cut(before: dict, after: dict, words: dict[str, list[dict]], folder: 
             left_over = subtract_spans(span, subtract_spans(span, lines_lost))     # span within lines_lost
             for s, e in put_back + left_over:
                 runs.append(run(words[key], s, e, c["timeline_start"] + s - c["source_in"]))
-    counts["added"] = add(after, sorted(runs, key=lambda r: r["start"]), folder) if runs else 0
+    counts["added"] = add(after, sorted(runs, key=lambda r: r["start"]), folder, style=style) if runs else 0
     return counts

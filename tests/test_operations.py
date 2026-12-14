@@ -301,7 +301,20 @@ class TestGraphics(unittest.TestCase):
         track = project["tracks"][-1]
         self.assertEqual((track["id"], track["type"]), ("Graphics", "graphics"))
         self.assertEqual(track["clips"], [{"id": "clip1", "timeline_start": 5.0, "timeline_duration": 2.0,
-                                           "generator": "hyperframes", "text": "Hello"}])
+                                           "generator": "type", "style": "frameflow", "text": "Hello"}])
+        validate(project, "ir")
+
+    def test_add_graphics_takes_the_videos_style(self):
+        project = copy.deepcopy(self.BASE)
+        project["tracks"].append({"id": "Captions", "type": "captions", "clips": [
+            {"id": "clip1", "source": "C:/graphics/words.mov", "source_in": 0.0, "source_out": 1.0,
+             "timeline_start": 0.0, "timeline_duration": 1.0, "generator": "type", "style": "mono", "text": "HI"}]})
+        board = {"at": 7.0, "duration": 2.0, "reason": "test", "composition": "C:/boards/tier"}
+        self.assertEqual(add_graphics(project, [self.graphic(1.0), board]), [])
+        text, composition = project["tracks"][-1]["clips"]
+        self.assertEqual((text["generator"], text["style"]), ("type", "mono"))
+        self.assertEqual(composition["generator"], "hyperframes")
+        self.assertNotIn("style", composition)
         validate(project, "ir")
 
     def test_a_moment_that_was_cut_is_reported(self):
@@ -358,9 +371,9 @@ class TestMovingWithTheCut(unittest.TestCase):
         before = ir((0, 10))
         before["tracks"] += [
             {"id": "Graphics", "type": "graphics", "clips": [
-                {"id": "clip1", "timeline_start": 1.5, "timeline_duration": 1.0, "generator": "hyperframes",
+                {"id": "clip1", "timeline_start": 1.5, "timeline_duration": 1.0, "generator": "type",
                  "text": "Gone"},
-                {"id": "clip2", "timeline_start": 4.0, "timeline_duration": 2.0, "generator": "hyperframes",
+                {"id": "clip2", "timeline_start": 4.0, "timeline_duration": 2.0, "generator": "type",
                  "text": "Moved", "source": "C:/g/a.mov", "source_in": 0.0, "source_out": 2.0}]},
             {"id": "B-roll", "type": "broll", "clips": [
                 {"id": "clip1", "source": "C:/media/street.mp4", "source_in": 0.0, "source_out": 2.0,

@@ -69,6 +69,18 @@ class TestProjects(_Projects):
         with self.assertRaises(projects.ProjectError):
             projects.worlds("p")
 
+    def test_a_world_naming_an_unknown_style_is_a_problem(self):
+        projects.new("p", "P")
+        worlds = self.dir / "p" / "worlds"
+        (worlds / "care-label.md").write_text(CARE_LABEL.replace(
+            '"source": "proposed"', '"source": "proposed", "type": "nope"'), encoding="utf-8")
+        (worlds / "fine.md").write_text(CARE_LABEL.replace("care-label", "fine").replace(
+            '"source": "proposed"', '"source": "proposed", "type": "frameflow"'), encoding="utf-8")
+        problems = projects.check("p")
+        self.assertEqual(len(problems), 1)
+        self.assertIn("care-label", problems[0])
+        self.assertIn("nope", problems[0])
+
     def test_the_digest_follows_the_catalog(self):
         projects.new("p", "P")
         empty = projects.digest("p")

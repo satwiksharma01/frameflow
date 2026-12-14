@@ -22,6 +22,8 @@ it directly, so it must win on clips and timing.
 import json
 from pathlib import Path
 
+from project.reconcile import source_key
+
 SIDECAR_SUFFIX = ".frameflow.json"
 
 
@@ -66,5 +68,14 @@ def merge_sidecar(parsed_ir: dict, sidecar_ir: dict | None) -> dict:
     for track in merged["tracks"]:
         if track["id"] in types_by_track_id:
             track["type"] = types_by_track_id[track["id"]]
+
+    # A drawn clip's file does not say what drew it, or in which type style: the sidecar's clip of the same
+    # file does. Its text is left behind, since a video's caption lines all play spans of one file.
+    made = {source_key(c["source"]): c for t in sidecar_ir.get("tracks", []) for c in t["clips"]
+            if c.get("generator") and "source" in c}
+    for track in merged["tracks"]:
+        for clip in track["clips"]:
+            found = made.get(source_key(clip["source"])) if "source" in clip else None
+            clip.update({k: found[k] for k in ("generator", "style", "generator_params") if found and k in found})
 
     return merged

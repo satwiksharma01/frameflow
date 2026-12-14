@@ -40,6 +40,7 @@ from project import broll, motion
 from project.cutpoints import find_pause, frame_align, is_tight, place_in_pause
 from project.editor_agent import MIN_KEEP_SECONDS
 from project.reconcile import HumanChanges, merge_spans, source_key, subtract_spans
+from project.type_library import styles
 from project.validate import ValidationError, validate
 
 _CLIP_KEYS = ("id", "source", "source_in", "source_out", "timeline_start", "timeline_duration")
@@ -313,14 +314,22 @@ def _plays_at(main: list[dict], at: float, source: str | None) -> tuple[float | 
     return round(hits[0]["timeline_start"] + at - hits[0]["source_in"], 6), None
 
 
-def add_graphics(ir: dict, graphics: list[dict]) -> list[str]:
+def text_style(ir: dict | None) -> str | None:
+    """The type style of the IR's first `type` clip (frameflow if it names none); None without one."""
+    return next((c.get("style", styles.DEFAULT) for t in (ir or {}).get("tracks", []) for c in t["clips"]
+                 if c.get("generator") == "type"), None)
+
+
+def add_graphics(ir: dict, graphics: list[dict], style: str | None = None) -> list[str]:
     """Put each graphic on the Graphics track, where its moment of the recording
-    plays in the cut. Changes `ir` in place; returns what was wrong instead."""
+    plays in the cut. A text graphic is drawn in `style`, else in the IR's text_style,
+    else in frameflow. Changes `ir` in place; returns what was wrong instead."""
     main = ir["tracks"][main_index(ir)]["clips"]
     track = next((t for t in ir["tracks"] if t["type"] == "graphics"), None)
     if track is None:
         track = {"id": "Graphics", "type": "graphics", "clips": []}
         ir["tracks"].append(track)
+    style = style or text_style(ir) or styles.DEFAULT
     problems = []
     for n, g in enumerate(graphics, start=1):
         label = f"graphic {n} (at {g['at']}s)"
@@ -339,7 +348,8 @@ def add_graphics(ir: dict, graphics: list[dict]) -> list[str]:
                             f"{clash[0]['timeline_start']:.2f}s on the timeline; move or shorten it")
             continue
         clip = {"id": f"clip{len(track['clips']) + 1}", "timeline_start": start,
-                "timeline_duration": g["duration"], "generator": "hyperframes"}
+                "timeline_duration": g["duration"],
+                **({"generator": "hyperframes"} if "composition" in g else {"generator": "type", "style": style})}
         if "text" in g:
             clip["text"] = g["text"]
         if "kind" in g:

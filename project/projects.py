@@ -148,8 +148,20 @@ def check(slug: str) -> list[str]:
         problems = [str(e)]
         if not (PROJECTS_DIR / slug).is_dir() or not SLUG.match(slug):
             return problems
+    from project.type_library import TypeLibraryError, styles      # styles imports this module
+    try:
+        known = styles.load(slug)
+    except TypeLibraryError as e:
+        return problems + [str(e)]
     for path in _world_files(slug):
-        problems += world_problems(path.stem, path.read_text(encoding="utf-8"))
+        text = path.read_text(encoding="utf-8")
+        problems += world_problems(path.stem, text)
+        try:
+            named = parse_world(text)[0].get("type")
+        except ProjectError:
+            continue        # world_problems named it
+        if named is not None and named not in known:
+            problems.append(f"{path.stem}: its type {named!r} is not a style; the styles are {', '.join(sorted(known))}")
     return problems
 
 
