@@ -530,7 +530,10 @@ class FacesTest(unittest.TestCase):
                 font.flavor = flavor
                 font.save(woff)
                 out = self.faces.resolve_face({"file": woff})
-                self.assertEqual(out, self.tmp / "cache" / "kit" / f"{self.faces.file_digest(woff)}.ttf")
+                if skia.Typeface.MakeFromFile(str(woff)) is None:
+                    self.assertEqual(out, self.tmp / "cache" / "kit" / f"{self.faces.file_digest(woff)}.ttf")
+                else:  # skia on Linux reads .woff itself, so the file is used as it is
+                    self.assertEqual(out, woff)
                 self.assertIsNotNone(skia.Typeface.MakeFromFile(str(out)))
 
     def test_file_digest_is_the_sha256_and_follows_the_file(self):
