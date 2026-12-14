@@ -31,7 +31,8 @@ def _compilable_tracks(ir: dict) -> list[dict]:
     OpenShot has no audio tracks as such: an audio track is a layer of sound
     files, which draw nothing, so it may sit anywhere in the stack. A clip with
     no source is refused: it is a caption or generated visual with no file to
-    point a reader at (hyperframes.render_generated gives it one first).
+    point a reader at (type_library.clips.render_generated gives a text clip
+    one first, and hyperframes.render_generated a composition).
     """
     tracks = ir["tracks"]
     sourceless = [c["id"] for t in tracks for c in t["clips"] if "source" not in c]

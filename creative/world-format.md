@@ -14,13 +14,14 @@ Front matter first: one JSON object between two `---` lines (JSON, not YAML). It
 - `avoid` — optional: what it must never become.
 - `source` — `proposed` (Frameflow proposed it), `reel` (written from a reel the creator pointed at), `video` (written from a video they made and liked) or `creator` (they wrote it).
 - `references` — optional: links or local paths.
+- `type` — optional: the name of the type style behind the world's Type section, one of the library's or the project's own (`type.json`). The direction carries it into the storyboard.
 
 Then seven sections, each a `## ` heading with a few lines under it, none empty:
 
 - **Form** — how it works, in one or two sentences. Its first sentence is the catalog's one-line summary.
 - **Cut** — shot lengths, rhythm, what a cut lands on.
 - **Camera** — framing and stillness, and the moves it allows by name: `punch`, `push`, `pull`, `ramp`. The signature move may be one of them.
-- **Type** — faces, where text sits, how it behaves.
+- **Type** — faces, where text sits, how it behaves. The front matter's `type` names the style behind it.
 - **Grade** — a strategy first (true colour, one committed hue, crushed contrast), then a look.
 - **Sound** — the music's role, and where silence or the room's own sound belongs.
 - **Signature move** — the one thing that makes it recognisable.

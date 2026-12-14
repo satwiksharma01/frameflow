@@ -1,0 +1,594 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://frameflow.local/schema/type-styles.schema.json",
+  "title": "FrameflowTypeStyles",
+  "description": "Named type styles: how a title, a caption, a card and spoken words are drawn. Sizes, paddings, radii, distances, outlines and shadows are pixels at 1080 on the frame's short side.",
+  "type": "object",
+  "minProperties": 1,
+  "propertyNames": {
+    "pattern": "^[a-z0-9][a-z0-9-]{0,62}$"
+  },
+  "additionalProperties": {
+    "$ref": "#/$defs/style"
+  },
+  "$defs": {
+    "colour": {
+      "type": "string",
+      "pattern": "^#[0-9A-Fa-f]{6}$"
+    },
+    "face": {
+      "type": "object",
+      "required": [
+        "family",
+        "weight"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "family": {
+          "type": "string",
+          "minLength": 1
+        },
+        "weight": {
+          "type": "integer",
+          "minimum": 100,
+          "maximum": 900
+        },
+        "italic": {
+          "type": "boolean"
+        }
+      }
+    },
+    "plate": {
+      "type": "object",
+      "required": [
+        "shape",
+        "colour",
+        "opacity",
+        "radius",
+        "padding"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "shape": {
+          "enum": [
+            "none",
+            "box",
+            "pill",
+            "bar"
+          ]
+        },
+        "colour": {
+          "$ref": "#/$defs/colour"
+        },
+        "opacity": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "radius": {
+          "type": "number",
+          "minimum": 0
+        },
+        "padding": {
+          "type": "array",
+          "items": {
+            "type": "number",
+            "minimum": 0
+          },
+          "minItems": 2,
+          "maxItems": 2,
+          "description": "[y, x]"
+        }
+      }
+    },
+    "outline": {
+      "type": "object",
+      "required": [
+        "colour",
+        "width"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "colour": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/colour"
+            },
+            {
+              "const": "contrast"
+            }
+          ]
+        },
+        "width": {
+          "type": "number",
+          "minimum": 0
+        }
+      }
+    },
+    "shadow": {
+      "type": "object",
+      "required": [
+        "x",
+        "y",
+        "blur",
+        "colour",
+        "opacity"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "x": {
+          "type": "number"
+        },
+        "y": {
+          "type": "number"
+        },
+        "blur": {
+          "type": "number",
+          "minimum": 0
+        },
+        "colour": {
+          "$ref": "#/$defs/colour"
+        },
+        "opacity": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        }
+      }
+    },
+    "entrance": {
+      "type": "object",
+      "required": [
+        "kind",
+        "seconds"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "enum": [
+            "none",
+            "fade",
+            "rise",
+            "slide",
+            "pop",
+            "type_on"
+          ]
+        },
+        "seconds": {
+          "type": "number",
+          "minimum": 0
+        },
+        "distance": {
+          "type": "number",
+          "minimum": 0
+        }
+      }
+    },
+    "exit": {
+      "type": "object",
+      "required": [
+        "kind",
+        "seconds"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "enum": [
+            "none",
+            "fade",
+            "reverse"
+          ]
+        },
+        "seconds": {
+          "type": "number",
+          "minimum": 0
+        }
+      }
+    },
+    "place": {
+      "enum": [
+        "low",
+        "top",
+        "centre",
+        "top_left",
+        "top_right",
+        "bottom_left",
+        "bottom_right"
+      ]
+    },
+    "title_setting": {
+      "type": "object",
+      "required": [
+        "face",
+        "case",
+        "letter_spacing",
+        "line_height",
+        "colour",
+        "accent",
+        "plate",
+        "entrance",
+        "exit",
+        "size"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "face": {
+          "$ref": "#/$defs/face"
+        },
+        "case": {
+          "enum": [
+            "as_written",
+            "upper",
+            "lower"
+          ]
+        },
+        "letter_spacing": {
+          "type": "number"
+        },
+        "line_height": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "colour": {
+          "$ref": "#/$defs/colour"
+        },
+        "accent": {
+          "$ref": "#/$defs/colour"
+        },
+        "plate": {
+          "$ref": "#/$defs/plate"
+        },
+        "outline": {
+          "$ref": "#/$defs/outline"
+        },
+        "shadow": {
+          "$ref": "#/$defs/shadow"
+        },
+        "entrance": {
+          "$ref": "#/$defs/entrance"
+        },
+        "exit": {
+          "$ref": "#/$defs/exit"
+        },
+        "size": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        }
+      }
+    },
+    "caption_setting": {
+      "type": "object",
+      "required": [
+        "face",
+        "case",
+        "letter_spacing",
+        "line_height",
+        "colour",
+        "accent",
+        "plate",
+        "entrance",
+        "exit",
+        "size",
+        "place"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "face": {
+          "$ref": "#/$defs/face"
+        },
+        "case": {
+          "enum": [
+            "as_written",
+            "upper",
+            "lower"
+          ]
+        },
+        "letter_spacing": {
+          "type": "number"
+        },
+        "line_height": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "colour": {
+          "$ref": "#/$defs/colour"
+        },
+        "accent": {
+          "$ref": "#/$defs/colour"
+        },
+        "plate": {
+          "$ref": "#/$defs/plate"
+        },
+        "outline": {
+          "$ref": "#/$defs/outline"
+        },
+        "shadow": {
+          "$ref": "#/$defs/shadow"
+        },
+        "entrance": {
+          "$ref": "#/$defs/entrance"
+        },
+        "exit": {
+          "$ref": "#/$defs/exit"
+        },
+        "size": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "place": {
+          "$ref": "#/$defs/place"
+        }
+      }
+    },
+    "card_setting": {
+      "type": "object",
+      "required": [
+        "face",
+        "case",
+        "letter_spacing",
+        "line_height",
+        "colour",
+        "accent",
+        "plate",
+        "entrance",
+        "exit",
+        "size",
+        "sub_size"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "face": {
+          "$ref": "#/$defs/face"
+        },
+        "case": {
+          "enum": [
+            "as_written",
+            "upper",
+            "lower"
+          ]
+        },
+        "letter_spacing": {
+          "type": "number"
+        },
+        "line_height": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "colour": {
+          "$ref": "#/$defs/colour"
+        },
+        "accent": {
+          "$ref": "#/$defs/colour"
+        },
+        "plate": {
+          "$ref": "#/$defs/plate"
+        },
+        "outline": {
+          "$ref": "#/$defs/outline"
+        },
+        "shadow": {
+          "$ref": "#/$defs/shadow"
+        },
+        "entrance": {
+          "$ref": "#/$defs/entrance"
+        },
+        "exit": {
+          "$ref": "#/$defs/exit"
+        },
+        "size": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "sub_size": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        }
+      }
+    },
+    "words_setting": {
+      "type": "object",
+      "required": [
+        "face",
+        "case",
+        "letter_spacing",
+        "line_height",
+        "colour",
+        "accent",
+        "plate",
+        "entrance",
+        "exit",
+        "place",
+        "gap",
+        "lines",
+        "word"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "face": {
+          "$ref": "#/$defs/face"
+        },
+        "case": {
+          "enum": [
+            "as_written",
+            "upper",
+            "lower"
+          ]
+        },
+        "letter_spacing": {
+          "type": "number"
+        },
+        "line_height": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "colour": {
+          "$ref": "#/$defs/colour"
+        },
+        "accent": {
+          "$ref": "#/$defs/colour"
+        },
+        "plate": {
+          "$ref": "#/$defs/plate"
+        },
+        "outline": {
+          "$ref": "#/$defs/outline"
+        },
+        "shadow": {
+          "$ref": "#/$defs/shadow"
+        },
+        "entrance": {
+          "allOf": [
+            {
+              "$ref": "#/$defs/entrance"
+            },
+            {
+              "properties": {
+                "kind": {
+                  "not": {
+                    "const": "type_on"
+                  }
+                }
+              }
+            }
+          ]
+        },
+        "exit": {
+          "$ref": "#/$defs/exit"
+        },
+        "place": {
+          "$ref": "#/$defs/place"
+        },
+        "gap": {
+          "type": "number",
+          "minimum": 0
+        },
+        "lines": {
+          "type": "object",
+          "required": [
+            "portrait",
+            "landscape"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "portrait": {
+              "type": "object",
+              "required": [
+                "size",
+                "chars"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "size": {
+                  "type": "number",
+                  "exclusiveMinimum": 0
+                },
+                "chars": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              }
+            },
+            "landscape": {
+              "type": "object",
+              "required": [
+                "size",
+                "chars"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "size": {
+                  "type": "number",
+                  "exclusiveMinimum": 0
+                },
+                "chars": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              }
+            }
+          }
+        },
+        "word": {
+          "type": "object",
+          "required": [
+            "pop",
+            "mark"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "pop": {
+              "anyOf": [
+                {
+                  "type": "null"
+                },
+                {
+                  "type": "object",
+                  "required": [
+                    "seconds",
+                    "from"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "seconds": {
+                      "type": "number",
+                      "minimum": 0
+                    },
+                    "from": {
+                      "type": "number",
+                      "minimum": 0
+                    }
+                  }
+                }
+              ]
+            },
+            "mark": {
+              "enum": [
+                "colour",
+                "box",
+                "none"
+              ]
+            }
+          }
+        }
+      }
+    },
+    "style": {
+      "type": "object",
+      "required": [
+        "description",
+        "tags",
+        "title",
+        "caption",
+        "card",
+        "words"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "description": {
+          "type": "string",
+          "minLength": 1
+        },
+        "tags": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "minItems": 3
+        },
+        "title": {
+          "$ref": "#/$defs/title_setting"
+        },
+        "caption": {
+          "$ref": "#/$defs/caption_setting"
+        },
+        "card": {
+          "$ref": "#/$defs/card_setting"
+        },
+        "words": {
+          "$ref": "#/$defs/words_setting"
+        }
+      }
+    }
+  }
+}

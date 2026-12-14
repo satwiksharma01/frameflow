@@ -31,20 +31,21 @@ from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
 
-from project import broll, look, screen
+from project import broll, hyperframes, look, screen
 from project.captions import follow_cut
 from project.change_agent import build_agent_request, build_context, propose_operations
 from project.editors import PARSE_ERRORS, editor_for
 from project.engine_check import EngineCheckError
 from project.first_cut import TIMING_FILE, _step, _write_json
 from project.openshot_template import ProfileError
-from project.hyperframes import HyperFramesError, render_generated
+from project.hyperframes import HyperFramesError
 from project.media import MediaError, analyze
-from project.operations import add_broll, add_graphics, apply, check, main_index, move_with_cut, resolve
+from project.operations import add_broll, add_graphics, apply, check, main_index, move_with_cut, resolve, text_style
 from project.providers import ProviderError, get_provider
 from project.reconcile import HumanChanges, reconcile, source_key
 from project.sidecar import read_sidecar, sidecar_path
 from project.transcribe import TranscriptionError, build_timing_map
+from project.type_library import TypeLibraryError, clips
 from project.validate import ValidationError
 from project.verify_cuts import VerificationError, verify_joins
 
@@ -161,7 +162,9 @@ def apply_change(project: Project, doc: dict, verify: bool = True) -> Path | Non
         screens = {c["source"] for t in new_ir["tracks"] if t["type"] == "screen" for c in t["clips"]}
         if operations and screens:
             shown = screen.follow(project.ir, new_ir, {source_key(s): analyze(s).duration_seconds for s in screens})
-        problems += add_graphics(new_ir, graphics) + add_broll(new_ir, cutaways)
+        # The sidecar keeps the IR last written, its text clips' style too, even if this cut removed them all.
+        problems += (add_graphics(new_ir, graphics, text_style(read_sidecar(project.path)))
+                     + add_broll(new_ir, cutaways))
     if problems:
         raise EditError("the operations need fixing:\n" + "\n".join(f"  {p}" for p in problems))
 
@@ -170,9 +173,12 @@ def apply_change(project: Project, doc: dict, verify: bool = True) -> Path | Non
         print("    No changes made; the project is untouched.")
         return None
 
-    if graphics:
-        _step("Rendering graphics with HyperFrames")
-        render_generated(new_ir, project.folder)
+    if any(c.get("generator") == "type" and "source" not in c for t in new_ir["tracks"] for c in t["clips"]):
+        _step("Drawing titles, cards and captions")
+        clips.render_generated(new_ir, project.folder)
+    if any(c.get("generator") == "hyperframes" and "source" not in c for t in new_ir["tracks"] for c in t["clips"]):
+        _step("Rendering compositions with HyperFrames")
+        hyperframes.render_generated(new_ir, project.folder)
     if cutaways:
         broll.make_stills(new_ir, project.folder)
     synced = None
@@ -315,7 +321,8 @@ def main() -> None:
 
         _step("Applying")
         result = apply_change(project, doc, verify=not args.no_verify)
-    except (EditError, ProviderError, EngineCheckError, ProfileError, HyperFramesError, MediaError) as e:
+    except (EditError, ProviderError, EngineCheckError, ProfileError, HyperFramesError, TypeLibraryError,
+            MediaError) as e:
         sys.exit(f"\n{e}")
 
     if result:

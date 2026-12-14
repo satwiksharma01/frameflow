@@ -63,6 +63,7 @@ from project.transcribe import (
     build_timing_map,
     transcribe,
 )
+from project.type_library import TypeLibraryError
 from project.verify_cuts import VerificationError, verify_joins
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
@@ -235,7 +236,7 @@ def build(video: Path, out_dir: Path, plan: dict, verify: bool = True,
         print(f"    face found in {found} of {len(centres)} frames sampled; the crop moves "
               f"{(len(keys) - 1) // 2} times, within {moving} clip(s)")
     if captions:
-        _step("Rendering word-by-word captions with HyperFrames")
+        _step("Drawing word-by-word captions")
         if timing is None:
             print(f"    skipped: no {TIMING_FILE}; run --prepare again")
         else:
@@ -363,7 +364,7 @@ def main() -> None:
                                 editor=editor, captions=args.captions, vertical=args.vertical,
                                 screen_recording=screen_recording)
     except (NoSpeechError, ProviderError, PlanError, MediaError, TranscriptionError,
-            ProfileError, HyperFramesError, vad.VadError) as e:
+            ProfileError, HyperFramesError, TypeLibraryError, vad.VadError) as e:
         sys.exit(f"\nStopped: {e}\nIntermediate files are in {out_dir}")
 
     print(f"\nFirst cut: {project}")

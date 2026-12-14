@@ -209,13 +209,16 @@ class TestEditingAnOpenShotProject(unittest.TestCase):
 
     def test_a_graphic_lands_on_its_own_track(self):
         """A card at 6s of the recording plays at 6s on the timeline (clip 2 runs 5-10s)."""
-        from project import hyperframes
         from project.parse_osp import parse_osp
+        from project.type_library import draw
         caption = REPO_ROOT / "media" / "caption.mov"
         if not caption.exists():
             self.skipTest("media not present")
-        render = lambda composition, out, fps: Path(shutil.copy(caption, out))
-        with mock.patch.object(hyperframes, "render", render):
+
+        def drawn(text, setting, layout, width, height, fps, duration, folder, **keywords):
+            (folder / draw.TYPE_DIR).mkdir(parents=True, exist_ok=True)
+            return Path(shutil.copy(caption, folder / draw.TYPE_DIR / "card.mov"))
+        with mock.patch.object(draw, "card_movie", drawn):
             apply_change(load(self.osp), {"summary": "title", "operations": [], "graphics": [
                 {"at": 6.0, "duration": 2.0, "text": "Hello", "reason": "title",
                  "source": MAIN_MEDIA.name}]}, verify=False)
@@ -224,8 +227,113 @@ class TestEditingAnOpenShotProject(unittest.TestCase):
         self.assertEqual((graphics["id"], graphics["type"]), ("Graphics", "graphics"))
         clip = graphics["clips"][0]
         self.assertEqual((clip["timeline_start"], clip["timeline_duration"]), (6.0, 2.0))
-        self.assertEqual(Path(clip["source"]).parent, self.folder / "graphics")
+        self.assertEqual(Path(clip["source"]).parent, self.folder / "graphics" / "type")
         self.assertEqual(len(after["tracks"][0]["clips"]), 2)        # the cut is untouched
+
+    def _added_card(self) -> tuple[str, list[int]]:
+        """Add a text card: its style in the rewritten project's sidecar, and the sizes it was drawn at."""
+        from project.type_library import draw
+        caption = REPO_ROOT / "media" / "caption.mov"
+        if not caption.exists():
+            self.skipTest("media not present")
+        sizes = []
+
+        def drawn(text, setting, layout, width, height, fps, duration, folder, **keywords):
+            sizes.append(setting["size"])
+            (folder / draw.TYPE_DIR).mkdir(parents=True, exist_ok=True)
+            return Path(shutil.copy(caption, folder / draw.TYPE_DIR / "card.mov"))
+        with mock.patch.object(draw, "card_movie", drawn):
+            apply_change(load(self.osp), {"summary": "card", "operations": [], "graphics": [
+                {"at": 6.0, "duration": 2.0, "text": "Hello", "reason": "card", "source": MAIN_MEDIA.name}]},
+                verify=False)
+        card = next(t for t in read_sidecar(self.osp)["tracks"] if t["id"] == "Graphics")["clips"][0]
+        return card["style"], sizes
+
+    def test_an_added_card_takes_the_style_the_videos_text_clips_carry(self):
+        """The parsed project has no generators; its sidecar keeps the IR last written, styles and all."""
+        import copy
+        from project import projects
+        from project.compile_osp import compile_file
+        from project.type_library import styles
+        caption = REPO_ROOT / "media" / "caption.mov"
+        if not caption.exists():
+            self.skipTest("media not present")
+        mono = copy.deepcopy(styles.load(None)[styles.DEFAULT])
+        mono["caption"]["size"] = 48
+        (self.folder / "mine").mkdir()
+        (self.folder / "mine" / "type.json").write_text(json.dumps({"mono": mono}), encoding="utf-8")
+        (self.folder / "inputs.json").write_text('{"project": "mine"}', encoding="utf-8")
+        ir_path = self.folder / "project.ir.json"
+        ir = json.loads(ir_path.read_text(encoding="utf-8"))
+        ir["tracks"].append({"id": "Captions", "type": "captions", "clips": [
+            {"id": "clip1", "source": caption.resolve().as_posix(), "source_in": 0.0, "source_out": 1.0,
+             "timeline_start": 1.0, "timeline_duration": 1.0, "generator": "type", "style": "mono",
+             "text": "HELLO"}]})
+        ir_path.write_text(json.dumps(ir), encoding="utf-8")
+        compile_file(ir_path, self.osp)
+        with mock.patch.object(projects, "PROJECTS_DIR", self.folder):
+            self.assertEqual(self._added_card(), ("mono", [48]))
+
+    def test_an_added_card_without_a_sidecar_is_frameflow(self):
+        sidecar_path(self.osp).unlink()
+        self.assertEqual(self._added_card(), ("frameflow", [60]))
+
+    def test_a_videos_style_survives_two_edits(self):
+        """Edit 1 cuts into a caption line, so its speech after the cut gets a new line; edit 2 adds a card.
+        Both are drawn in the video's style, and every text clip and the sidecar still name it after each."""
+        import copy
+        from project import projects
+        from project.compile_osp import compile_file
+        from project.parse_osp import parse_osp
+        from project.type_library import draw, styles
+        caption = REPO_ROOT / "media" / "caption.mov"
+        if not caption.exists():
+            self.skipTest("media not present")
+        mono = copy.deepcopy(styles.load(None)[styles.DEFAULT])
+        mono["words"]["gap"], mono["caption"]["size"] = 99, 48
+        (self.folder / "mine").mkdir()
+        (self.folder / "mine" / "type.json").write_text(json.dumps({"mono": mono}), encoding="utf-8")
+        (self.folder / "inputs.json").write_text('{"project": "mine"}', encoding="utf-8")
+        ir_path = self.folder / "project.ir.json"
+        ir = json.loads(ir_path.read_text(encoding="utf-8"))
+        ir["tracks"].append({"id": "Captions", "type": "captions", "clips": [
+            {"id": "clip1", "source": caption.resolve().as_posix(), "source_in": 0.0, "source_out": 3.8,
+             "timeline_start": 1.0, "timeline_duration": 3.8, "generator": "type", "style": "mono",
+             "text": "Hello. Again"}]})
+        ir_path.write_text(json.dumps(ir), encoding="utf-8")
+        compile_file(ir_path, self.osp)
+        timing = json.loads((self.folder / "timing.json").read_text(encoding="utf-8"))
+        timing["words"] = [{"start": 1.0, "end": 2.0, "text": "Hello."}, {"start": 4.3, "end": 4.8, "text": "Again"}]
+        (self.folder / "timing.json").write_text(json.dumps(timing), encoding="utf-8")
+        drawn = []
+
+        def movie(folder, name):
+            (folder / draw.TYPE_DIR).mkdir(parents=True, exist_ok=True)
+            return Path(shutil.copy(caption, folder / draw.TYPE_DIR / name))
+
+        def words_movie(found, setting, width, height, fps, folder, at=None):
+            drawn.append(setting["gap"])
+            offsets = [sum(f["end"] - f["start"] for f in found[:n]) for n in range(len(found))]
+            return movie(folder, "words.mov"), offsets
+
+        def card_movie(text, setting, layout, width, height, fps, duration, folder, **keywords):
+            drawn.append(setting["size"])
+            return movie(folder, "card.mov")
+
+        def styles_now():
+            return [(c.get("generator"), c.get("style")) for ir in (parse_osp(self.osp), read_sidecar(self.osp))
+                    for t in ir["tracks"] if t["type"] in ("captions", "graphics") for c in t["clips"]]
+        with mock.patch.object(projects, "PROJECTS_DIR", self.folder), \
+                mock.patch.object(draw, "words_movie", words_movie), mock.patch.object(draw, "card_movie", card_movie):
+            apply_change(load(self.osp), {"summary": "tighten", "operations": [
+                {"action": "remove", "start": 2.5, "end": 3.8, "reason": "tighten", "source": MAIN_MEDIA.name}]},
+                verify=False)
+            self.assertEqual(styles_now(), [("type", "mono")] * 4)     # the line cut short and its new one, twice
+            apply_change(load(self.osp), {"summary": "card", "operations": [], "graphics": [
+                {"at": 6.0, "duration": 1.0, "text": "Hi", "reason": "card", "source": MAIN_MEDIA.name}]},
+                verify=False)
+            self.assertEqual(styles_now(), [("type", "mono")] * 6)
+        self.assertEqual(drawn, [99, 48])       # mono's word gap for the new line, its caption size for the card
 
     def test_captions_move_with_the_cut(self):
         """A caption at 6s of the recording plays at 6s; after 2.33-3.93s is removed, at 4.4s."""

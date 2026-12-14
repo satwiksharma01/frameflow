@@ -68,6 +68,32 @@
         }
       }
     },
+    "type": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]{0,62}$",
+      "description": "Optional: the type style of every title, card and caption, one of those listed in the request; frameflow when absent. A world names its style in its front matter."
+    },
+    "labels": {
+      "type": "array",
+      "description": "Optional: lines of text held across scenes, such as a world's tag lines (\"100% cotton\"), each in the video's type style on a track of its own.",
+      "items": {
+        "type": "object",
+        "required": ["text"],
+        "additionalProperties": false,
+        "properties": {
+          "text": { "type": "string", "minLength": 1 },
+          "place": { "enum": ["low", "top", "centre", "top_left", "top_right", "bottom_left", "bottom_right"], "description": "low when absent. In a 9:16 video nothing sits in the bottom-right quarter, where the platform's buttons are." },
+          "size": { "enum": ["regular", "small"], "description": "regular when absent; small is half its size." },
+          "scenes": {
+            "type": "array",
+            "minItems": 2,
+            "maxItems": 2,
+            "items": { "type": "integer", "minimum": 1 },
+            "description": "[first, last] scene, counting from 1; the whole video when absent."
+          }
+        }
+      }
+    },
     "caption_style": {
       "type": "object",
       "additionalProperties": false,
@@ -229,7 +255,7 @@
       "type": "object",
       "required": ["type", "text"],
       "additionalProperties": false,
-      "description": "Large centred text on the brand kit's background (black without one), under its logo, rendered by HyperFrames - an opening title, a key number, a closing call to action.",
+      "description": "Large centred text on the brand kit's background (black without one), under its logo, in the video's type style - an opening title, a key number, a closing call to action.",
       "properties": {
         "type": { "const": "title" },
         "text": { "type": "string", "minLength": 1 }

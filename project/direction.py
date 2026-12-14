@@ -415,6 +415,11 @@ def hand_text(hand: dict) -> str:
     return "\n".join(lines)
 
 
+def _world_type(path: str) -> str | None:
+    """The type style a world file names in its front matter."""
+    return projects.parse_world(Path(path).read_text(encoding="utf-8"))[0].get("type")
+
+
 def choose(folder: Path, card_id: str) -> Path:
     """Write the chosen card as the video's direction."""
     folder = Path(folder)
@@ -435,6 +440,8 @@ def choose(folder: Path, card_id: str) -> Path:
            "source": {"kind": kind, **({} if kind == "standard" else {"id": card["source"]})},
            "seed": rolled["seed"], "pinned": False,
            **({"world_path": worlds[card["source"]]} if kind == "world" else {})}
+    if kind == "world" and (named := _world_type(worlds[card["source"]])):
+        doc["type"] = named
     validate(doc, "direction")
     _write(folder / DIRECTION_FILE, doc)
     st = state(folder)
@@ -545,11 +552,13 @@ def storyboard_section(folder: Path) -> str:
     lines += [f"- **{labels[f]}:** {doc[f]}" for f in CONTRACT]
     if doc.get("world_path"):
         lines += ["", f"It comes from the project's world `{doc['world_path']}`: read it for the grammar."]
+    if doc.get("type"):
+        lines += ["", f"Set the storyboard's `type` to `{doc['type']}`, the style its world names."]
     lines += ["", "1. The storyboard follows the contract.",
               "2. Its first two seconds are as written.",
               "3. Anything the storyboard cannot say yet is left out, not imitated, and listed after the script for "
               "the creator.",
               "4. The brand kit's font and colours bind titles, cards and captions, and the direction works within "
-              "them: placement, size, case, behaviour. Only when the kit names no font does the direction's own face "
-              "come in, through an overlay composition with its font file copied beside it."]
+              "them: placement, size, case, behaviour. When the kit names no font, the direction's face comes from "
+              "its style."]
     return "\n".join(lines) + "\n"

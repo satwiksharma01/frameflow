@@ -10,10 +10,10 @@
       "type": "string",
       "minLength": 1,
       "pattern": "^[^\"'`;{}<>\\\\]+$",
-      "description": "A font file (.ttf, .otf, .woff or .woff2), or the name of a font installed on this computer."
+      "description": "A font file (.ttf, .otf, .woff or .woff2), a font family from Frameflow's catalog, or the name of a font installed on this computer."
     },
-    "text": { "$ref": "#/$defs/colour", "description": "Colour of the text; white when absent." },
-    "accent": { "$ref": "#/$defs/colour", "description": "Colour of the word being said in captions; yellow (#FFE14D) when absent." },
+    "text": { "$ref": "#/$defs/colour", "description": "Colour of the text; the style's own colour when absent." },
+    "accent": { "$ref": "#/$defs/colour", "description": "Colour of the word being said in captions; the style's own colour when absent." },
     "background": {
       "$ref": "#/$defs/colour",
       "description": "Colour of title screens and of the plate behind cards; when absent, titles are on black and cards on dark grey."

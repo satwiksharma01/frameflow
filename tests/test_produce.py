@@ -12,8 +12,10 @@ from pathlib import Path
 from unittest import mock
 
 from project import media as produce_media
-from project import produce, projects, vad, verify_cuts
+from project import direction, produce, projects, vad, verify_cuts
+from project.type_library import styles
 from test_eyes import _Clips
+from test_projects import CARE_LABEL
 from project.media import _find_tool, level_db, loudness
 from project.render import RenderError
 from project import motion
@@ -28,6 +30,11 @@ BRIEF = {"title": "Nomad reel", "format": "product reel", "aspect": "9:16", "tar
 
 def _unrendered(*args, **kwargs):
     raise RenderError("not in a test")
+
+
+def _undrawn_words(found, *args):
+    """draw.words_movie without drawing: word captions are drawn in test_type_library."""
+    return Path("words.mov"), [0] * len(found)
 
 
 def _tone(path: Path, seconds: float) -> Path:
@@ -54,6 +61,30 @@ class TestStoryboardChecks(unittest.TestCase):
             music={"path": "song.mp3"})
         validate(board, "storyboard")
         self.assertEqual(produce.check_storyboard(board, self.INPUTS), [])
+
+    def test_an_unknown_type_is_refused_naming_the_styles(self):
+        board = self.board({"visual": {"type": "title", "text": "Hi"}, "duration": 2, "reason": "r"}, type="nope")
+        validate(board, "storyboard")
+        found = produce.check_storyboard(board, self.INPUTS)
+        self.assertEqual(len(found), 1)
+        self.assertIn("nope", found[0])
+        self.assertIn("frameflow", found[0])
+
+    def test_a_label_with_scenes_out_of_range_or_reversed_is_refused(self):
+        scene = {"visual": {"type": "title", "text": "Hi"}, "duration": 2, "reason": "r"}
+        for scenes in ([1, 3], [2, 1], [0, 1]):
+            board = self.board(scene, scene, labels=[{"text": "100% cotton", "scenes": scenes}])
+            if scenes[0] >= 1:
+                validate(board, "storyboard")
+                found = produce.check_storyboard(board, self.INPUTS)
+                self.assertEqual(len(found), 1, scenes)
+                self.assertIn("label 1", found[0])
+            else:
+                with self.assertRaises(ValidationError):
+                    validate(board, "storyboard")
+        ok = self.board(scene, scene, labels=[{"text": "henley", "scenes": [1, 2]}, {"text": "all of it"}])
+        validate(ok, "storyboard")
+        self.assertEqual(produce.check_storyboard(ok, self.INPUTS), [])
 
     def test_unknown_inputs_and_spans_past_the_end_are_named(self):
         board = self.board(
@@ -235,7 +266,7 @@ class TestBuildingTheProject(unittest.TestCase):
             {"visual": {"type": "title", "text": "Price"}, "narration": "Only today", "caption": "Sale",
              "reason": "r"}]}
         with mock.patch.object(produce.voiceover, "speak", speak), \
-                mock.patch.object(produce.hyperframes, "render", lambda c, out, fps: out):
+                mock.patch.object(produce.captions.draw, "words_movie", side_effect=_undrawn_words):
             ir = produce.build_ir(self.folder, board, BRIEF, {"footage": [], "assets": [], "music": []})
         validate(ir, "ir")
         self.assertEqual([t["id"] for t in ir["tracks"]], ["V1", "Graphics", "Captions", "Voice"])
@@ -299,6 +330,30 @@ class TestBuildingTheProject(unittest.TestCase):
             caption_style={"place": "bottom_right"})
         self.assertEqual(found, ["caption_style: bottom_right is where the platform's buttons sit in a "
                                  "9:16 video; put the captions in another place"])
+
+    def test_a_label_in_the_bottom_right_of_a_reel_is_refused(self):
+        found = self._move_problems({"footage": [], "assets": [], "music": []}, {
+            "visual": {"type": "title", "text": "Hi"}, "duration": 2.0},
+            labels=[{"text": "TAG", "place": "bottom_right"}])
+        self.assertEqual(found, ["label 1: bottom_right is where the platform's buttons sit in a "
+                                 "9:16 video; put it in another place"])
+
+    def test_labels_become_type_clips_across_their_scenes(self):
+        board = {"script": "s", "type": "frameflow",
+                 "labels": [{"text": "100% cotton", "place": "top_left", "size": "small", "scenes": [2, 3]},
+                            {"text": "henley"}],
+                 "scenes": [{"visual": {"type": "title", "text": "A"}, "duration": 2.0, "reason": "r"},
+                            {"visual": {"type": "title", "text": "B"}, "duration": 3.0, "reason": "r"},
+                            {"visual": {"type": "title", "text": "C"}, "duration": 1.0, "reason": "r"}]}
+        ir = produce.build_ir(self.folder, board, BRIEF, {"footage": [], "assets": [], "music": []})
+        validate(ir, "ir")
+        self.assertEqual([t["id"] for t in ir["tracks"]], ["V1", "Graphics", "Label 1", "Label 2"])
+        first, second = (next(t for t in ir["tracks"] if t["id"] == f"Label {n}")["clips"][0] for n in (1, 2))
+        self.assertEqual((first["timeline_start"], first["timeline_duration"]), (2.0, 4.0))
+        self.assertEqual((first["generator"], first["style"], first["text"]), ("type", "frameflow", "100% cotton"))
+        self.assertEqual(first["generator_params"], {"layout": "lower", "place": "top_left", "size": "small"})
+        self.assertEqual((second["timeline_start"], second["timeline_duration"]), (0.0, 6.0))
+        self.assertEqual(second["generator_params"], {"layout": "lower"})
 
     def _turning(self, pauses=()) -> dict:
         (self.folder / "f").mkdir()
@@ -367,7 +422,7 @@ class TestBuildingTheProject(unittest.TestCase):
                              "caption": "GREY HENLEY", "reason": "r"},
                             {"visual": {"type": "title", "text": "Next"}, "narration": "Only today", "reason": "r"}]}
         with mock.patch.object(produce.voiceover, "speak", self._said), \
-                mock.patch.object(produce.hyperframes, "render", lambda c, out, fps: out):
+                mock.patch.object(produce.captions.draw, "words_movie", side_effect=_undrawn_words):
             ir = produce.build_ir(self.folder, board, BRIEF, {"footage": [], "assets": [], "music": []})
         captions = next(t for t in ir["tracks"] if t["id"] == "Captions")["clips"]
         fixed = [c for c in captions if c.get("text") == "GREY HENLEY"]
@@ -396,6 +451,22 @@ class TestBuildingTheProject(unittest.TestCase):
         self.assertEqual(card["timeline_duration"], produce.CARD_SECONDS)
         self.assertEqual((card["text"], card["generator_params"]), (
             "Nomad jacket", {"layout": "product", "subtitle": "Packs into its own pocket", "price": "$129"}))
+
+    def test_build_ir_gives_type_clips_in_the_storyboards_style(self):
+        board = {"script": "s", "type": "mono", "spoken_captions": True, "scenes": [
+            {"visual": {"type": "title", "text": "Hook"}, "duration": 2.0, "reason": "r"},
+            {"visual": {"type": "asset", "path": "shot.png"}, "narration": "Meet the Nomad", "caption": "Sale",
+             "cards": [{"kind": "product", "text": "Nomad", "price": "$129"}], "reason": "r"},
+            {"visual": {"type": "asset", "path": "shot.png"}, "narration": "Only today", "reason": "r"}]}
+        with mock.patch.object(produce.voiceover, "speak", self._said), \
+                mock.patch.object(produce.captions, "add", return_value=0) as spoken:
+            ir = produce.build_ir(self.folder, board, BRIEF, self._image())
+        validate(ir, "ir")
+        tracks = {t["id"]: t["clips"] for t in ir["tracks"]}
+        self.assertEqual([(c["text"], c["generator"], c["style"]) for c in tracks["Graphics"] + tracks["Captions"]],
+                         [("Hook", "type", "mono"), ("Nomad", "type", "mono"), ("Sale", "type", "mono")])
+        self.assertEqual(tracks["Graphics"][1]["generator_params"], {"layout": "product", "price": "$129"})
+        self.assertEqual(spoken.call_args.kwargs["style"], "mono")
 
     def test_over_footage_a_card_comes_up_when_the_recording_says_it(self):
         if not FOOTAGE.exists():
@@ -599,7 +670,7 @@ class TestBuildingTheProject(unittest.TestCase):
                      {"visual": {"type": "title", "text": "Hook"}, "duration": 2.0, "reason": "r"},
                      {"visual": {"type": "asset", "path": "shot.png"}, "narration": "Meet the Nomad", "reason": "r"}]}
         with mock.patch.object(produce.voiceover, "speak", self._said), \
-                mock.patch.object(produce.hyperframes, "render", lambda c, out, fps: out):
+                mock.patch.object(produce.captions.draw, "words_movie", side_effect=_undrawn_words) as drawn:
             ir = produce.build_ir(self.folder, board, BRIEF, self._image())
         validate(ir, "ir")
         self.assertEqual([t["id"] for t in ir["tracks"]][:3], ["V1", "Overlay", "Graphics"])   # over the picture only
@@ -615,8 +686,7 @@ class TestBuildingTheProject(unittest.TestCase):
         # "the" is the second word, said 0.35 s into the line, which starts after the 2 s title and the lead.
         self.assertAlmostEqual(told["moments"]["named"], 2.0 + produce.VOICE_LEAD_SECONDS + 0.35)
         self.assertEqual(told["split"], 0.6)
-        lines = next((self.folder / "graphics" / "captions").glob("*/index.html")).read_text(encoding="utf-8")
-        self.assertIn("top:1152px", lines)                  # the spoken captions sit on the split
+        self.assertEqual(drawn.call_args.args[6], 0.6)     # the spoken captions sit on the split
 
     def test_an_overlay_moment_that_is_not_said_is_reported(self):
         board = {"script": "s", "overlay": self._overlay(moments={"trip": "passport"}), "scenes": [
@@ -1102,6 +1172,36 @@ class TestDirectionInProduce(unittest.TestCase):
         self.assertIn("The reel reads like its own label.", directed)
         self.assertLess(directed.index("## Direction"), directed.index("## How"))
         self.assertEqual(directed.replace(produce.direction.storyboard_section(self.video) + "\n", ""), plain)
+
+    def test_the_request_lists_every_style_with_its_description(self):
+        request = produce.storyboard_request(self.video).read_text(encoding="utf-8")
+        self.assertIn("## Type", request)
+        for name, style in styles.load(None).items():
+            self.assertIn(f"- `{name}`: {style['description']} ({', '.join(style['tags'])})", request)
+        self.assertIn("Put a world's held title in `labels`", request)
+
+    def test_a_world_type_reaches_the_direction_and_the_request(self):
+        projects.new("p", "P")
+        (self.root / "projects" / "p" / "worlds" / "care-label.md").write_text(
+            CARE_LABEL.replace('"source": "proposed"', '"source": "proposed", "type": "frameflow"'), encoding="utf-8")
+        self._inputs(project="p")
+        rolled = {"seed": "0" * 16, "round": 0, "register": "plain",
+                  "worlds": {"care-label": (self.root / "projects" / "p" / "worlds" / "care-label.md").as_posix()},
+                  "lead": {"kind": "world", "id": "care-label"}, "challengers": []}
+        work = self.video / "direction"
+        work.mkdir()
+        (work / "roll.json").write_text(json.dumps(rolled), encoding="utf-8")
+        cards = [{"id": "lead", "kind": "lead", "source": "care-label", "name": "Care label",
+                  **{f: "x" for f in ("thesis", "own_world", "story", "first_two_seconds", "signature_move",
+                                      "honest_risk")}},
+                 {"id": "standard", "kind": "standard", "source": "standard", "name": "standard",
+                  **{f: "x" for f in ("thesis", "own_world", "story", "first_two_seconds", "signature_move",
+                                      "honest_risk")}}]
+        (work / "hand.json").write_text(json.dumps({"cards": cards}), encoding="utf-8")
+        direction.choose(self.video, "lead")
+        self.assertEqual(json.loads((self.video / "direction.json").read_text(encoding="utf-8"))["type"], "frameflow")
+        request = produce.storyboard_request(self.video).read_text(encoding="utf-8")
+        self.assertIn("Set the storyboard's `type` to `frameflow`, the style its world names.", request)
 
     def test_the_request_offers_moves_with_restraint(self):
         request = produce.storyboard_request(self.video).read_text(encoding="utf-8")

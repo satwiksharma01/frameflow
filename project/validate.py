@@ -37,6 +37,7 @@ SCHEMA_FILES = {
     "candidates": "candidates.schema.json",
     "hand": "hand.schema.json",
     "direction": "direction.schema.json",
+    "type_styles": "type-styles.schema.json",
 }
 
 # Far below one frame at any realistic frame rate, so it cannot mask a real
@@ -47,7 +48,7 @@ _EPSILON = 1e-4
 # value, so a document at any other version describes fields that may not mean
 # what this validator thinks they mean - which is why it is refused rather
 # than coerced.
-IR_SCHEMA_VERSION = "0.3.0"
+IR_SCHEMA_VERSION = "0.4.0"
 
 
 class ValidationError(Exception):
@@ -68,12 +69,19 @@ def _check_ir_version(ir: dict) -> None:
     reverse. Those need opposite advice, so they get separate messages.
 
     An upgrade is a migration here, and validation continues on the result.
-    0.2.0 to 0.3.0 changes only the version: 0.3.0 adds keyframed size and
-    speed, which a 0.2.0 document never has.
+    0.3.0 adds keyframed size and speed, which a 0.2.0 document never has.
+    0.4.0 draws text with Frameflow's type library, leaving HyperFrames only
+    compositions: a HyperFrames clip without one becomes a `type` clip, in
+    the frameflow style unless it has a style, keeping its source if it has one.
     """
     found = ir.get("schema_version")
-    if found == "0.2.0":
+    if found in ("0.2.0", "0.3.0"):
         ir["schema_version"] = found = IR_SCHEMA_VERSION
+        for track in ir.get("tracks", []):
+            for clip in track.get("clips", []):
+                if clip.get("generator") == "hyperframes" and not clip.get("generator_params", {}).get("composition"):
+                    clip["generator"] = "type"
+                    clip.setdefault("style", "frameflow")
     if found is None or found == IR_SCHEMA_VERSION:
         return                      # absent is the schema's problem, not ours
 

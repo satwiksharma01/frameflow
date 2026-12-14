@@ -47,7 +47,7 @@
     },
     "graphics": {
       "type": "array",
-      "description": "Optional. Graphics to add over the cut - a title, a caption, a lower third, a product card - each rendered by HyperFrames with a transparent background onto its own Graphics track. Applied after the operations. Each is anchored to a moment in the recording, so it appears when that is said.",
+      "description": "Optional. Graphics to add over the cut - a title, a caption, a lower third, a product card - each drawn by Frameflow in a named style with a transparent background onto its own Graphics track. Applied after the operations. Each is anchored to a moment in the recording, so it appears when that is said.",
       "items": {
         "type": "object",
         "required": ["at", "duration", "reason"],

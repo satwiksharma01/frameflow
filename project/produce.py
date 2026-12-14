@@ -43,6 +43,7 @@ from project.eyes import stamp
 from project.media import IMAGE_SUFFIXES, MediaError, analyze, level_db, loudness, probe, still_to_clip
 from project.openshot_template import ProfileError
 from project.transcribe import TranscriptionError
+from project.type_library import TypeLibraryError, clips, styles
 from project.validate import IR_SCHEMA_VERSION, ValidationError, load_schema, validate
 from project.verify_cuts import VerificationError, tokenize, verify_joins
 
@@ -484,6 +485,10 @@ Write the video scene by scene to `{(folder / STORYBOARD_FILE).as_posix()}`, mat
     contract = direction.storyboard_section(folder)     # the chosen direction; nothing without one
     if contract:
         parts.append(contract)
+    parts.append("## Type\n\nThe storyboard's `type` is one of these styles:\n\n" + "\n".join(
+        f"- `{name}`: {style['description']} ({', '.join(style['tags'])})"
+        for name, style in styles.load(inputs.get("project")).items())
+        + "\n\nLeave `type` out for `frameflow`. Put a world's held title in `labels`. An overlay is for layouts.\n")
     parts.append(f"""## How
 
 - Open with a hook in the first two seconds, and end on the call to action from the brief.
@@ -539,6 +544,13 @@ def check_storyboard(board: dict, inputs: dict, present: frozenset[str] = frozen
             problems.append(f"look {look['path']} is not there any more")
     if "overlay" in board and not has_page(board["overlay"]["path"]):
         problems.append(f"overlay {board['overlay']['path']} has no index.html")
+    known = styles.load(inputs.get("project"))
+    if board.get("type", styles.DEFAULT) not in known:
+        problems.append(f"type {board['type']!r} is not a style; the styles are {', '.join(sorted(known))}")
+    for n, label in enumerate(board.get("labels", []), start=1):
+        first, last = label.get("scenes", [1, len(board["scenes"])])
+        if not 1 <= first <= last <= len(board["scenes"]):
+            problems.append(f"label {n}: scenes {first}-{last} are not in order inside the {len(board['scenes'])} scenes")
     starts = [section["from"] for section in board.get("sections", [])]
     if starts and starts[0] != 1:
         problems.append("sections: the first starts at scene 1")
@@ -706,9 +718,14 @@ def build_ir(folder: Path, board: dict, brief: dict, inputs: dict, spans: list |
     lut = look and {"path": _match(look["path"], _looks(inputs), "path")["path"],
                     **({"intensity": look["intensity"]} if "intensity" in look else {})}
     overlay = board.get("overlay")
+    style = board.get("type", styles.DEFAULT)     # the type style of every title, caption and card
     if board.get("caption_style", {}).get("place") == "bottom_right" and brief["aspect"] == "9:16":
         problems.append("caption_style: bottom_right is where the platform's buttons sit in a 9:16 video; "
                         "put the captions in another place")
+    for n, label in enumerate(board.get("labels", []), start=1):
+        if label.get("place") == "bottom_right" and brief["aspect"] == "9:16":
+            problems.append(f"label {n}: bottom_right is where the platform's buttons sit in a 9:16 video; "
+                            f"put it in another place")
     spans = [] if spans is None else spans       # each scene's place on the timeline
     everything_said = []                         # every word heard, for the overlay
 
@@ -800,11 +817,13 @@ def build_ir(folder: Path, board: dict, brief: dict, inputs: dict, spans: list |
                                 "source_out": round(motion.source_after(keys, start, length), 6)}
                     window = (start, clip["source_out"])
             elif visual["type"] != "generated":     # only a dry run meets one, not made yet: a length and no clip
-                params = ({"layout": "title"} if visual["type"] == "title"
-                          else {"composition": str(Path(visual["path"]).resolve())})
-                graphics.append({"timeline_start": cursor, "timeline_duration": length,
-                                 "generator": "hyperframes", "generator_params": params,
-                                 **({"text": visual["text"]} if visual["type"] == "title" else {})})
+                if visual["type"] == "title":
+                    made = {"generator": "type", "style": style, "text": visual["text"],
+                            "generator_params": {"layout": "title"}}
+                else:
+                    made = {"generator": "hyperframes",
+                            "generator_params": {"composition": str(Path(visual["path"]).resolve())}}
+                graphics.append({"timeline_start": cursor, "timeline_duration": length, **made})
             clips = [clip] if clip else []
         clip_start = cursor
         zoom = window and motion.scale_keys(moves, *window, fps)
@@ -841,7 +860,7 @@ def build_ir(folder: Path, board: dict, brief: dict, inputs: dict, spans: list |
         everything_said += heard_words
         if "caption" in scene:
             fixed_captions.append({"timeline_start": cursor, "timeline_duration": length,
-                                   "generator": "hyperframes", "text": scene["caption"],
+                                   "generator": "type", "style": style, "text": scene["caption"],
                                    **({"generator_params": board["caption_style"]} if board.get("caption_style") else {})})
         elif board.get("spoken_captions"):
             said += heard       # a run at a time, so no line crosses a cut
@@ -861,7 +880,7 @@ def build_ir(folder: Path, board: dict, brief: dict, inputs: dict, spans: list |
                                 f"put cards over footage or an asset, one at a time")
                 continue
             graphics.append({"timeline_start": at, "timeline_duration": round(until - at, 6),
-                             "generator": "hyperframes", "text": card["text"],
+                             "generator": "type", "style": style, "text": card["text"],
                              "generator_params": {"layout": card["kind"],
                                                   **{k: card[k] for k in ("subtitle", "price") if k in card}}})
         for b in scene.get("broll", []):
@@ -907,7 +926,15 @@ def build_ir(folder: Path, board: dict, brief: dict, inputs: dict, spans: list |
               + (f", at {beats.tempo(beat_times):.0f} BPM" if len(beat_times) > 1 else ": the music has no steady beat")
               + (f"; the cut after scene {', '.join(off)} stays put: a word, the narration or the end of a clip "
                  f"is in the way, or the music has stopped" if off and len(beat_times) > 1 else ""))
+    held = []       # a label is a type clip from the start of its first scene to the end of its last
+    for label in board.get("labels", []):
+        first, last = label.get("scenes", [1, len(spans)])
+        held.append([{"timeline_start": spans[first - 1]["start"],
+                      "timeline_duration": round(spans[last - 1]["end"] - spans[first - 1]["start"], 6),
+                      "generator": "type", "style": style, "text": label["text"],
+                      "generator_params": {"layout": "lower", **{k: label[k] for k in ("place", "size") if k in label}}}])
     tracks = [("V1", "video", main), ("Overlay", "graphics", overlaid), ("Graphics", "graphics", graphics),
+              *((f"Label {n}", "graphics", clips) for n, clips in enumerate(held, start=1)),
               ("Captions", "captions", fixed_captions), ("Voice", "audio", voice)]
     if "music" in board:
         m = _match(board["music"]["path"], inputs["music"], "path")
@@ -931,8 +958,8 @@ def build_ir(folder: Path, board: dict, brief: dict, inputs: dict, spans: list |
         if not dry:
             broll.make_stills(ir, folder)
     if said and not dry:
-        first_cut._step("Rendering word-by-word captions with HyperFrames")
-        print(f"    {captions.add(ir, said, folder, (overlay or {}).get('split'))} lines")
+        first_cut._step("Drawing word-by-word captions")
+        print(f"    {captions.add(ir, said, folder, (overlay or {}).get('split'), style=style)} lines")
     return ir
 
 
@@ -998,8 +1025,11 @@ def _build(folder: Path, open_it: bool, budget: float) -> Path:
     first_cut._step("Recording the voiceover and preparing the pictures")
     spans, joins = [], None
     ir = build_ir(folder, board, brief, inputs, spans)
-    if any(c.get("generator") == "hyperframes" for t in ir["tracks"] for c in t["clips"]):
-        first_cut._step("Rendering titles and captions with HyperFrames")
+    if any(c.get("generator") == "type" and "source" not in c for t in ir["tracks"] for c in t["clips"]):
+        first_cut._step("Drawing titles, cards and captions")
+        clips.render_generated(ir, folder)
+    if any(c.get("generator") == "hyperframes" and "source" not in c for t in ir["tracks"] for c in t["clips"]):
+        first_cut._step("Rendering compositions with HyperFrames")
         hyperframes.render_generated(ir, folder)
 
     first_cut._step("Building the project")
@@ -1279,8 +1309,9 @@ def main() -> None:
         else:
             print(f"\nBuilt: {build(folder, args.open, args.budget)}")
     except (ProduceError, MediaError, TranscriptionError, first_cut.NoSpeechError, voiceover.VoiceError,
-            hyperframes.HyperFramesError, ProfileError, generate.GenerateError, reference.AgentVideoError,
-            eyes.EyesError, projects.ProjectError, direction.DirectionError, vad.VadError, render.RenderError) as e:
+            hyperframes.HyperFramesError, TypeLibraryError, ProfileError, generate.GenerateError,
+            reference.AgentVideoError, eyes.EyesError, projects.ProjectError, direction.DirectionError, vad.VadError,
+            render.RenderError) as e:
         sys.exit(f"\n{e}")
 
 

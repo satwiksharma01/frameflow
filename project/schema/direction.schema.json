@@ -24,6 +24,7 @@
     },
     "seed": { "type": ["string", "null"], "pattern": "^[0-9a-f]{16}$", "description": "The roll's seed reference; null when pinned." },
     "pinned": { "type": "boolean" },
+    "type": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]{0,62}$", "description": "The type style its world names; the storyboard's type follows it." },
     "world_path": { "type": "string", "minLength": 1, "description": "The world file it came from, when a catalog world." }
   }
 }

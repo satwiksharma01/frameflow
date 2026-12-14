@@ -205,6 +205,19 @@ class TestSidecar(unittest.TestCase):
         self.assertEqual(merged["tracks"][0]["type"], "broll")          # semantics from sidecar
         self.assertEqual(merged["project"]["source_frame_rate_mode"], "normalized_from_vfr")
 
+    def test_a_drawn_clip_gets_back_what_drew_it_from_the_sidecar(self):
+        """A project keeps only a clip's file; the sidecar's clip of that file says what drew it, in what style."""
+        card = {"source": "/video/graphics/type/a.mov", "source_in": 0.0}
+        parsed = {"project": {}, "tracks": [{"id": "V2", "type": "video", "clips": [
+            {"id": "clip1", **card}, {"id": "clip2", "source": "/video/talk.mp4"}]}]}
+        sidecar = {"project": {}, "tracks": [{"id": "V2", "type": "graphics", "clips": [
+            {"id": "clip1", **card, "generator": "type", "style": "mono", "text": "Hi",
+             "generator_params": {"layout": "title"}}]}]}
+        clips = merge_sidecar(parsed, sidecar)["tracks"][0]["clips"]
+        self.assertEqual(clips, [{"id": "clip1", **card, "generator": "type", "style": "mono",
+                                  "generator_params": {"layout": "title"}},
+                                 {"id": "clip2", "source": "/video/talk.mp4"}])
+
     def test_merge_without_sidecar_is_identity(self):
         parsed = {"project": {"name": "p"}, "tracks": []}
         self.assertEqual(merge_sidecar(parsed, None), parsed)

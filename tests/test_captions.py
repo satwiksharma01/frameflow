@@ -8,12 +8,22 @@ from unittest import mock
 
 from project import captions, hyperframes, voiceover
 from project.reconcile import source_key
+from project.type_library import draw
 from project.validate import validate
 
 
 def words(*spoken):
     """(start, end, text) -> Whisper-style words."""
     return [{"start": s, "end": e, "text": t} for s, e, t in spoken]
+
+
+def fake_movie(calls):
+    """draw.words_movie without drawing: it notes what it was asked for and gives the offsets it would."""
+    def words_movie(found, setting, width, height, fps, folder, at=None):
+        calls.append({"found": found, "setting": setting, "at": at})
+        offsets = [sum(line["end"] - line["start"] for line in found[:i]) for i in range(len(found))]
+        return Path(folder) / "graphics" / "type" / "0123456789abcdef.mov", offsets
+    return words_movie
 
 
 def texts(found):
@@ -78,48 +88,27 @@ class TestThroughTheCut(unittest.TestCase):
         self.assertEqual(texts(found), ["kept first", "second"])
         self.assertLessEqual(found[0]["end"], 60)                      # the first clip ends at frame 60
 
-    def test_the_track_plays_spans_of_one_render(self):
-        rendered = []
-
-        def fake_render(composition, out, fps):
-            rendered.append((composition / "index.html").read_text(encoding="utf-8"))
-            out.parent.mkdir(parents=True, exist_ok=True)
-            out.write_bytes(b"mov")
-            return out
-
+    def test_captions_add_makes_type_clips_in_the_style(self):
+        calls = []
         ir = {**self.IR, "tracks": [dict(self.IR["tracks"][0])]}
-        with tempfile.TemporaryDirectory() as tmp, mock.patch.object(hyperframes, "render", fake_render),                 mock.patch.object(hyperframes, "BRAND_FILE", Path(tmp) / "no-kit.json"):
-            self.assertEqual(captions.add(ir, self.runs(), Path(tmp)), 2)
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.object(draw, "words_movie", fake_movie(calls)), \
+                mock.patch.object(hyperframes, "BRAND_FILE", Path(tmp) / "brand.json"):
+            (Path(tmp) / "brand.json").write_text('{"accent": "#FF3366"}', encoding="utf-8")
+            self.assertEqual(captions.add(ir, self.runs(), Path(tmp), at=0.6), 2)
             self.assertEqual(captions.add(ir, [], Path(tmp)), 0)
+            movie = (Path(tmp) / "graphics" / "type" / "0123456789abcdef.mov").resolve().as_posix()
         validate(ir, "ir")
-        self.assertEqual(len(rendered), 1)
-        self.assertIn('"KEPT"', rendered[0])
+        self.assertEqual(len(calls), 1)
+        setting = calls[0]["setting"]
+        self.assertEqual((setting["accent"], setting["case"], calls[0]["at"]), ("#FF3366", "upper", 0.6))
         first, second = ir["tracks"][1]["clips"]
         self.assertEqual(ir["tracks"][1]["type"], "captions")
-        self.assertEqual(first["source"], second["source"])
-        self.assertEqual(second["source_in"], first["source_out"])     # back to back in the render
+        for clip in (first, second):
+            self.assertEqual((clip["generator"], clip["style"], clip["source"]), ("type", "frameflow", movie))
+        self.assertEqual((first["text"], second["text"]), ("kept first", "second"))
+        self.assertEqual(second["source_in"], first["source_out"])     # back to back in the movie
         self.assertEqual((first["timeline_start"], second["timeline_start"]), (0.5, 2.2))
         self.assertAlmostEqual(second["source_out"] - second["source_in"], second["timeline_duration"])
-
-    def test_captions_take_the_brand_kit(self):
-        line = {"start": 0, "end": 30, "words": [(0, "Hello")]}
-        kit = dict(hyperframes.BRAND, font="Georgia", text="#222222", accent="#FF3366", uppercase_captions=False)
-        html, _ = captions.page([line], 1080, 1920, 30, kit)
-        self.assertIn('"Hello"', html)
-        self.assertIn('HIGHLIGHT = "#FF3366", TEXT = "#222222"', html)
-        self.assertIn('font-family:"Georgia",', html)
-        self.assertIn("px #FFFFFF;", html)          # dark text gets a light outline, to read over dark footage
-        self.assertIn("px #000000;", captions.page([line], 1080, 1920, 30)[0])
-
-    def test_captions_can_sit_on_the_line_an_overlay_splits_the_frame_at(self):
-        line = {"start": 0, "end": 30, "words": [(0, "Hello")]}
-        self.assertIn("top:1306px", captions.page([line], 1080, 1920, 30)[0])            # 68% down a reel
-        self.assertIn("top:1152px", captions.page([line], 1080, 1920, 30, at=0.6)[0])
-
-    def test_text_cannot_end_the_script(self):
-        line = {"start": 0, "end": 30, "words": [(0, "</script><b>")]}
-        html, _ = captions.page([line], 1080, 1920, 30)
-        self.assertNotIn("</SCRIPT>", html)
 
 
 def _clip(source, source_in, start, duration):
@@ -156,8 +145,7 @@ class TestFollowingAnEdit(unittest.TestCase):
         before = self.ir([(0.0, 0.0, 5.0)], lines)
         after = self.ir([(0.0, 0.0, 1.5), (2.5, 1.5, 2.5)], lines)
         said = words((1.1, 1.4, "one"), (1.9, 2.3, "gone"), (2.7, 2.9, "kept"))
-        with tempfile.TemporaryDirectory() as tmp, \
-                mock.patch.object(hyperframes, "render", lambda c, out, fps: out):
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.object(draw, "words_movie", fake_movie([])):
             counts = captions.follow_cut(before, after, {source_key(self.TALK): said}, Path(tmp))
         self.assertEqual(counts, {"moved": 0, "removed": 1, "added": 1})
         self.assertEqual([(c["timeline_start"], c.get("text")) for c in after["tracks"][1]["clips"]],
@@ -167,12 +155,32 @@ class TestFollowingAnEdit(unittest.TestCase):
         before = self.ir([(0.0, 0.0, 2.0), (4.0, 2.0, 2.0)], [(0.0, 2.2, 1.0)])
         after = self.ir([(0.0, 0.0, 6.0)], [(0.0, 2.2, 1.0)])
         said = words((2.2, 2.6, "put"), (2.6, 3.0, "back"), (4.2, 4.8, "kept"))
-        with tempfile.TemporaryDirectory() as tmp, \
-                mock.patch.object(hyperframes, "render", lambda c, out, fps: out):
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.object(draw, "words_movie", fake_movie([])):
             counts = captions.follow_cut(before, after, {source_key(self.TALK): said}, Path(tmp))
         self.assertEqual(counts, {"moved": 1, "removed": 0, "added": 1})
         self.assertEqual([(c["timeline_start"], c.get("text")) for c in after["tracks"][1]["clips"]],
                          [(2.2, "put back"), (4.2, None)])
+
+    def test_follow_cut_keeps_the_captions_style(self):
+        from project import projects
+        from project.type_library import styles
+
+        mine = styles.load(None)["frameflow"]
+        mine["words"]["accent"] = "#00FF00"
+        before = self.ir([(0.0, 0.0, 2.0), (4.0, 2.0, 2.0)], [(0.0, 2.2, 1.0)])
+        after = self.ir([(0.0, 0.0, 6.0)], [(0.0, 2.2, 1.0)])
+        for ir in (before, after):
+            ir["tracks"][1]["clips"][0]["style"] = "mine"
+        calls = []
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.object(projects, "PROJECTS_DIR", Path(tmp)), \
+                mock.patch.object(hyperframes, "BRAND_FILE", Path(tmp) / "no-kit.json"), \
+                mock.patch.object(draw, "words_movie", fake_movie(calls)):
+            (Path(tmp) / "p").mkdir()
+            (Path(tmp) / "p" / "type.json").write_text(json.dumps({"mine": mine}), encoding="utf-8")
+            (Path(tmp) / "inputs.json").write_text('{"project": "p"}', encoding="utf-8")
+            captions.follow_cut(before, after, {source_key(self.TALK): words((2.2, 2.6, "put"))}, Path(tmp))
+        self.assertEqual(calls[0]["setting"]["accent"], "#00FF00")
+        self.assertEqual([c.get("style") for c in after["tracks"][1]["clips"]], ["mine", "mine"])
 
 
 class TestVoiceWordTimings(unittest.TestCase):

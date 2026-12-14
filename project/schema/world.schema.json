@@ -14,6 +14,7 @@
     "tags": { "type": "array", "minItems": 3, "items": { "type": "string", "minLength": 1 } },
     "avoid": { "type": "array", "items": { "type": "string", "minLength": 1 }, "description": "What it must never become." },
     "source": { "enum": ["proposed", "reel", "video", "creator"] },
+    "type": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]{0,62}$", "description": "The type style its text is set in, one of the library's or the project's own." },
     "references": { "type": "array", "items": { "type": "string", "minLength": 1 }, "description": "Links or local paths, never copied media." }
   }
 }
