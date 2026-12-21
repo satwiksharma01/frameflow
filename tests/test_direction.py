@@ -5,7 +5,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from project import direction, projects
+from project import direction, projects, run_record
 from project.transcribe import REPO_ROOT
 from project.validate import ValidationError, validate
 from test_produce import BRIEF
@@ -159,6 +159,13 @@ class TestDirectionStep(unittest.TestCase):
         hand = {"cards": [card("lead", rolled["lead"]["id"]), card("standard", "standard")]}
         _write(self.video / "direction" / "hand.json", hand)
         return rolled, hand
+
+    def test_a_shown_hand_is_recorded(self):
+        _, hand = self._to_hand()
+        with run_record.job(self.video, "produce --direction"):
+            direction.advance(self.video, BRIEF, self.inputs)
+        [shown] = [l for l in run_record.read(self.video) if l["event"] == "hand"]
+        self.assertEqual(shown["cards"], [{"id": c["id"], "kind": c["kind"], "name": c["name"]} for c in hand["cards"]])
 
     def test_a_project_s_request_asks_for_framing_only_and_carries_the_index_not_bodies(self):
         message, path = direction.advance(self.video, BRIEF, self.inputs)

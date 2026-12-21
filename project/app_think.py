@@ -37,8 +37,8 @@ import unicodedata
 from pathlib import Path, PureWindowsPath
 from typing import Callable, Iterable, Mapping
 
-from project import produce, research, storyboard_edit
-from project.thinkers import Thinker, ThinkError, _line, redact, thinker_from_env
+from project import produce, research, run_record, storyboard_edit
+from project.thinkers import Thinker, ThinkError, _line, label, redact, thinker_from_env
 from project.validate import ValidationError, load_schema, validate
 
 PLAN_DRAFT = "plan_draft.json"
@@ -502,6 +502,7 @@ READY = {"type": "object", "required": ["ready"], "additionalProperties": False,
 
 def _step(text: str) -> None:
     print(f"==> {text}")
+    run_record.mark(text)
 
 
 def _wrote(draft: dict) -> None:
@@ -538,20 +539,23 @@ def main(argv: list[str], env: Mapping[str, str] = os.environ) -> int:
         if args.command == "test":
             thinker.answer(SYSTEM, 'Answer with `{"ready": true}`.', READY, lambda answer: [], search=False)
             print(f"Ready: {thinker.name}")
-        elif args.command == "start":
-            _wrote(start(args.folder, args.prompt, thinker, footage=args.footage, assets=args.asset,
-                         music=args.music, looks=args.look, script=args.script, shape=args.shape, step=_step,
-                         exact=args.exact, keep_script=args.keep_script))
-        elif args.command == "plan-change":
-            _wrote(change_plan(args.folder, args.words, thinker, _step))
-        elif args.command == "answer":
-            _wrote(answer_question(args.folder, args.question, args.words, thinker, _step))
-        elif args.command == "approve":
-            _done({"storyboard": str(approve(args.folder, thinker, _step))})
-        else:
-            _step("Making the change")
-            changed = change_in_words(args.folder, args.words, args.version, thinker)
-            _done({"summary": changed["summary"], "notes": changed["notes"]})
+            return 0
+        with run_record.job(args.folder, f"app_think {args.command}", thinker=label(thinker),
+                            secret=env.get("FRAMEFLOW_KEY")):
+            if args.command == "start":
+                _wrote(start(args.folder, args.prompt, thinker, footage=args.footage, assets=args.asset,
+                             music=args.music, looks=args.look, script=args.script, shape=args.shape, step=_step,
+                             exact=args.exact, keep_script=args.keep_script))
+            elif args.command == "plan-change":
+                _wrote(change_plan(args.folder, args.words, thinker, _step))
+            elif args.command == "answer":
+                _wrote(answer_question(args.folder, args.question, args.words, thinker, _step))
+            elif args.command == "approve":
+                _done({"storyboard": str(approve(args.folder, thinker, _step))})
+            else:
+                _step("Making the change")
+                changed = change_in_words(args.folder, args.words, args.version, thinker)
+                _done({"summary": changed["summary"], "notes": changed["notes"]})
     except Exception as e:      # the app shows this line; a traceback would tell the creator nothing
         # Only its own words: an error raised `from None` still holds the SDK's, which can echo the key.
         print(_line(redact(str(e) or type(e).__name__, env.get("FRAMEFLOW_KEY")), 1000), file=sys.stderr)

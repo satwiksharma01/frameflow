@@ -14,7 +14,7 @@ import hashlib
 import json
 from pathlib import Path
 
-from project import projects
+from project import projects, run_record
 from project.projects import World
 from project.validate import ValidationError, load_schema, validate
 
@@ -317,6 +317,7 @@ def advance(folder: Path, brief: dict, inputs: dict) -> tuple[str, Path | None]:
     problems = check_hand(hand, json.loads((work / "roll.json").read_text(encoding="utf-8")))
     if problems:
         raise DirectionError(f"{work / 'hand.json'} needs fixing:\n" + "\n".join(f"  {p}" for p in problems))
+    run_record.event("hand", cards=[{"id": c["id"], "kind": c["kind"], "name": c["name"]} for c in hand["cards"]])
     return hand_text(hand), None
 
 

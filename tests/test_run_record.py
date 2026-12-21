@@ -1,5 +1,6 @@
 """The run record: one line in a video's run.jsonl for each job, step, answer and check, written by Frameflow."""
 import contextlib
+import io
 import shutil
 import tempfile
 import unittest
@@ -7,8 +8,10 @@ from datetime import datetime
 from pathlib import Path
 from unittest import mock
 
-from project import run_record, thinkers
+import test_app_think
+from project import produce, run_record, thinkers
 from project.thinkers import MAX_FIX_ROUNDS, Agent, AgentThinker, KeyThinker, StandInThinker, ThinkError
+from test_app_think import DRAFT, PROMPT, _main
 from test_thinkers import KEY, SCHEMA, _FakeClaude, refuse_zero
 
 
@@ -128,6 +131,38 @@ class TestAnswersInTheRecord(unittest.TestCase):
             self.assertEqual(thinkers.label(agent), "Fake agent 2.1.0")
         with mock.patch.object(thinkers, "_version", return_value=None):
             self.assertEqual(thinkers.label(agent), "Fake agent")
+
+
+class TestJobsInTheRecord(test_app_think._Plan):
+    def test_an_app_job_is_recorded(self):
+        code, _, _ = _main(self.root, "start", self.folder, "--prompt", PROMPT, answers=[DRAFT])
+        self.assertEqual(code, 0)
+        lines = run_record.read(self.folder)
+        self.assertEqual((lines[0]["event"], lines[0]["job"], lines[0]["thinker"]),
+                         ("begin", "app_think start", "Stand-in thinker"))
+        steps = [l["name"] for l in lines if l["event"] == "step"]
+        self.assertEqual(steps[:2], ["Preparing the material", "Writing the plan with Stand-in thinker"])
+        self.assertEqual([l["ok"] for l in lines if l["event"] == "answer"], [True])
+        self.assertEqual((lines[-1]["event"], lines[-1]["ok"]), ("end", True))
+
+    def test_no_line_holds_the_key(self):
+        client = _FakeClaude(RuntimeError(f"401 for {KEY}: invalid x-api-key ...{KEY[8:]}"))
+        with mock.patch("anthropic.Anthropic", return_value=client):
+            code, _, _ = _main(self.root, "start", self.folder, "--prompt", PROMPT,
+                               FRAMEFLOW_THINKER="key", FRAMEFLOW_SERVICE="anthropic", FRAMEFLOW_KEY=KEY)
+        self.assertEqual(code, 1)
+        text = (self.folder / run_record.RECORD_FILE).read_text(encoding="utf-8")
+        self.assertNotIn(KEY, text)
+        self.assertNotIn("0123456789", text)
+
+    def test_a_produce_stage_is_recorded_by_its_name(self):
+        self.folder.mkdir()
+        for args, name in ((["--render"], "produce --render"), (["--choose", "c2"], "produce --choose c2")):
+            with mock.patch("sys.argv", ["produce", str(self.folder), *args]), self.assertRaises(SystemExit), \
+                    contextlib.redirect_stdout(io.StringIO()):
+                produce.main()
+            begin, end = [l for l in run_record.read(self.folder) if l["event"] in ("begin", "end")][-2:]
+            self.assertEqual((begin["job"], end["ok"]), (name, False))
 
 
 if __name__ == "__main__":

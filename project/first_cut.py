@@ -38,7 +38,7 @@ import json
 import sys
 from pathlib import Path
 
-from project import look, screen, vad
+from project import look, run_record, screen, vad
 from project.captions import add as add_captions, runs_from_cut
 from project.editor_agent import (
     MIN_AUDIBLE_SECONDS,
@@ -86,6 +86,7 @@ def _write_json(path: Path, data: dict) -> None:
 
 def _step(message: str) -> None:
     print(f"==> {message}", flush=True)
+    run_record.mark(message)
 
 
 def drop_outside_speech(transcript: dict) -> int:

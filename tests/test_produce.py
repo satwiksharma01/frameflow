@@ -12,7 +12,7 @@ from pathlib import Path
 from unittest import mock
 
 from project import media as produce_media
-from project import direction, produce, projects, vad, verify_cuts
+from project import direction, produce, projects, run_record, vad, verify_cuts
 from project.type_library import styles
 from test_eyes import _Clips
 from test_projects import CARE_LABEL
@@ -786,6 +786,20 @@ class TestBuildingTheProject(unittest.TestCase):
             {"visual": {"type": "asset", "path": "walk.mp4"}, "narration": "Meet it", "reason": "r"}]}
         self.assertNotIn("Listening", self._built(inputs, board))
         self.assertIsNone(json.loads((self.folder / produce.REPORT_FILE).read_text())["joins"])
+
+    def test_a_build_records_its_checks(self):
+        inputs = {"footage": [], "music": [],
+                  "assets": [{"path": "C:/x/walk.mp4", "kind": "clip", "duration": 5.0, "size": "1920x1080"}]}
+        board = {"script": "s", "scenes": [
+            {"visual": {"type": "asset", "path": "walk.mp4"}, "narration": "Meet it", "reason": "r"}]}
+        with run_record.job(self.folder, "produce --build"):
+            self._built(inputs, board)
+        report = json.loads((self.folder / produce.REPORT_FILE).read_text())
+        lines = run_record.read(self.folder)
+        [checks] = [l for l in lines if l["event"] == "checks"]
+        keys = ("seconds", "target_seconds", "picture", "joins")
+        self.assertEqual({k: checks[k] for k in keys}, {k: report[k] for k in keys})
+        self.assertIn("Building the project", [l["name"] for l in lines if l["event"] == "step"])
 
     def test_a_build_records_its_preview(self):
         inputs = {"footage": [], "music": [],

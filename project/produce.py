@@ -35,7 +35,7 @@ import sys
 from pathlib import Path
 
 from project import (beats, broll, captions, direction, eyes, first_cut, generate, hyperframes, look, openshot_build,
-                     motion, preview, projects, reference, reframe, render, research, vad, voiceover)
+                     motion, preview, projects, reference, reframe, render, research, run_record, vad, voiceover)
 from project.cutpoints import frame_align, kept_pieces, place_in_pause, trim_edges
 from project.editor_agent import MIN_AUDIBLE_SECONDS
 from project.editors import DEFAULT, EDITORS
@@ -1077,6 +1077,8 @@ def _build(folder: Path, open_it: bool, budget: float) -> Path:
     report = {"of": built_from, "seconds": total, "target_seconds": brief["target_seconds"], "scenes": spans,
               "joins": joins, "picture": picture}
     first_cut._write_json(folder / REPORT_FILE, report)     # built for the creator: the checks come before the preview
+    run_record.event("checks", seconds=report["seconds"], target_seconds=report["target_seconds"],
+                     picture=report["picture"], joins=report["joins"])
     first_cut._step("Making a preview to watch in the app")
     try:
         report["preview"] = preview.render(ir, preview_path(folder, brief),
@@ -1212,6 +1214,18 @@ python -m project.produce "{folder.as_posix()}" --look-at
     return f"Next: read {path}", path
 
 
+def _job_name(args: argparse.Namespace) -> str:
+    """The stage as the run record names it. A concept, a pick and a re-roll carry their value; a prompt and a
+    pin's words are left out, since they can be long and the folder keeps them."""
+    for stage in ("prepare", "shots", "brief", "storyboard", "reference", "concepts", "concept", "look_at",
+                  "render", "direction", "choose", "reroll", "pin"):
+        value = getattr(args, stage)
+        if value is not None and value is not False:
+            flag = "--" + stage.replace("_", "-")
+            return f"produce {flag} {value}" if stage in ("concept", "choose", "reroll") else f"produce {flag}"
+    return "produce --build"
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="Make a video from a prompt, as an editable project.")
     parser.add_argument("folder", help="where this video's files go, e.g. output/jacket-reel")
@@ -1258,56 +1272,57 @@ def main() -> None:
             stream.reconfigure(encoding="utf-8", errors="backslashreplace")
     folder = Path(args.folder)
     try:
-        if args.prepare:
-            missing = [p for p in [args.script, *args.footage, *args.asset, *args.music, *args.look]
-                       if p and not p.exists()]
-            if missing:
-                raise ProduceError("not found: " + ", ".join(map(str, missing)))
-            print(f"\nNext: read {prepare(folder, args.prepare, args.script, args.footage, args.asset, args.music, args.language, args.look, args.project)}")
-        elif args.shots:
-            print(f"\nNext: read {shots(folder)}")
-        elif args.brief:
-            first_cut._step("Checking the brief, and each fact on its page")
-            for line in check_brief(folder):
-                print(f"    {line}")
-            print("\nNext: show the creator the brief, and wait for them to confirm it.")
-        elif args.storyboard:
-            print(f"\nNext: read {storyboard_request(folder)}")
-        elif args.reference:
-            if not args.reference.is_file():
-                raise ProduceError(f"not found: {args.reference}")
-            print(f"\nNext: have your agent follow {reference_session(folder, args.reference)}, writing "
-                  f"analysis.json and concepts.json beside it, then run --concepts.")
-        elif args.concepts:
-            for concept in reference.concepts(folder):
-                print(f"  {concept['id']}: {concept['title']} - {concept['summary']}")
-            print("\nNext: show the creator the concepts, with what the analysis found, and run --concept with "
-                  "their choice.")
-        elif args.concept:
-            path = use_concept(folder, args.concept, args.sample)
-            print(f"\nStoryboard: {path} ({f'the opening {args.sample:g}s of ' if args.sample else ''}{args.concept})")
-            print("Next: show the creator the storyboard, and wait for them to confirm it before --build.")
-        elif args.look_at:
-            print(f"\n{look_at(folder)[0]}")
-        elif args.render:
-            print(f"\nVideo: {render_video(folder)}")
-        elif args.direction or args.choose is not None or args.reroll is not None or args.pin is not None:
-            brief, inputs = _confirmed_brief(folder), _read(folder, INPUTS_FILE)
-            if args.direction:
-                message, path = direction.advance(folder, brief, inputs)
-            elif args.choose is not None:
-                path = direction.choose(folder, args.choose)
-                message, path = (f"Direction: {json.loads(path.read_text(encoding='utf-8'))['name']}, in {path}\n"
-                                 "Next: run --storyboard."), None
-            elif args.reroll is not None:
-                message, path = f"Re-rolled, {args.reroll}.", direction.reroll(folder, args.reroll, brief, inputs)
+        with run_record.job(folder, _job_name(args)):
+            if args.prepare:
+                missing = [p for p in [args.script, *args.footage, *args.asset, *args.music, *args.look]
+                           if p and not p.exists()]
+                if missing:
+                    raise ProduceError("not found: " + ", ".join(map(str, missing)))
+                print(f"\nNext: read {prepare(folder, args.prepare, args.script, args.footage, args.asset, args.music, args.language, args.look, args.project)}")
+            elif args.shots:
+                print(f"\nNext: read {shots(folder)}")
+            elif args.brief:
+                first_cut._step("Checking the brief, and each fact on its page")
+                for line in check_brief(folder):
+                    print(f"    {line}")
+                print("\nNext: show the creator the brief, and wait for them to confirm it.")
+            elif args.storyboard:
+                print(f"\nNext: read {storyboard_request(folder)}")
+            elif args.reference:
+                if not args.reference.is_file():
+                    raise ProduceError(f"not found: {args.reference}")
+                print(f"\nNext: have your agent follow {reference_session(folder, args.reference)}, writing "
+                      f"analysis.json and concepts.json beside it, then run --concepts.")
+            elif args.concepts:
+                for concept in reference.concepts(folder):
+                    print(f"  {concept['id']}: {concept['title']} - {concept['summary']}")
+                print("\nNext: show the creator the concepts, with what the analysis found, and run --concept with "
+                      "their choice.")
+            elif args.concept:
+                path = use_concept(folder, args.concept, args.sample)
+                print(f"\nStoryboard: {path} ({f'the opening {args.sample:g}s of ' if args.sample else ''}{args.concept})")
+                print("Next: show the creator the storyboard, and wait for them to confirm it before --build.")
+            elif args.look_at:
+                print(f"\n{look_at(folder)[0]}")
+            elif args.render:
+                print(f"\nVideo: {render_video(folder)}")
+            elif args.direction or args.choose is not None or args.reroll is not None or args.pin is not None:
+                brief, inputs = _confirmed_brief(folder), _read(folder, INPUTS_FILE)
+                if args.direction:
+                    message, path = direction.advance(folder, brief, inputs)
+                elif args.choose is not None:
+                    path = direction.choose(folder, args.choose)
+                    message, path = (f"Direction: {json.loads(path.read_text(encoding='utf-8'))['name']}, in {path}\n"
+                                     "Next: run --storyboard."), None
+                elif args.reroll is not None:
+                    message, path = f"Re-rolled, {args.reroll}.", direction.reroll(folder, args.reroll, brief, inputs)
+                else:
+                    message, path = "Pinned in the creator's words.", direction.pin(folder, args.pin, brief)
+                print(f"\n{message}")
+                if path is not None:
+                    print(f"Next: read {path}")
             else:
-                message, path = "Pinned in the creator's words.", direction.pin(folder, args.pin, brief)
-            print(f"\n{message}")
-            if path is not None:
-                print(f"Next: read {path}")
-        else:
-            print(f"\nBuilt: {build(folder, args.open, args.budget)}")
+                print(f"\nBuilt: {build(folder, args.open, args.budget)}")
     except (ProduceError, MediaError, TranscriptionError, first_cut.NoSpeechError, voiceover.VoiceError,
             hyperframes.HyperFramesError, TypeLibraryError, ProfileError, generate.GenerateError,
             reference.AgentVideoError, eyes.EyesError, projects.ProjectError, direction.DirectionError, vad.VadError,

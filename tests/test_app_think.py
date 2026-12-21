@@ -308,7 +308,8 @@ class TestWritingThePlan(_Plan):
 
     def test_the_command_line_passes_exact_and_keep_script(self):
         with mock.patch.object(app_think, "start", return_value=DRAFT) as started, \
-             mock.patch.object(app_think, "thinker_from_env"), mock.patch.object(app_think, "_wrote"):
+             mock.patch.object(app_think, "thinker_from_env", return_value=StandInThinker([])), \
+             mock.patch.object(app_think, "_wrote"):
             app_think.main(["start", str(self.folder), "--prompt", "p", "--exact", "--keep-script"], env={})
         self.assertEqual((started.call_args.kwargs["exact"], started.call_args.kwargs["keep_script"]), (True, True))
 
