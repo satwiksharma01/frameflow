@@ -1,10 +1,12 @@
 """The test set: its file of prompts, the material it fetches, the counts and summary of a run, and a run itself."""
+import json
 import tempfile
 import unittest
+from datetime import datetime, timedelta
 from pathlib import Path
 from unittest import mock
 
-from project import testset
+from project import run_record, testset
 
 GOOD = {"id": "moon-steps", "prompt": "15 seconds that stop the scroll: the first steps on the Moon",
         "shape": "9:16", "mode": "stop", "format": "reel", "material": [
@@ -51,6 +53,136 @@ class TestTheSet(unittest.TestCase):
         self.assertEqual(first, self.root / ("a" * 12) / "x~small.mp4")
         self.assertEqual(second, first)
         got.assert_called_once_with(entry["url"], first, entry["sha256"])
+
+
+START = datetime(2026, 12, 22, 10, 0, 0)
+
+
+def _record(folder: Path, *lines: dict) -> None:
+    """Write a run record afresh, each line's `t` becoming its `at`: the start time plus `t` seconds."""
+    folder.mkdir(parents=True, exist_ok=True)
+    (folder / run_record.RECORD_FILE).write_text("".join(json.dumps(
+        {"at": (START + timedelta(seconds=line["t"])).isoformat(timespec="milliseconds"),
+         **{k: v for k, v in line.items() if k != "t"}}, ensure_ascii=False) + "\n" for line in lines), encoding="utf-8")
+
+
+class TestCounts(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.video = Path(tmp.name) / "moon-steps"
+
+    def test_a_finished_video_is_counted(self):
+        _record(self.video,
+                {"t": 0, "event": "begin", "job": "testset start"}, {"t": 0, "event": "step", "name": "Writing the plan"},
+                {"t": 50, "event": "answer", "ok": True, "attempts": [{"seconds": 30.0, "problems": ["x"]},
+                                                                     {"seconds": 20.0, "problems": []}]},
+                {"t": 50, "event": "questions", "removed": ["Q1", "Q2"]}, {"t": 51, "event": "end", "ok": True},
+                {"t": 60, "event": "begin", "job": "testset build"}, {"t": 60, "event": "step", "name": "Building the project"},
+                {"t": 80, "event": "checks", "seconds": 14.5, "target_seconds": 15,
+                 "picture": {"looked": 5, "problems": [{"at": 2.0, "what": "black"}]},
+                 "joins": {"checked": 2, "suspect": [{"at": 4.0}]}},
+                {"t": 90, "event": "end", "ok": True})
+        (self.video / "brief.json").write_text(json.dumps({"mode": "stop"}), encoding="utf-8")
+        (self.video / "look").mkdir()
+        (self.video / "look" / "look.json").write_text(json.dumps({"verdict": "fix", "findings": []}), encoding="utf-8")
+        c = testset.counts(self.video)
+        self.assertEqual({k: c[k] for k in ("requests", "fix_rounds", "out_of_rounds", "questions", "picture_problems",
+                                            "suspect_joins", "seconds", "target_seconds", "verdict", "mode", "stopped")},
+                         {"requests": 1, "fix_rounds": 1, "out_of_rounds": 0, "questions": 2, "picture_problems": 1,
+                          "suspect_joins": 1, "seconds": 14.5, "target_seconds": 15, "verdict": "fix", "mode": "stop",
+                          "stopped": None})
+        self.assertEqual((c["thinking"], c["building"], c["total"]), (50.0, 30.0, 90.0))
+        self.assertEqual(c["steps"], {"Writing the plan": [50.0], "Building the project": [20.0]})
+
+    def test_a_failed_job_is_where_it_stopped(self):
+        _record(self.video, {"t": 0, "event": "begin", "job": "testset approve"},
+                {"t": 5, "event": "end", "ok": False, "error": "The plan's facts need fixing"})
+        self.assertEqual(testset.counts(self.video)["stopped"], "The plan's facts need fixing")
+
+    def test_a_job_killed_from_outside_does_not_run_on_into_the_next(self):              # Review Focus 1
+        _record(self.video, {"t": 0, "event": "begin", "job": "app_think start"}, {"t": 0, "event": "step", "name": "A"},
+                {"t": 100, "event": "begin", "job": "app_think start"}, {"t": 100, "event": "step", "name": "B"},
+                {"t": 110, "event": "end", "ok": True})
+        c = testset.counts(self.video)
+        self.assertEqual((c["steps"], c["stopped"]), ({"B": [10.0]}, None))
+        _record(self.video, {"t": 0, "event": "begin", "job": "testset build"}, {"t": 0, "event": "step", "name": "A"})
+        self.assertEqual(testset.counts(self.video)["stopped"], "it stopped before its job ended")
+
+    def test_lines_from_later_parts_are_left_alone(self):                                # Review Focus 3
+        _record(self.video, {"t": 0, "event": "begin", "job": "testset build"},
+                {"t": 1, "event": "fix", "what": "moved the title"}, {"t": 2, "event": "end", "ok": True})
+        self.assertEqual(testset.counts(self.video)["requests"], 0)
+
+    def test_the_set_is_added_up(self):
+        each = {"a": {"requests": 2, "fix_rounds": 1, "out_of_rounds": 0, "questions": 1, "picture_problems": None,
+                      "suspect_joins": 0, "seconds": 14.0, "target_seconds": 15, "verdict": "good", "stopped": None,
+                      "total": 60.0, "steps": {"Building the project": [10.0, 30.0]}},
+                "b": {"requests": 3, "fix_rounds": 0, "out_of_rounds": 1, "questions": 0, "picture_problems": 2,
+                      "suspect_joins": None, "seconds": None, "target_seconds": 20, "verdict": None,
+                      "stopped": "it broke", "total": 120.0, "steps": {"Building the project": [20.0]}}}
+        t = testset.totals(each, {"a": 4, "b": 2, "z": 5})
+        keys = ("requests", "fix_rounds", "out_of_rounds", "questions", "picture_problems", "suspect_joins",
+                "seconds", "target_seconds", "stopped", "good", "fix")
+        self.assertEqual({k: t[k] for k in keys},
+                         {"requests": 5, "fix_rounds": 1, "out_of_rounds": 1, "questions": 1, "picture_problems": 2,
+                          "suspect_joins": 0, "seconds": 14.0, "target_seconds": 15, "stopped": 1, "good": 1, "fix": 0})
+        self.assertEqual((t["median_total"], t["rating"]), (90.0, 3.0))
+        self.assertEqual(t["steps"], {"Building the project": {"median": 20.0, "longest": 30.0}})
+
+
+def _video(run_dir: Path, id: str, commit: str | None) -> None:
+    """A finished video's record, whose first begin names the commit it ran at, or None without git."""
+    _record(run_dir / id, {"t": 0, "event": "begin", "job": "testset fetch",
+                           "frameflow": {"commit": commit, "changed": False} if commit else None},
+            {"t": 1, "event": "end", "ok": True})
+
+
+class TestSummary(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.runs = Path(tmp.name)
+        loaded = mock.patch.object(testset, "load", return_value=[dict(GOOD, id=id) for id in "abc"])
+        loaded.start()
+        self.addCleanup(loaded.stop)
+
+    def test_a_summary_compares_with_the_last_run_and_keeps_ratings(self):
+        old, new = self.runs / "2026-12-20-100000-aaaaaaa", self.runs / "2026-12-21-100000-bbbbbbb"
+        for run, ids in ((old, "ab"), (new, "ac")):
+            for id in ids:
+                _video(run, id, run.name[-7:])
+        rated = testset.summary(old)
+        rated.write_text(rated.read_text(encoding="utf-8").replace("- a: _", "- a: 4").replace("- b: _", "- b: 2"),
+                         encoding="utf-8")
+        old_ratings = testset.ratings(rated.read_text(encoding="utf-8"))
+        self.assertEqual(testset.totals({"a": testset.counts(old / "a")}, old_ratings)["rating"], 4.0)
+        with mock.patch.object(testset.subprocess, "run", return_value=mock.Mock(returncode=0, stdout="")):
+            text = testset.summary(new).read_text(encoding="utf-8")
+            self.assertIn("2026-12-20-100000-aaaaaaa", text)
+            self.assertIn("Left out of this comparison, not in both runs: 2 (b, c).", text)
+            self.assertIn("| Average rating | 4.0 | – |", text)        # the last run's, read from its summary
+            self.assertIn("- a: _", text)
+            path = new / "summary.md"
+            path.write_text(text.replace("- a: _", "- a: 5").replace("- c: _", "- c: six"), encoding="utf-8")
+            again = testset.summary(new).read_text(encoding="utf-8")
+        self.assertIn("| Average rating | 4.0 | 5.0 |", again)
+        self.assertIn("- a: 5", again)
+        self.assertIn("- c: six", again)                                                   # Review Focus 5
+        self.assertEqual(testset.ratings(again), {"a": 5})
+
+    def test_any_script_in_a_record_reaches_the_summary(self):                             # Review Focus 2
+        _record(self.runs / "r" / "a", {"t": 0, "event": "begin", "job": "testset start"},
+                {"t": 0, "event": "step", "name": "Writing “Café” — naïve"}, {"t": 3, "event": "end", "ok": True})
+        self.assertIn("Writing “Café” — naïve", testset.summary(self.runs / "r").read_text(encoding="utf-8"))
+
+    def test_without_git_the_summary_leaves_out_the_changed_files(self):                   # Review Focus 4
+        for run in ("2026-12-20-100000-no-git", "2026-12-21-100000-no-git"):
+            _video(self.runs / run, "a", None)
+        testset.summary(self.runs / "2026-12-20-100000-no-git")
+        with mock.patch.object(testset.subprocess, "run") as git:
+            testset.summary(self.runs / "2026-12-21-100000-no-git")
+        git.assert_not_called()
 
 
 if __name__ == "__main__":
