@@ -1447,6 +1447,13 @@ class TestLook(unittest.TestCase):
         self.assertIn(4.05, times)                  # a scene's first frame wins over the steady one beside it
         self.assertIn(0.05, times)
 
+    def test_a_looks_findings_are_checked_in_one_place(self):
+        self.assertEqual(produce.check_look({"verdict": "good", "findings": []}, 9.0, 3), [])
+        finding = {"at": 30.0, "scene": 4, "what": "x", "fix": "y"}
+        self.assertEqual(produce.check_look({"verdict": "fix", "findings": [finding]}, 9.0, 3),
+                         ["finding 1: at 30.0 s is outside the video, which is 9.00 s long",
+                          "finding 1: there is no scene 4; the video has 3"])
+
     def test_the_sheets_labels_can_be_drawn(self):
         with mock.patch.object(produce.eyes, "draw_sheet", wraps=produce.eyes.draw_sheet) as draw:
             produce.look_at(self.video)

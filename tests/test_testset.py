@@ -1,12 +1,17 @@
 """The test set: its file of prompts, the material it fetches, the counts and summary of a run, and a run itself."""
+import contextlib
+import io
 import json
+import shutil
 import tempfile
 import unittest
 from datetime import datetime, timedelta
 from pathlib import Path
 from unittest import mock
 
-from project import run_record, testset
+import test_produce
+from project import produce, run_record, testset
+from project.thinkers import StandInThinker
 
 GOOD = {"id": "moon-steps", "prompt": "15 seconds that stop the scroll: the first steps on the Moon",
         "shape": "9:16", "mode": "stop", "format": "reel", "material": [
@@ -183,6 +188,78 @@ class TestSummary(unittest.TestCase):
         with mock.patch.object(testset.subprocess, "run") as git:
             testset.summary(self.runs / "2026-12-21-100000-no-git")
         git.assert_not_called()
+
+
+PLAN = {"title": "Notes ad", "format": "product ad", "aspect": "9:16", "target_seconds": 4, "audience": "students",
+        "tone": "bright", "summary": "A type-only ad.", "mode": "show", "open_questions": ["What is the app called?"]}
+TITLES = {"script": "s", "scenes": [{"visual": {"type": "title", "text": "Notes, fast"}, "duration": 2.0, "reason": "r"},
+                                    {"visual": {"type": "title", "text": "Try it today"}, "duration": 2.0, "reason": "r"}]}
+NOTE_APP = dict(GOOD, id="note-app", prompt="A 4-second ad for a note-taking app, in type only", mode="show",
+                format="product-ad", material=[])
+
+
+@unittest.skipUnless(shutil.which("ffmpeg"), "needs FFmpeg")
+class TestARun(unittest.TestCase):
+    def setUp(self):
+        test_produce.TestLook.setUp(self)       # self.video: a built video, made as the look step's tests make one
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.runs = Path(tmp.name)
+
+    def test_one_prompt_runs_the_apps_way(self):
+        folder = self.runs / "r" / "note-app"
+        with contextlib.redirect_stdout(io.StringIO()):
+            testset.run_one(folder, NOTE_APP, StandInThinker([PLAN, TITLES]), "Stand-in thinker")
+        self.assertEqual([l["job"] for l in run_record.read(folder) if l["event"] == "begin"],
+                         ["testset fetch", "testset start", "testset approve", "testset build", "testset render"])
+        c = testset.counts(folder)
+        self.assertEqual((c["requests"], c["questions"], c["stopped"], c["mode"]), (2, 1, None, "show"))
+        brief = json.loads((folder / "brief.json").read_text(encoding="utf-8"))
+        self.assertTrue(produce.project_path(folder, brief).with_suffix(".mp4").is_file())
+        with mock.patch.object(testset, "load", return_value=[NOTE_APP]):
+            self.assertIn("note-app", testset.summary(folder.parent).read_text(encoding="utf-8"))
+
+    def test_the_look_judge_answers_as_json_and_is_checked(self):
+        late = {"verdict": "fix", "findings": [{"at": 30.0, "what": "x", "fix": "y"}]}
+        thinker = StandInThinker([late, {"verdict": "good", "findings": []}], can_see=True)
+        self.assertEqual(testset.look(self.video, thinker)["verdict"], "good")
+        self.assertTrue(thinker.asked[0][1].endswith(testset.LOOK_LAST_STEP))
+        self.assertEqual(thinker.material, [[self.video / "look"]])          # the sheet's folder, for its eyes
+        self.assertIn("outside the video", thinker.asked[1][1])
+        self.assertEqual(json.loads((self.video / "look" / "look.json").read_text(encoding="utf-8"))["verdict"], "good")
+
+
+class TestTheCommandLine(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.runs = Path(tmp.name)
+
+    def test_an_unknown_prompt_is_refused_before_any_thinking(self):
+        err = io.StringIO()
+        with mock.patch.object(testset, "load", return_value=covering()), \
+                mock.patch.object(testset, "thinker_from_env") as chosen, contextlib.redirect_stderr(err):
+            self.assertEqual(testset.main(["run", "--only", "nope"]), 1)
+        self.assertIn("nope", err.getvalue())
+        chosen.assert_not_called()
+
+    def test_a_prompt_that_stops_does_not_stop_the_set(self):
+        calls = []
+
+        def run_one(folder, prompt, thinker, label, secret=None):
+            calls.append(prompt["id"])
+            if len(calls) == 1:
+                raise RuntimeError("it broke")
+        out = io.StringIO()
+        with mock.patch.object(testset, "load", return_value=covering()), mock.patch.object(testset, "RUNS", self.runs), \
+                mock.patch.object(testset, "thinker_from_env", return_value=StandInThinker([])), \
+                mock.patch.object(testset, "run_one", side_effect=run_one), \
+                mock.patch.object(testset, "summary", return_value=self.runs / "summary.md"), \
+                mock.patch.object(testset.run_record, "frameflow", return_value=None), contextlib.redirect_stdout(out):
+            made = testset.run()
+        self.assertEqual(len(calls), len(covering()))
+        self.assertIn("it broke", out.getvalue())
+        self.assertTrue(made.name.endswith("-no-git"))                                     # Review Focus 4
 
 
 if __name__ == "__main__":

@@ -1130,6 +1130,14 @@ def render_video(folder: Path) -> Path:
     return render.project_video(project, project.with_suffix(".mp4"))
 
 
+def check_look(doc: dict, seconds: float, scenes: int) -> list[str]:
+    """What is wrong with a look's findings: a time outside the video, or a scene it doesn't have."""
+    return ([f"finding {n}: at {f['at']} s is outside the video, which is {seconds:.2f} s long"
+             for n, f in enumerate(doc["findings"], start=1) if f["at"] > seconds + 0.05]
+            + [f"finding {n}: there is no scene {f['scene']}; the video has {scenes}"
+               for n, f in enumerate(doc["findings"], start=1) if f.get("scene", 1) > scenes])
+
+
 def look_at(folder: Path) -> tuple[str, Path | None]:
     """The look step. Without the agent's look.json: a sheet of the built preview and the request to judge it.
     With it: the agent's verdict and findings, checked."""
@@ -1143,10 +1151,7 @@ def look_at(folder: Path) -> tuple[str, Path | None]:
     answer = folder / LOOK_DIR / "look.json"
     if answer.is_file():
         doc = _read(folder, f"{LOOK_DIR}/look.json", "look")
-        problems = [f"finding {n}: at {f['at']} s is outside the video, which is {seconds:.2f} s long"
-                    for n, f in enumerate(doc["findings"], start=1) if f["at"] > seconds + 0.05]
-        problems += [f"finding {n}: there is no scene {f['scene']}; the video has {len(scenes)}"
-                     for n, f in enumerate(doc["findings"], start=1) if f.get("scene", 1) > len(scenes)]
+        problems = check_look(doc, seconds, len(scenes))
         if problems:
             raise ProduceError(f"{answer} needs fixing:\n" + "\n".join(f"  {p}" for p in problems))
         return ("\n".join([f"Verdict: {doc['verdict']}"] + [

@@ -8,16 +8,22 @@ A run spends the thinker's usage and, with an agent, probably takes an hour or m
 starts it or OKs it. Each prompt's material is public domain or CC0, fetched on first use into
 output/testset/material/ and checked against its sha256; none of it is committed.
 """
+import argparse
 import json
+import os
 import re
 import statistics
 import subprocess
+import sys
 import urllib.parse
 from datetime import datetime
 from pathlib import Path
+from typing import Mapping, Sequence
 
-from project import produce, run_record
+from project import app_think, first_cut, produce, run_record
+from project.thinkers import Thinker, _line, label, redact, thinker_from_env
 from project.transcribe import REPO_ROOT, _download
+from project.validate import load_schema
 
 SET_FILE = Path(__file__).with_name("testset.json")
 RUNS = REPO_ROOT / "output" / "testset"
@@ -266,3 +272,92 @@ def summary(run_dir: Path) -> Path:
         kept.get(id, f"- {id}: _") for id in each]
     path.write_text("\n".join(out) + "\n", encoding="utf-8")
     return path
+
+
+LOOK_LAST_STEP = ("\n## Answer with the look\n\nFrameflow keeps it with the video itself. Open the sheet as asked, "
+                  "but skip the steps above that write a file or run a command, and answer with the look.\n")
+
+
+def look(folder: Path, thinker: Thinker) -> dict:
+    """The look judge: the thinker opens the built video's sheet and answers with the look, which is checked as
+    an agent's look.json is, then kept as one."""
+    request = produce.look_at(folder)[1]
+    report = json.loads((folder / produce.REPORT_FILE).read_text(encoding="utf-8"))
+    answer = thinker.answer(app_think.SYSTEM, request.read_text(encoding="utf-8") + LOOK_LAST_STEP, load_schema("look"),
+                            lambda doc: produce.check_look(doc, report["seconds"], len(report["scenes"])),
+                            material=[folder / produce.LOOK_DIR])
+    first_cut._write_json(folder / produce.LOOK_DIR / "look.json", answer)
+    return answer
+
+
+def run_one(folder: Path, prompt: dict, thinker: Thinker, label: str, secret: str | None = None) -> None:
+    """One prompt, made the way the app makes a video, each step its own job in the video's run record. The
+    plan's open questions are counted, then removed, so the plan goes ahead on Frameflow's guesses."""
+    folder.mkdir(parents=True, exist_ok=True)       # the fetch job's lines need somewhere to go
+    with run_record.job(folder, "testset fetch"):
+        files = {role: [fetch(f) for f in prompt["material"] if f["role"] == role] for role in ROLES}
+    with run_record.job(folder, "testset start", thinker=label, secret=secret):
+        app_think.start(folder, prompt["prompt"], thinker, footage=files["footage"], assets=files["asset"],
+                        music=files["music"], shape=prompt["shape"], step=app_think._step)
+        run_record.event("questions", removed=app_think._draft(folder).get("open_questions", []))
+        app_think.edit_plan(folder, {"open_questions": []})
+    with run_record.job(folder, "testset approve", thinker=label, secret=secret):
+        app_think.approve(folder, thinker, app_think._step)
+    with run_record.job(folder, "testset build"):
+        produce.build(folder)
+    with run_record.job(folder, "testset render"):
+        produce.render_video(folder)
+    if thinker.can_see:
+        with run_record.job(folder, "testset look", thinker=label, secret=secret):
+            look(folder, thinker)
+
+
+def run(only: Sequence[str] = (), env: Mapping[str, str] = os.environ) -> Path:
+    """Run the set, or the prompts named, into a new run folder, then write its summary. Returns the run folder."""
+    prompts = load()
+    problems = check_set(prompts)
+    if problems:
+        raise TestsetError(f"{SET_FILE.name} needs fixing: " + "; ".join(problems))
+    unknown = sorted(set(only) - {p["id"] for p in prompts})
+    if unknown:
+        raise TestsetError("not in the test set: " + ", ".join(unknown))
+    thinker = thinker_from_env(env)
+    used, secret = label(thinker), env.get("FRAMEFLOW_KEY")
+    print(f"Using {used}")
+    commit = (run_record.frameflow() or {}).get("commit")
+    run_dir = RUNS / f"{datetime.now():%Y-%m-%d-%H%M%S}-{commit or 'no-git'}"
+    chosen = [p for p in prompts if not only or p["id"] in only]
+    for n, prompt in enumerate(chosen, start=1):
+        print(f"==> {prompt['id']} ({n} of {len(chosen)})")
+        try:
+            run_one(run_dir / prompt["id"], prompt, thinker, used, secret)
+        except Exception as e:      # the set goes on; the video's record says where it stopped
+            print(f"    {_line(redact(str(e) or type(e).__name__, secret))}")
+    print(f"Summary: {summary(run_dir)}")
+    return run_dir
+
+
+def main(argv: list[str], env: Mapping[str, str] = os.environ) -> int:
+    parser = argparse.ArgumentParser(prog="python -m project.testset")
+    commands = parser.add_subparsers(dest="command", required=True)
+    commands.add_parser("run").add_argument("--only", nargs="+", default=[], metavar="ID")
+    commands.add_parser("summary").add_argument("run", nargs="?", type=Path)
+    args = parser.parse_args(argv)
+    try:
+        if args.command == "run":
+            run(args.only, env)
+        else:
+            runs = sorted(p for p in RUNS.iterdir() if p.is_dir() and p.name != "material") if RUNS.is_dir() else []
+            if not (args.run or runs):
+                raise TestsetError(f"there is no run in {RUNS} yet")
+            print(f"Summary: {summary(args.run or runs[-1])}")
+    except Exception as e:      # one plain line, as the app's own commands print theirs
+        print(_line(redact(str(e) or type(e).__name__, env.get("FRAMEFLOW_KEY")), 1000), file=sys.stderr)
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    sys.stdout.reconfigure(encoding="utf-8", errors="backslashreplace")
+    sys.stderr.reconfigure(encoding="utf-8", errors="backslashreplace")
+    sys.exit(main(sys.argv[1:]))
