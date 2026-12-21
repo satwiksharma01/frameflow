@@ -33,6 +33,7 @@ from typing import Callable, Mapping, Protocol, Sequence
 
 from jsonschema import Draft202012Validator
 
+from project import run_record
 from project.providers import ProviderError, ToolSpec
 
 MAX_FIX_ROUNDS = 3
@@ -126,14 +127,30 @@ def _still_wrong(name: str, problems: list[str]) -> str:
 
 def _fix_rounds(name: str, ask: Callable[[str, str], object], system: str, request: str,
                 schema: dict, check) -> dict:
-    """Ask, check, and send the problems back, for at most MAX_FIX_ROUNDS fixes."""
-    asked = request
-    for _ in range(MAX_FIX_ROUNDS + 1):
-        answer, problems = _read(ask(system, asked), schema, check)
-        if not problems:
-            return answer
-        asked = _fix_request(request, answer, problems)
-    raise ThinkError(_line(_still_wrong(name, problems)))
+    """Ask, check, and send the problems back, for at most MAX_FIX_ROUNDS fixes. Each try goes in the run
+    record, with its seconds and what was wrong with it."""
+    asked, tries, ok = request, [], False
+    try:
+        for _ in range(MAX_FIX_ROUNDS + 1):
+            started = time.monotonic()
+            try:
+                answer, problems = _read(ask(system, asked), schema, check)
+            except Exception as e:
+                tries.append(_try(started, [str(e) or type(e).__name__]))
+                raise
+            tries.append(_try(started, problems))
+            if not problems:
+                ok = True
+                return answer
+            asked = _fix_request(request, answer, problems)
+        raise ThinkError(_line(_still_wrong(name, problems)))
+    finally:
+        run_record.event("answer", attempts=tries, ok=ok)
+
+
+def _try(started: float, problems: list[str]) -> dict:
+    """One try, for the run record: how long it took, and its problems as lines; the accepted try has none."""
+    return {"seconds": round(time.monotonic() - started, 2), "problems": [_line(p) for p in problems]}
 
 
 # --- agents ----------------------------------------------------------------------------
@@ -213,17 +230,29 @@ def found_agents() -> list[dict]:
     found = []
     for agent in AGENTS:
         path = shutil.which(agent.command)
-        version = None
-        if path:
-            try:
-                done = subprocess.run([path, "--version"], capture_output=True, text=True,
-                                      encoding="utf-8", errors="replace", timeout=VERSION_TIMEOUT)
-                match = re.search(r"\d+(?:\.\d+)+", done.stdout)
-                version = match.group() if match else None
-            except (OSError, subprocess.TimeoutExpired):
-                pass
-        found.append({"id": agent.id, "name": agent.name, "found": path is not None, "version": version})
+        found.append({"id": agent.id, "name": agent.name, "found": path is not None,
+                      "version": _version(path) if path else None})
     return found
+
+
+def _version(path: str) -> str | None:
+    """The version an agent's command gives for `--version`, or None when it gives none."""
+    try:
+        done = subprocess.run([path, "--version"], capture_output=True, text=True,
+                              encoding="utf-8", errors="replace", timeout=VERSION_TIMEOUT)
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+    match = re.search(r"\d+(?:\.\d+)+", done.stdout)
+    return match.group() if match else None
+
+
+def label(thinker: Thinker) -> str:
+    """The thinker as a run record names it. An agent runs on its own default model, which Frameflow cannot
+    know, so it is named with the version its command gives; a key's name already holds its service and model."""
+    if isinstance(thinker, AgentThinker):
+        version = _version((thinker.command or [shutil.which(thinker.agent.command) or thinker.agent.command])[0])
+        return f"{thinker.name} {version}" if version else thinker.name
+    return thinker.name
 
 
 # An agent's last line when it stopped for want of a sign-in. At a word's start, so "catalog index" is not one;
@@ -394,23 +423,37 @@ class KeyThinker:
     def answer(self, system: str, request: str, schema: dict, check, *, search: bool = False,
                material: Sequence[Path] = ()) -> dict:
         last: list[str] = []
+        # ponytail: a try is one submission that `checked` sees. A reply with no tool call, or one the provider
+        # cannot parse, is retried inside the provider, so it shows as a longer try, not a try of its own.
+        tries, started, ok = [], [time.monotonic()], False
 
         def checked(answer: dict) -> list[str]:
             last[:] = _problems(answer, schema, check)
+            tries.append(_try(started[0], last))
+            started[0] = time.monotonic()
             return last
 
         tool_schema = {k: v for k, v in schema.items() if k not in ("$schema", "$id", "title", "description")}
         tool = ToolSpec(ANSWER_TOOL, ANSWER_TOOL_DESCRIPTION, tool_schema)
         options = {"web_search": search} if self.can_search else {}  # only Anthropic's provider can search
         try:
-            return self.provider.submit(system, request, tool, checked, MAX_FIX_ROUNDS + 1, **options)
+            answer = self.provider.submit(system, request, tool, checked, MAX_FIX_ROUNDS + 1, **options)
+            ok = True
+            return answer
         except Exception as e:  # nothing from an SDK may reach the creator raw: it can echo the key
             # Redacted before it is cut to one line, so no short piece of the key is left at the cut.
-            if isinstance(e, ProviderError) and "valid submission" in str(e):  # out of attempts
+            out_of_tries = isinstance(e, ProviderError) and "valid submission" in str(e)
+            if out_of_tries:
                 said = (_still_wrong(self.name, last) if last
                         else f"{self.name} gave no answer after {MAX_FIX_ROUNDS + 1} tries.")
-                raise ThinkError(_line(redact(said, self.key))) from None
-            raise ThinkError(_line(redact(_plain(e, self.label), self.key))) from None
+            else:
+                said = _plain(e, self.label)
+            error = ThinkError(_line(redact(said, self.key)))
+            if not (out_of_tries and tries):        # out of tries, the last try already holds what was wrong
+                tries.append(_try(started[0], [str(error)]))
+            raise error from None
+        finally:
+            run_record.event("answer", attempts=tries, ok=ok)
 
 
 # --- the stand-in, for tests -------------------------------------------------------------

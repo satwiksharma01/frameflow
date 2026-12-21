@@ -1,4 +1,5 @@
 """The run record: one line in a video's run.jsonl for each job, step, answer and check, written by Frameflow."""
+import contextlib
 import shutil
 import tempfile
 import unittest
@@ -6,9 +7,9 @@ from datetime import datetime
 from pathlib import Path
 from unittest import mock
 
-from project import run_record
-
-KEY = "sk-test-0123456789abcdef"
+from project import run_record, thinkers
+from project.thinkers import MAX_FIX_ROUNDS, Agent, AgentThinker, KeyThinker, StandInThinker, ThinkError
+from test_thinkers import KEY, SCHEMA, _FakeClaude, refuse_zero
 
 
 class TestTheRecord(unittest.TestCase):
@@ -82,6 +83,51 @@ class TestTheRecord(unittest.TestCase):
     def test_without_git_frameflow_is_nothing(self):                                   # Review Focus 4
         with mock.patch.object(run_record.subprocess, "run", side_effect=FileNotFoundError):
             self.assertIsNone(run_record.frameflow())
+
+
+class TestAnswersInTheRecord(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.folder = Path(tmp.name)
+
+    def answered(self, thinker):
+        with run_record.job(self.folder, "j"), contextlib.suppress(ThinkError):
+            thinker.answer("system", "request", SCHEMA, refuse_zero)
+        return [l for l in run_record.read(self.folder) if l["event"] == "answer"]
+
+    def test_every_try_is_counted_with_its_problems(self):
+        [line] = self.answered(StandInThinker(["no json here", {"a": "one"}, {"a": 0}, {"a": 1}]))
+        problems = [t["problems"] for t in line["attempts"]]
+        self.assertEqual(len(problems), 4)
+        self.assertIn("json block", problems[0][0])
+        self.assertIn("is not of type 'integer'", problems[1][0])
+        self.assertEqual(problems[2:], [["a must not be 0"], []])
+        self.assertTrue(line["ok"])
+        self.assertTrue(all(t["seconds"] >= 0 for t in line["attempts"]))
+
+    def test_an_answer_out_of_fix_rounds_is_not_ok(self):
+        [line] = self.answered(StandInThinker([{"a": 0}] * (MAX_FIX_ROUNDS + 1)))
+        self.assertEqual((len(line["attempts"]), line["ok"]), (MAX_FIX_ROUNDS + 1, False))
+
+    def test_a_try_that_stops_is_recorded_with_its_line(self):
+        [line] = self.answered(StandInThinker([]))
+        self.assertEqual(line["attempts"][0]["problems"], ["The stand-in thinker has no answers left."])
+        self.assertFalse(line["ok"])
+
+    def test_a_key_thinkers_tries_are_counted(self):
+        with mock.patch("anthropic.Anthropic", return_value=_FakeClaude({"a": 0}, {"a": 1})):
+            thinker = KeyThinker("anthropic", KEY)
+        [line] = self.answered(thinker)
+        self.assertEqual([t["problems"] for t in line["attempts"]], [["a must not be 0"], []])
+
+    def test_a_thinker_is_named_with_its_version(self):
+        self.assertEqual(thinkers.label(StandInThinker([])), "Stand-in thinker")
+        agent = AgentThinker(Agent("fake", "Fake agent", "fake"))
+        with mock.patch.object(thinkers, "_version", return_value="2.1.0"):
+            self.assertEqual(thinkers.label(agent), "Fake agent 2.1.0")
+        with mock.patch.object(thinkers, "_version", return_value=None):
+            self.assertEqual(thinkers.label(agent), "Fake agent")
 
 
 if __name__ == "__main__":
