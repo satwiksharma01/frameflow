@@ -1,6 +1,6 @@
 # What is left, and how each piece is done
 
-**Date:** 2026-11-27, reworked 2026-12-07 · **State:** phases 0 and 1 and step 2.1 are merged into `master`. Motion and type (4.1 part 1) is built and reviewed on `new-edits`, not yet committed. On 2026-12-07 Satwik set a new direction: Frameflow is an open-source Cardboard, and the harness is the product. Frameflow gets its own renderer, a type library and exports any editor opens, instead of being built around OpenShot. That is phase R below, from `docs/superpowers/specs/2026-12-07-own-engine-and-exports-design.md`, which replaces 4.5.1 and reshapes 3.3, 3.4 and 4.1 part 2. This is the order of everything still open, each piece with the skills that carry it. Every piece starts with its own design, because each holds decisions only Satwik can make.
+**Date:** 2026-11-27, reworked 2026-12-07, brought up to date 2026-12-22 · **State:** phases 0 and 1, step 2.1, motion and type (4.1 part 1), R1 and R2 are merged into `master`; R2 was the last, in pull request #4 on 2026-12-15. Measuring is next. On 2026-12-07 Satwik set a new direction: Frameflow is an open-source Cardboard, and the harness is the product. Frameflow gets its own renderer, a type library and exports any editor opens, instead of being built around OpenShot. That is phase R below, from `docs/superpowers/specs/2026-12-07-own-engine-and-exports-design.md`, which replaces 4.5.1 and reshapes 3.3, 3.4 and 4.1 part 2. This is the order of everything still open, each piece with the skills that carry it. Every piece starts with its own design, because each holds decisions only Satwik can make.
 
 ## How every piece is run
 
@@ -44,7 +44,7 @@ Rules that hold throughout: the repository is public, so no personal paths in co
 
 ## Phase 2: the app catches up
 
-Each a spec of its own, designed step by step under Satwik's control. 2.1 is done (PR #2). 2.2 and 2.3 are reshaped by the easy-flow design, `docs/superpowers/specs/2026-12-03-easy-flow-quality-design.md`, which is still waiting for Satwik's approval.
+Each a spec of its own, designed step by step under Satwik's control. 2.1 is done (PR #2). 2.2 and 2.3 are reshaped by the easy-flow design, `docs/superpowers/specs/2026-12-03-easy-flow-quality-design.md`, which Satwik approved on 2026-12-19. Its first part, measuring, has its own design, `docs/superpowers/specs/2026-12-19-measuring-design.md` (approved 2026-12-22), and plan, `docs/superpowers/plans/2026-12-22-measuring.md`.
 
 | Step | What | Skills |
 |---|---|---|
@@ -104,8 +104,8 @@ A packaged app, its first run, a brand kit and MP4 export in the app (R1 makes t
 
 ## The suggested order
 
-Done: 0 → 1 → 2.1. Next:
+Done: 0 → 1 → 2.1 → 4.1 part 1 → R1 → R2. Next:
 
-4.1 part 1 (commit it) → R1 → R2 → 4.1 part 2 → R3 → R4 → R5 with 2.2 and 2.3 → 4.3 → 4.2 (from the four playbooks) → 3.1, 3.3, 3.2, 3.4 → 4.4 → 2.4 and 2.5 → 5 → 6.
+measuring → 4.1 part 2 → R3 → R4 → R5 with 2.2 and 2.3 → 4.3 → 4.2 (from the four playbooks) → 3.1, 3.3, 3.2, 3.4 → 4.4 → 2.4 and 2.5 → 5 → 6.
 
-Why: motion and type is built and reviewed, so it lands first. The renderer comes next, because everything after it renders and checks through it. The type library is the last part of a build that needs a second engine. Transitions and sound then go straight onto Frameflow's own engine. The exports come after them, so each writer learns the full set of moves once, the reason 4.5 came after 4.1. The MCP server only wraps commands that exist by then. The timeline shares its screens with the easy-flow work (2.2 and 2.3). Checking against the direction needs the engine and the app both. The playbooks wait on material, and phase 3's order is Satwik's. If the easy-flow design is approved, its measuring step goes before R1, so the switch of renderer is measured.
+Why: motion and type is built and reviewed, so it lands first. The renderer comes next, because everything after it renders and checks through it. The type library is the last part of a build that needs a second engine. Transitions and sound then go straight onto Frameflow's own engine. The exports come after them, so each writer learns the full set of moves once, the reason 4.5 came after 4.1. The MCP server only wraps commands that exist by then. The timeline shares its screens with the easy-flow work (2.2 and 2.3). Checking against the direction needs the engine and the app both. The playbooks wait on material, and phase 3's order is Satwik's. The easy-flow design was approved after R1 and R2 had landed, so its measuring step goes next, before 4.1 part 2: transitions and sound, and everything after them, are then measured.
