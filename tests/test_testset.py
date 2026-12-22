@@ -240,6 +240,9 @@ class TestARun(unittest.TestCase):
         self.runs = Path(tmp.name)
 
     def test_one_prompt_runs_the_apps_way(self):
+        from project.openshot_template import profile_dirs
+        if not profile_dirs():      # the build writes the OpenShot project too
+            self.skipTest("OpenShot's profiles not found; is OpenShot installed?")
         folder = self.runs / "r" / "note-app"
         with contextlib.redirect_stdout(io.StringIO()):
             testset.run_one(folder, NOTE_APP, StandInThinker([PLAN, TITLES]), "Stand-in thinker")
