@@ -3,6 +3,7 @@ import contextlib
 import io
 import json
 import shutil
+import subprocess
 import tempfile
 import unittest
 from datetime import datetime, timedelta
@@ -10,7 +11,7 @@ from pathlib import Path
 from unittest import mock
 
 import test_produce
-from project import produce, run_record, testset
+from project import media, produce, run_record, testset
 from project.thinkers import StandInThinker
 
 GOOD = {"id": "moon-steps", "prompt": "15 seconds that stop the scroll: the first steps on the Moon",
@@ -58,6 +59,38 @@ class TestTheSet(unittest.TestCase):
         self.assertEqual(first, self.root / ("a" * 12) / "x~small.mp4")
         self.assertEqual(second, first)
         got.assert_called_once_with(entry["url"], first, entry["sha256"])
+
+    def test_the_committed_set_is_sound(self):
+        self.assertEqual(testset.check_set(testset.load()), [])
+        self.assertEqual(len(testset.load()), 10)
+
+    def test_an_excerpt_is_two_times_in_order(self):
+        def cut(excerpt):
+            return [dict(GOOD, material=[dict(GOOD["material"][0], excerpt=excerpt)])] + covering()[1:]
+        self.assertEqual(testset.check_set(cut([434, 610])), [])
+        for bad in ([610, 434], [5], "7:14", [-1, 3]):
+            self.assertTrue(any("excerpt" in p for p in testset.check_set(cut(bad))), bad)
+
+    def test_an_excerpt_is_cut_once_from_the_checked_download(self):
+        ffmpeg = shutil.which("ffmpeg")
+        if not ffmpeg:
+            self.skipTest("FFmpeg not found")
+        entry = dict(GOOD["material"][0], url="https://example.invalid/talk.mp4", excerpt=[1, 3])
+
+        def download(url, dest, sha256):
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            subprocess.run([ffmpeg, "-v", "error", "-f", "lavfi", "-i", "testsrc2=size=160x120:rate=10:duration=5",
+                            "-g", "1", "-pix_fmt", "yuv420p", str(dest)], check=True)
+            return dest
+        with mock.patch.object(testset, "MATERIAL", self.root), \
+                mock.patch.object(testset, "_download", side_effect=download) as got:
+            first = testset.fetch(entry)
+            made = first.stat().st_mtime_ns
+            second = testset.fetch(entry)
+        self.assertEqual(first, self.root / ("a" * 12) / "talk-1-3s.mp4")
+        self.assertEqual((second, second.stat().st_mtime_ns), (first, made))
+        got.assert_called_once()
+        self.assertAlmostEqual(float(media.probe(first)["format"]["duration"]), 2, delta=0.2)
 
 
 START = datetime(2026, 12, 22, 10, 0, 0)

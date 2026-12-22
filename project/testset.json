@@ -1,0 +1,250 @@
+{
+  "prompts": [
+    {
+      "id": "moon-steps",
+      "prompt": "A 15-second reel that stops people scrolling: the first steps on the Moon, from NASA's Apollo 11 film, with the music. For anyone who loves space. It must say: 20 July 1969.",
+      "shape": "9:16",
+      "mode": "stop",
+      "format": "reel",
+      "material": [
+        {
+          "role": "asset",
+          "url": "https://upload.wikimedia.org/wikipedia/commons/6/65/Apollo_11_2_minute_montage_720p.ogv",
+          "sha256": "9b0abc497863900b2db36c3cb67aa0706193fbfaf612beb3bfd4cadd4d1a35f9",
+          "licence": "https://commons.wikimedia.org/wiki/File:Apollo_11_2_minute_montage_720p.ogv",
+          "credit": "NASA: restored video of the Apollo 11 moonwalk, 1969"
+        },
+        {
+          "role": "music",
+          "url": "https://upload.wikimedia.org/wikipedia/commons/1/1d/Moonlight_Sonata_Presto.ogg",
+          "sha256": "eac5de05ebc450ec867da184f47b0f506c7283b297a3c9a6cb83fc6a6baf22e6",
+          "licence": "https://commons.wikimedia.org/wiki/File:Moonlight_Sonata_Presto.ogg",
+          "credit": "Beethoven, Moonlight Sonata, 3rd movement, played by Paul Pitman for Musopen"
+        }
+      ]
+    },
+    {
+      "id": "sleep-in-space",
+      "prompt": "A 20-second reel that teaches one thing: how astronauts sleep on the space station, in the astronaut's own words from the video. For curious people who know little about space.",
+      "shape": "9:16",
+      "mode": "teach",
+      "format": "reel",
+      "material": [
+        {
+          "role": "footage",
+          "url": "https://upload.wikimedia.org/wikipedia/commons/e/e2/Crew_Quarters_Tour_Inside_the_Space_Station.webm",
+          "sha256": "b8e59343e6e9fda1ef6384b0ec7002a91044c36dd927832b1f3e308a62de38af",
+          "licence": "https://commons.wikimedia.org/wiki/File:Crew_Quarters_Tour_Inside_the_Space_Station.webm",
+          "credit": "NASA Johnson Space Center; astronaut Koichi Wakata"
+        }
+      ]
+    },
+    {
+      "id": "station-tour",
+      "prompt": "The first 30 seconds of a YouTube video: a look around the International Space Station, from NASA's clips. For space fans; make them want to watch the rest.",
+      "shape": "16:9",
+      "mode": "show",
+      "format": "youtube",
+      "material": [
+        {
+          "role": "asset",
+          "url": "https://upload.wikimedia.org/wikipedia/commons/transcoded/2/26/Ultra_High_Definition_Video_from_the_International_Space_Station_%28Reel_1%29.webm/Ultra_High_Definition_Video_from_the_International_Space_Station_%28Reel_1%29.webm.1080p.vp9.webm",
+          "sha256": "380f28d8c8ab8c83c0174b7a8471e9b731a2dddb8f900f2e53cb158331f6c4d0",
+          "licence": "https://commons.wikimedia.org/wiki/File:Ultra_High_Definition_Video_from_the_International_Space_Station_(Reel_1).webm",
+          "credit": "NASA Johnson Space Center"
+        }
+      ]
+    },
+    {
+      "id": "winter-park",
+      "prompt": "A 20-second reel that makes people want to visit Yellowstone in winter: the snow, the bison, the falls and the snowcoaches. For people choosing where to go this winter. End by asking them to plan a winter trip.",
+      "shape": "9:16",
+      "mode": "persuade",
+      "format": "reel",
+      "material": [
+        {
+          "role": "asset",
+          "url": "https://upload.wikimedia.org/wikipedia/commons/transcoded/7/79/Upper_Falls_of_the_Yellowstone_River_%2824503121190%29.webm/Upper_Falls_of_the_Yellowstone_River_%2824503121190%29.webm.1080p.vp9.webm",
+          "sha256": "24769ce60aebd4103d1eb1b90a3d543bf96a2078bf83a5d91a4d48774639d469",
+          "licence": "https://commons.wikimedia.org/wiki/File:Upper_Falls_of_the_Yellowstone_River_(24503121190).webm",
+          "credit": "National Park Service / Diane Renkin"
+        },
+        {
+          "role": "asset",
+          "url": "https://upload.wikimedia.org/wikipedia/commons/transcoded/2/28/Yellowstone_Bombardier_snowcoaches_%2825129743110%29.webm/Yellowstone_Bombardier_snowcoaches_%2825129743110%29.webm.1080p.vp9.webm",
+          "sha256": "ec485dab0cdad5a8a9875b276a95ae5d0593c7f8af45aab8275c4a039a575f88",
+          "licence": "https://commons.wikimedia.org/wiki/File:Yellowstone_Bombardier_snowcoaches_(25129743110).webm",
+          "credit": "National Park Service / Jim Peaco"
+        },
+        {
+          "role": "asset",
+          "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c6/Group_overlooking_Porcelain_Basin_in_the_winter_%2849266646722%29.jpg/1280px-Group_overlooking_Porcelain_Basin_in_the_winter_%2849266646722%29.jpg",
+          "sha256": "27de486e0a6e43798c55db4104e2ff8eb1bae251de80bff955589bfbb2ece9bd",
+          "licence": "https://commons.wikimedia.org/wiki/File:Group_overlooking_Porcelain_Basin_in_the_winter_(49266646722).jpg",
+          "credit": "National Park Service / Jacob W. Frank"
+        },
+        {
+          "role": "asset",
+          "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/91/Buffalo_in_the_snow.jpg/1280px-Buffalo_in_the_snow.jpg",
+          "sha256": "fa2e0283491511268a8d18d727c1f8d3c732d4d7182c775596c65971c62ec054",
+          "licence": "https://commons.wikimedia.org/wiki/File:Buffalo_in_the_snow.jpg",
+          "credit": "National Park Service / Jacob W. Frank"
+        },
+        {
+          "role": "asset",
+          "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7a/Mystic_Falls_in_winter_%2826175041648%29.jpg/1280px-Mystic_Falls_in_winter_%2826175041648%29.jpg",
+          "sha256": "17ead1d356f5a3fdc16fb36899d940bab63270c461a05636f3efd039cda56786",
+          "licence": "https://commons.wikimedia.org/wiki/File:Mystic_Falls_in_winter_(26175041648).jpg",
+          "credit": "National Park Service / Jacob W. Frank"
+        },
+        {
+          "role": "music",
+          "url": "https://upload.wikimedia.org/wikipedia/commons/0/04/Vivaldi_Winter_mvt_1_Allegro_non_molto_-_The_USAF_Concert.ogg",
+          "sha256": "fd3e3200c1342e4da55222d6004ffb74ae3ac851c516acf3160d7c79041c206e",
+          "licence": "https://commons.wikimedia.org/wiki/File:Vivaldi_Winter_mvt_1_Allegro_non_molto_-_The_USAF_Concert.ogg",
+          "credit": "Vivaldi, Winter, 1st movement, played by The USAF Concert Band and Singing Sergeants"
+        }
+      ]
+    },
+    {
+      "id": "solar-co-op",
+      "prompt": "A 30-second pitch for a town council meeting: our town should start a solar co-op, where neighbours share solar panels and what they save. For the councillors, who vote on it next month. End with the ask: vote yes on the solar co-op.",
+      "shape": "16:9",
+      "mode": "persuade",
+      "format": "pitch",
+      "material": [
+        {
+          "role": "asset",
+          "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d7/Installing_Solar_Panels_%287336033672%29.jpg/1280px-Installing_Solar_Panels_%287336033672%29.jpg",
+          "sha256": "215879631447f3c6104abc4ce8b5e5405372900252e8a9eb04ffe84b1454fa9f",
+          "licence": "https://commons.wikimedia.org/wiki/File:Installing_Solar_Panels_(7336033672).jpg",
+          "credit": "U.S. Department of Energy"
+        },
+        {
+          "role": "asset",
+          "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/ea/Utah_solar%3B_a_photovoltaic_power_station_%2836293687776%29.jpg/960px-Utah_solar%3B_a_photovoltaic_power_station_%2836293687776%29.jpg",
+          "sha256": "cb7d6f4d755670bf734fb5712815901079c543aea55a0b5a00b2c22562c3dd8c",
+          "licence": "https://commons.wikimedia.org/wiki/File:Utah_solar;_a_photovoltaic_power_station_(36293687776).jpg",
+          "credit": "U.S. Department of Energy / Reegan Moen"
+        },
+        {
+          "role": "asset",
+          "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/06/Mojave_Desert_solar%3B_a_photovoltaic_power_station_%2836293687466%29.jpg/960px-Mojave_Desert_solar%3B_a_photovoltaic_power_station_%2836293687466%29.jpg",
+          "sha256": "36a4f5a7c377b86e855db0a662f049bb407f9145245ef051d70667fc0cda0d6c",
+          "licence": "https://commons.wikimedia.org/wiki/File:Mojave_Desert_solar;_a_photovoltaic_power_station_(36293687466).jpg",
+          "credit": "U.S. Department of Energy / Reegan Moen"
+        }
+      ]
+    },
+    {
+      "id": "pen-shop",
+      "prompt": "A 15-second square ad for a small fountain-pen shop. For people who write by hand and care about their tools. Show the pens, the nib and the ink on paper, and end with: Come in and try one.",
+      "shape": "1:1",
+      "mode": "persuade",
+      "format": "product-ad",
+      "material": [
+        {
+          "role": "asset",
+          "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/4d/Bouder_Fountain_pen.jpg/960px-Bouder_Fountain_pen.jpg",
+          "sha256": "72585cd8abe2b4c53b19f622fd1355fc777e2610e55188e1129c5b23df96add4",
+          "licence": "https://commons.wikimedia.org/wiki/File:Bouder_Fountain_pen.jpg",
+          "credit": "Old Bengal, on Wikimedia Commons"
+        },
+        {
+          "role": "asset",
+          "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e7/Fountain_pen_nib_%28Unsplash%29.jpg/1280px-Fountain_pen_nib_%28Unsplash%29.jpg",
+          "sha256": "1c59300aa37f64df65e040df027024cdea590b5ed817ee6e1b5aca9fdb7f5667",
+          "licence": "https://commons.wikimedia.org/wiki/File:Fountain_pen_nib_(Unsplash).jpg",
+          "credit": "MJ S, via Unsplash"
+        },
+        {
+          "role": "asset",
+          "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/3a/Fountain_pen_on_a_journal_%28Unsplash%29.jpg/960px-Fountain_pen_on_a_journal_%28Unsplash%29.jpg",
+          "sha256": "6bd59447f30e8004f2e8808474e40b44f279cdbb541d02ffeddac8566daac5bb",
+          "licence": "https://commons.wikimedia.org/wiki/File:Fountain_pen_on_a_journal_(Unsplash).jpg",
+          "credit": "Aaron Burden, via Unsplash"
+        },
+        {
+          "role": "asset",
+          "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8e/Writing-1209121_1920.jpg/960px-Writing-1209121_1920.jpg",
+          "sha256": "48d5c06900bb4a51962c211e00510ac1396fe996b16488289eb699fac6fa0325",
+          "licence": "https://commons.wikimedia.org/wiki/File:Writing-1209121_1920.jpg",
+          "credit": "Free-Photos, via Pixabay"
+        },
+        {
+          "role": "music",
+          "url": "https://upload.wikimedia.org/wikipedia/commons/1/14/Wolfgang_Amadeus_Mozart_-_sonata_no._13_in_b_flat_major%2C_k.333_-_iii._allegretto_grazioso.ogg",
+          "sha256": "3b720db6c3cecbc406ba8d561defe97bc95421fe6943af951f023f4ab22fddad",
+          "licence": "https://commons.wikimedia.org/wiki/File:Wolfgang_Amadeus_Mozart_-_sonata_no._13_in_b_flat_major,_k.333_-_iii._allegretto_grazioso.ogg",
+          "credit": "Mozart, Sonata No. 13, K. 333, 3rd movement, from Musopen"
+        }
+      ]
+    },
+    {
+      "id": "note-app",
+      "prompt": "A 15-second vertical ad for a note-taking app called Jotter, in type only: no footage and no photos. Show how fast a thought becomes a note. For students and busy people. End with: Jotter. Write it down before it's gone.",
+      "shape": "9:16",
+      "mode": "show",
+      "format": "product-ad",
+      "material": []
+    },
+    {
+      "id": "blue-sky",
+      "prompt": "A 30-second YouTube video with a voiceover: why the sky is blue. For kids and curious grown-ups. It must say that sunlight holds every colour, and the air scatters blue light far more than red.",
+      "shape": "16:9",
+      "mode": "teach",
+      "format": "youtube",
+      "material": []
+    },
+    {
+      "id": "first-flight",
+      "prompt": "A 30-second YouTube video that tells the story of the Wright brothers' first flight, at Kitty Hawk on 17 December 1903, with the old photos and film. For history fans. It must say the first flight lasted 12 seconds.",
+      "shape": "16:9",
+      "mode": "tell",
+      "format": "youtube",
+      "material": [
+        {
+          "role": "asset",
+          "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/86/First_flight2.jpg/1280px-First_flight2.jpg",
+          "sha256": "f44d9d80815d21ae94284dc72e0f97273a2b0aa268ef51af253080a24c17e381",
+          "licence": "https://commons.wikimedia.org/wiki/File:First_flight2.jpg",
+          "credit": "John T. Daniels, 1903; Library of Congress"
+        },
+        {
+          "role": "asset",
+          "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/31/1904WrightFlyer.jpg/1280px-1904WrightFlyer.jpg",
+          "sha256": "9e08fbd2ab275f5b4efbb269893d189bcde040627901ea47646e4597440c0dbe",
+          "licence": "https://commons.wikimedia.org/wiki/File:1904WrightFlyer.jpg",
+          "credit": "The Wright brothers, 1904; Library of Congress"
+        },
+        {
+          "role": "asset",
+          "url": "https://upload.wikimedia.org/wikipedia/commons/e/ee/Wilbur_Wright_onboard_flight%2C_Italy_1909.ogv",
+          "sha256": "7f9508c7fca645473b5a36bd1d18ea7a33a72d52b3953616c3f13c2cb4069555",
+          "licence": "https://commons.wikimedia.org/wiki/File:Wilbur_Wright_onboard_flight,_Italy_1909.ogv",
+          "credit": "Filmed from Wilbur Wright's plane in Italy, 24 April 1909"
+        }
+      ]
+    },
+    {
+      "id": "moon-speech",
+      "prompt": "A reel of the best 30 seconds of President Kennedy's speech at Rice University in 1962, the one where he says \"We choose to go to the Moon\". Keep his own words, with captions. For people who love a great speech.",
+      "shape": "9:16",
+      "mode": "tell",
+      "format": "reel",
+      "material": [
+        {
+          "role": "footage",
+          "url": "https://upload.wikimedia.org/wikipedia/commons/transcoded/1/16/President_Kennedy%27s_Speech_at_Rice_University.ogv/President_Kennedy%27s_Speech_at_Rice_University.ogv.480p.vp9.webm",
+          "sha256": "d92a74597135c68909d10b3749184406c9fddcfd9358f87de40bdfa4932212d2",
+          "licence": "https://commons.wikimedia.org/wiki/File:President_Kennedy%27s_Speech_at_Rice_University.ogv",
+          "credit": "NASA: President Kennedy at Rice University, 12 September 1962",
+          "excerpt": [
+            434,
+            610
+          ]
+        }
+      ]
+    }
+  ]
+}

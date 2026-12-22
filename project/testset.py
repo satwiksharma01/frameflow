@@ -21,6 +21,7 @@ from pathlib import Path
 from typing import Mapping, Sequence
 
 from project import app_think, first_cut, produce, run_record
+from project.media import _find_tool
 from project.thinkers import Thinker, _line, label, redact, thinker_from_env
 from project.transcribe import REPO_ROOT, _download
 from project.validate import load_schema
@@ -74,15 +75,31 @@ def check_set(prompts: list[dict]) -> list[str]:
                 problems.append(f"{where}: its url does not end in a file name")
             if not str(file.get("credit", "")).strip():
                 problems.append(f"{where}: it has no credit")
+            excerpt = file.get("excerpt", [0, 1])
+            if not (isinstance(excerpt, list) and len(excerpt) == 2
+                    and all(isinstance(t, (int, float)) for t in excerpt) and 0 <= excerpt[0] < excerpt[1]):
+                problems.append(f"{where}: its excerpt is not [start, end] in seconds, the start first")
     problems += [f"no prompt's mode is {mode}" for mode in MODES if all(p.get("mode") != mode for p in prompts)]
     problems += [f"no prompt's format is {fmt}" for fmt in FORMATS if all(p.get("format") != fmt for p in prompts)]
     return problems
 
 
 def fetch(entry: dict) -> Path:
-    """A material file: downloaded on first use, kept only if its sha256 matches, then used as it is."""
+    """A material file: downloaded on first use, kept only if its sha256 matches, then used as it is, or cut once
+    to its excerpt where the entry names one (a stream copy, so it starts at the key frame before its start)."""
     dest = MATERIAL / entry["sha256"][:12] / _file_name(entry["url"])
-    return dest if dest.is_file() else _download(entry["url"], dest, entry["sha256"])
+    if not dest.is_file():
+        _download(entry["url"], dest, entry["sha256"])
+    if "excerpt" not in entry:
+        return dest
+    start, end = entry["excerpt"]
+    cut = dest.with_name(f"{dest.stem}-{start:g}-{end:g}s{dest.suffix}")
+    if not cut.is_file():
+        part = cut.with_name("part-" + cut.name)        # keeps the suffix FFmpeg reads the container from
+        subprocess.run([_find_tool("ffmpeg"), "-v", "error", "-y", "-ss", f"{start:g}", "-i", str(dest),
+                        "-t", f"{end - start:g}", "-c", "copy", str(part)], check=True, timeout=600)
+        part.replace(cut)
+    return cut
 
 
 def _seconds(start: dict, end: dict) -> float:
