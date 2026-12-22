@@ -127,12 +127,14 @@ def analyze(video_path: Path | str) -> FrameRateInfo:
     nominal = _parse_rate(video.get("r_frame_rate"))
 
     # Prefer an average derived from the real frame count; fall back to the
-    # container's own avg_frame_rate when the count is unavailable.
+    # container's own avg_frame_rate when the count is unavailable, and to the
+    # stated rate when both are (an Ogg film). ponytail: that last is taken as
+    # constant; count its packets if a variable-rate Ogg turns up.
     nb_frames = video.get("nb_frames")
     if nb_frames and duration > 0:
         measured = int(nb_frames) / duration
     else:
-        measured = _parse_rate(video.get("avg_frame_rate"))
+        measured = _parse_rate(video.get("avg_frame_rate")) or nominal
 
     if measured <= 0:
         raise MediaError(f"could not determine a frame rate for {video_path}")

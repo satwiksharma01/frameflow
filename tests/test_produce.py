@@ -1304,6 +1304,24 @@ class TestRotation(unittest.TestCase):
                 self.assertEqual(produce.asset_entry(Path("WA0025.mp4"))["size"], size)
 
 
+class TestFrameRate(unittest.TestCase):
+    @staticmethod
+    def _probed(r_frame_rate: str) -> dict:   # how ffprobe gives an Ogg Theora film: no frame count, no average
+        return {"streams": [{"codec_type": "video", "width": 400, "height": 300, "r_frame_rate": r_frame_rate,
+                             "avg_frame_rate": "0/0", "duration": "31.964927"}], "format": {"duration": "31.964927"}}
+
+    def test_a_film_with_no_count_or_average_is_taken_at_its_stated_rate(self):
+        # the test set's 1909 Wright film stopped its prompt here
+        with mock.patch.object(produce_media, "probe", return_value=self._probed("287400/19139")):
+            info = produce_media.analyze("film.ogv")
+        self.assertEqual((round(info.measured_fps, 3), info.is_vfr), (15.016, False))
+
+    def test_a_film_with_no_rate_at_all_is_refused(self):
+        with mock.patch.object(produce_media, "probe", return_value=self._probed("0/0")), \
+                self.assertRaisesRegex(produce_media.MediaError, "could not determine a frame rate"):
+            produce_media.analyze("film.ogv")
+
+
 class TestEyesInProduce(_Clips):
     def setUp(self):
         super().setUp()
