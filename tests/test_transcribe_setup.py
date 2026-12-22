@@ -60,6 +60,19 @@ class TestDownloading(unittest.TestCase):
         self.assertIn("checksum", str(error))
         self.assertEqual(left, [])
 
+    def test_a_download_names_frameflow(self):
+        # Wikimedia Commons, where the test set's material is, answers Python's own User-Agent with 403 Forbidden
+        response = mock.MagicMock()
+        response.__enter__.return_value.read.side_effect = [b"engine", b""]
+        with tempfile.TemporaryDirectory() as tmp, \
+                mock.patch.object(transcribe.urllib.request, "urlopen", return_value=response) as opened:
+            transcribe._download("https://example.invalid/file", Path(tmp) / "file.bin",
+                                 hashlib.sha256(b"engine").hexdigest())
+        request = opened.call_args.args[0]
+        self.assertIsInstance(request, transcribe.urllib.request.Request)
+        self.assertEqual((request.full_url, request.get_header("User-agent")),
+                         ("https://example.invalid/file", "Frameflow"))
+
 
 if __name__ == "__main__":
     unittest.main()

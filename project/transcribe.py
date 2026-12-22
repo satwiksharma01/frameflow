@@ -108,7 +108,8 @@ def _download(url: str, dest: Path, sha256: str) -> Path:
     dest.parent.mkdir(parents=True, exist_ok=True)
     partial = dest.with_name(dest.name + ".part")
     digest = hashlib.sha256()
-    with urllib.request.urlopen(url, timeout=60) as response, open(partial, "wb") as out:
+    named = urllib.request.Request(url, headers={"User-Agent": "Frameflow"})   # Wikimedia refuses Python's own
+    with urllib.request.urlopen(named, timeout=60) as response, open(partial, "wb") as out:
         while chunk := response.read(1 << 20):
             digest.update(chunk)
             out.write(chunk)
