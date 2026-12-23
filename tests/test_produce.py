@@ -311,6 +311,23 @@ class TestBuildingTheProject(unittest.TestCase):
         self.assertEqual(len(found), 1, found)
         self.assertRegex(found[0], r"^scene 1: the ramp needs \d+\.\ds of the clip from 0\.0s, and it has 3\.0s$")
 
+    def test_a_clip_scene_is_as_long_as_its_narration_needs(self):
+        # The test set's station-tour stopped here: a clip scene kept its asked length, and its narration ran into
+        # the next scene's.
+        board = {"script": "s", "scenes": [
+            {"visual": {"type": "asset", "path": "walk.mp4"}, "duration": 0.5, "narration": "Look up", "reason": "r"},
+            {"visual": {"type": "asset", "path": "walk.mp4", "start": 2.0}, "duration": 0.5,
+             "narration": "Look down", "reason": "r"}]}
+        ir = produce.build_ir(self.folder, board, BRIEF, self._walk(5.0))
+        first = {t["id"]: t for t in ir["tracks"]}["V1"]["clips"][0]
+        self.assertAlmostEqual(first["timeline_duration"], 1.5, places=1)   # 1s voice + lead and tail
+        validate(ir, "ir")      # so no voice line runs into the next
+
+    def test_a_clip_too_short_for_its_narration_is_refused(self):
+        found = self._move_problems(self._walk(1.2), {
+            "visual": {"type": "asset", "path": "walk.mp4"}, "duration": 1.0, "narration": "Look up"})
+        self.assertEqual(found, ["scene 1: the clip has 1.2s from 0.0s, but the scene needs 1.5s"])
+
     def test_a_punch_at_words_not_said_is_refused(self):
         if not FOOTAGE.exists():
             self.skipTest("media not present")

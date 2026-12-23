@@ -789,8 +789,8 @@ def build_ir(folder: Path, board: dict, brief: dict, inputs: dict, spans: list |
                     window = (0.0, length)
                 else:
                     start = frame_align(visual.get("start", 0.0), fps)
-                    # As long as asked, else as long as the narration, else the rest of the clip.
-                    length = frame_align(scene.get("duration") or needed or a["duration"] - start, fps)
+                    # As long as asked, and never shorter than its narration; with neither, the rest of the clip.
+                    length = frame_align(max(scene.get("duration", 0.0), needed) or a["duration"] - start, fps)
                     ramp = next((m for m in scene.get("moves", []) if m["move"] == "ramp"), None)
                     if ramp and (talk := _talking(folder, a)) >= MIN_AUDIBLE_SECONDS:
                         problems.append(f"scene {n}: a ramp would change the voice; {Path(a['path']).name} "
