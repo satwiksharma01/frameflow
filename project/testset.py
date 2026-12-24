@@ -110,6 +110,9 @@ def _json(path: Path) -> dict:
     return json.loads(path.read_text(encoding="utf-8")) if path.is_file() else {}
 
 
+_CROSSED = ("styled", "simple", "moves", "fallbacks")       # the checks event's `transitions`, 0 from before them
+
+
 def counts(folder: Path) -> dict:
     """One test video, counted from its run record and the plan and look beside it."""
     lines = run_record.read(folder)
@@ -149,7 +152,8 @@ def counts(folder: Path) -> dict:
             "thinking": sum(t["seconds"] for a in answers for t in a.get("attempts", [])),
             "building": building,
             "total": _seconds(lines[0], lines[-1]) if lines else 0.0,
-            "steps": steps}
+            "steps": steps,
+            **{key: (checks or {}).get("transitions", {}).get(key, 0) for key in _CROSSED}}
 
 
 def totals(each: dict[str, dict], rated: dict[str, int]) -> dict:
@@ -162,7 +166,8 @@ def totals(each: dict[str, dict], rated: dict[str, int]) -> dict:
         for name, seconds in c["steps"].items():
             times.setdefault(name, []).extend(seconds)
     return {**{key: sum(c[key] or 0 for c in videos) for key in
-               ("requests", "fix_rounds", "out_of_rounds", "questions", "picture_problems", "suspect_joins")},
+               ("requests", "fix_rounds", "out_of_rounds", "questions", "picture_problems", "suspect_joins",
+                *_CROSSED)},
             "seconds": sum(c["seconds"] for c in built), "target_seconds": sum(c["target_seconds"] for c in built),
             "stopped": sum(bool(c["stopped"]) for c in videos),
             "good": sum(c["verdict"] == "good" for c in videos), "fix": sum(c["verdict"] == "fix" for c in videos),
@@ -208,13 +213,14 @@ def _changed(last: str | None, this: str | None) -> list[str] | None:
 
 MEASURES = ("Thinker requests", "Fix rounds", "Answers out of fix rounds", "Prompts that stopped", "Open questions",
             "Picture problems", "Suspect joins", "Looks judged good", "Looks that asked for a fix",
+            "Styled transitions", "Simple transitions", "Scenes with a move", "Transitions drawn simply",
             "Built against asked", "Median time for a prompt", "Average rating")
 
 
 def _measured(t: dict) -> list[str]:
     """A run's column in the comparison, in the order of MEASURES."""
     return [str(t[key]) for key in ("requests", "fix_rounds", "out_of_rounds", "stopped", "questions",
-                                    "picture_problems", "suspect_joins", "good", "fix")] + [
+                                    "picture_problems", "suspect_joins", "good", "fix", *_CROSSED)] + [
         f"{t['seconds']:.1f} of {t['target_seconds']:g} s",
         "–" if t["median_total"] is None else f"{t['median_total'] / 60:.1f} min",
         "–" if t["rating"] is None else f"{t['rating']:.1f}"]

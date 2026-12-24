@@ -301,8 +301,11 @@ video looked at.
   scratch project of two worlds, the roll dealt the care-label world with the
   fitting-room world challenging it; the chosen direction reached the
   storyboard, and the build carried one label line per cut, in true colour.
-- **2 to 6, later:** new kinds of edit (zooms, ramps, transitions, sound
-  effects); the craft playbooks; checking the result against the direction;
+- **2. New kinds of edit:** camera moves and transitions are built: the
+  storyboard answers every cut (a plain cut, or one of 42 transitions from an
+  open-source collection) and every picture scene's camera. Sound effects come
+  next, then online sources and the app's screens for them.
+- **3 to 6, later:** the craft playbooks; checking the result against the direction;
   refine commands; the app.
 
 ### Later, outside this repository

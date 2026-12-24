@@ -155,10 +155,12 @@ class TestCounts(unittest.TestCase):
     def test_the_set_is_added_up(self):
         each = {"a": {"requests": 2, "fix_rounds": 1, "out_of_rounds": 0, "questions": 1, "picture_problems": None,
                       "suspect_joins": 0, "seconds": 14.0, "target_seconds": 15, "verdict": "good", "stopped": None,
-                      "total": 60.0, "steps": {"Building the project": [10.0, 30.0]}},
+                      "total": 60.0, "steps": {"Building the project": [10.0, 30.0]},
+                      "styled": 1, "simple": 0, "moves": 3, "fallbacks": 0},
                 "b": {"requests": 3, "fix_rounds": 0, "out_of_rounds": 1, "questions": 0, "picture_problems": 2,
                       "suspect_joins": None, "seconds": None, "target_seconds": 20, "verdict": None,
-                      "stopped": "it broke", "total": 120.0, "steps": {"Building the project": [20.0]}}}
+                      "stopped": "it broke", "total": 120.0, "steps": {"Building the project": [20.0]},
+                      "styled": 0, "simple": 0, "moves": 0, "fallbacks": 0}}
         t = testset.totals(each, {"a": 4, "b": 2, "z": 5})
         keys = ("requests", "fix_rounds", "out_of_rounds", "questions", "picture_problems", "suspect_joins",
                 "seconds", "target_seconds", "stopped", "good", "fix")
@@ -208,6 +210,19 @@ class TestSummary(unittest.TestCase):
         self.assertIn("- a: 5", again)
         self.assertIn("- c: six", again)                                                   # Review Focus 5
         self.assertEqual(testset.ratings(again), {"a": 5})
+
+    def test_the_transitions_and_moves_of_a_run_are_in_its_summary(self):
+        old, new = self.runs / "2026-12-22-100000-old", self.runs / "2026-12-24-100000-new"
+        for run, more in ((old, {}), (new, {"transitions": {"styled": 2, "simple": 3, "moves": 4, "fallbacks": 1}})):
+            for id in "ab":
+                _record(run / id, {"t": 0, "event": "begin", "job": "testset build"},
+                        {"t": 1, "event": "checks", "seconds": 14.0, "target_seconds": 15, "picture": {"problems": []},
+                         "joins": None, **more}, {"t": 2, "event": "end", "ok": True})
+        testset.summary(old)            # a run from before transitions were counted
+        self.assertIn("| Looks that asked for a fix | 0 | 0 |\n| Styled transitions | 0 | 4 |\n"
+                      "| Simple transitions | 0 | 6 |\n| Scenes with a move | 0 | 8 |\n"
+                      "| Transitions drawn simply | 0 | 2 |\n| Built against asked |",
+                      testset.summary(new).read_text(encoding="utf-8"))
 
     def test_any_script_in_a_record_reaches_the_summary(self):                             # Review Focus 2
         _record(self.runs / "r" / "a", {"t": 0, "event": "begin", "job": "testset start"},
