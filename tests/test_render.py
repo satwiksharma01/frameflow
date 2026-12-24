@@ -8,6 +8,8 @@ import wave
 from pathlib import Path
 from unittest import mock
 
+import numpy as np
+
 from project import motion, render
 from project.compile_mlt import sec_to_frames
 from project.look import is_black
@@ -508,6 +510,17 @@ class TestLooks(RenderCase):
 
     def test_a_lut_at_half_intensity_is_halfway(self):
         self.assertAlmostEqual(self.graded(self.cube(self.root), intensity=0.5), 127, delta=4)
+
+    def test_a_look_at_part_strength_on_a_zoom_grades_every_size(self):
+        # FFmpeg's blend crashes when its frames change size, so the look goes on before the zoom.
+        src = plain(self.root / "g.mp4", "0x404040")
+        effects = [{"type": "lut", "params": {"path": self.cube(self.root), "intensity": 0.5}}]
+        for scale in ((1.0, 1.5), (1.5, 1.0)):
+            with self.subTest(scale):
+                zoom = {"scale": [{"at": 0.0, "value": scale[0]}, {"at": 1.0, "value": scale[1]}]}
+                ir = _ir([("V1", "video", [_clip("a", src, 0.0, 0.0, 1.0, effects=effects, transform=zoom)])])
+                frames = np.fromfile(render.raw(ir, 1, 30, ["V1"], self.root / "z.rgba"), np.uint8).reshape(30, -1, 4)
+                self.assertLess(np.abs(frames[..., :3].astype(int) - 127).max(), 5)
 
     def test_an_empty_lut_path_is_the_look_switched_off(self):
         self.assertAlmostEqual(self.graded(""), 64, delta=3)

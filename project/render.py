@@ -182,8 +182,7 @@ def _picture(clip: dict, info, start: float, size: tuple[int, int], fps: float, 
     chain = (f"movie=filename={_arg(Path(clip['source']).as_posix())}:seek_point={max(0.0, begin - 2 * half):.6f},"
              f"setpts=PTS-{start:.6f}/TB,trim=start={max(0.0, begin - half):.6f}:end={end + half:.6f},settb=AVTB,"
              f"setpts='({start_f * den / num:.10g}+{_timeline(speed, base, half)}-0.00001)/TB',"
-             f"tpad=stop=1:stop_mode=clone,fps={num}/{den}:round=up,{_TURN.get(info.rotation % 360, '')}format=yuva420p,"
-             f"scale=w='round({_expression(w)})':h='round({_expression(h)})':eval=frame")
+             f"tpad=stop=1:stop_mode=clone,fps={num}/{den}:round=up,{_TURN.get(info.rotation % 360, '')}format=yuva420p")
     for n, effect in enumerate(clip.get("effects", [])):
         look, intensity = effect["params"].get("path", ""), effect["params"].get("intensity", 1.0)
         if not look:        # an empty path is the look switched off
@@ -194,6 +193,8 @@ def _picture(clip: dict, info, start: float, size: tuple[int, int], fps: float, 
         else:
             chain += (f",format=gbrap,split[{label}o{n}][{label}g{n}];[{label}g{n}]{grade}[{label}l{n}];"
                       f"[{label}l{n}][{label}o{n}]blend=all_mode=normal:all_opacity={intensity:.10g},format=yuva420p")
+    # After the looks: blend crashes FFmpeg when its frames change size, as a zoom's do.
+    chain += f",scale=w='round({_expression(w)})':h='round({_expression(h)})':eval=frame"
     if len({v for _, v in a}) > 1:
         # The alpha changes frame by frame: each change is sent to lutyuv half a frame before its frame.
         changes = ";".join(f"{t - 0.5 * den / num:.10g} lutyuv@{label} a val*{v:.10g}"
