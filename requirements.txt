@@ -9,3 +9,4 @@ skia-python==138.0
 fonttools>=4.60
 python-bidi==0.6.12
 brotli==1.2.1
+glfw>=2.11.1

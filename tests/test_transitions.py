@@ -1,4 +1,5 @@
 """Transitions: the library, drawing one, and the clip made from the two scenes beside a cut."""
+import subprocess
 import tempfile
 import unittest
 from pathlib import Path
@@ -8,7 +9,8 @@ import numpy as np
 import skia
 
 from project import projects
-from project.transitions import LIBRARY_DIR, TransitionError, library
+from project.media import _find_tool
+from project.transitions import LIBRARY_DIR, TransitionError, draw, library
 
 TAGS = {"calm", "energetic", "playful", "tech", "cinematic"}
 # `ffmpeg -h filter=xfade`, all but `custom`
@@ -113,6 +115,80 @@ class TestTheLibrary(unittest.TestCase):
         self.assertFalse(library.styled(library.find("crossfade")))
         self.assertTrue(library.styled(library.find("whip-left")))
         self.assertTrue(library.styled(library.find("Kaleidoscope")))
+
+
+RED, BLUE = np.array([200, 30, 30]), np.array([30, 30, 200])
+
+
+def frames_of(movie: Path) -> np.ndarray:
+    """Every frame of a small clip, as RGB numbers."""
+    data = subprocess.run([_find_tool("ffmpeg"), "-v", "error", "-i", str(movie), "-f", "rawvideo", "-pix_fmt", "rgb24", "-"],
+                          capture_output=True, check=True).stdout
+    return np.frombuffer(data, np.uint8).reshape(-1, SIZE[1], SIZE[0], 3).astype(int)
+
+
+class TestDrawing(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name)
+        self.out = self.root / "out.mp4"
+        self.addCleanup(setattr, draw, "_no_card", draw._no_card)
+        draw._no_card = False
+
+    def movie(self, entry: dict, count: int = 12) -> str | None:
+        """A clip from plain red to plain blue."""
+        for name, colour in (("red", RED), ("blue", BLUE)):
+            np.broadcast_to(np.append(colour, 255).astype(np.uint8), (count, SIZE[1], SIZE[0], 4)).tofile(self.root / name)
+        return draw.movie(self.root / "red", self.root / "blue", entry, SIZE, 30, count, self.out)
+
+    def assertWhole(self, count: int = 12):
+        shown = frames_of(self.out)
+        self.assertEqual(len(shown), count)
+        self.assertLess(abs(shown[0] - RED).mean(), 4)
+        self.assertLess(abs(shown[-1] - BLUE).mean(), 4)
+
+    def test_the_fallback_makes_the_whole_clip(self):
+        with mock.patch.object(draw, "_child", return_value=draw.NO_CARD):
+            self.assertEqual(self.movie(library.find("crossfade")), "no graphics card")
+        self.assertWhole()
+
+    def test_no_graphics_card_is_asked_for_once(self):
+        with mock.patch.object(draw, "_child", return_value=draw.NO_CARD) as child:
+            self.movie(library.find("crossfade"))
+            self.assertEqual(self.movie(library.find("blur")), draw.NO_CARD)
+        self.assertEqual(child.call_count, 1)
+
+    def test_a_child_that_never_finishes_is_stopped(self):
+        with mock.patch.object(draw, "SECONDS_ALLOWED", 0.01):
+            self.assertIn("took longer", self.movie(library.find("crossfade")))
+        self.assertWhole()
+
+    def test_a_creators_broken_file_falls_back(self):
+        broken = dict(library.find("crossfade"), glsl="vec4 transition(vec2 uv) { return nonsense; }")
+        why = self.movie(broken)
+        if why == draw.NO_CARD:
+            self.skipTest("needs a graphics card")
+        self.assertIn("nonsense", why)
+        self.assertWhole()
+
+    def test_the_card_draws_the_style(self):
+        # A dip to white by its shader alone: its fallback here is a plain fade, which never gets near white.
+        why = self.movie(dict(library.find("dip-to-white"), fallback="fade"), 13)
+        if why == draw.NO_CARD:
+            self.skipTest("needs a graphics card")
+        self.assertIsNone(why)
+        self.assertWhole(13)
+        self.assertGreater(frames_of(self.out)[6].mean(), 200)
+
+    def test_a_long_rate_is_kept(self):
+        with mock.patch.object(draw, "_child", return_value=draw.NO_CARD):
+            for name in ("red", "blue"):
+                np.zeros((12, SIZE[1], SIZE[0], 4), np.uint8).tofile(self.root / name)
+            draw.movie(self.root / "red", self.root / "blue", library.find("crossfade"), SIZE, 30000 / 1001, 12, self.out)
+        rate = subprocess.run([_find_tool("ffprobe"), "-v", "error", "-show_entries", "stream=r_frame_rate", "-of", "csv=p=0",
+                               str(self.out)], capture_output=True, text=True, check=True).stdout.strip()
+        self.assertEqual(rate, "30000/1001")
 
 
 if __name__ == "__main__":
