@@ -1,0 +1,536 @@
+{
+  "source": "https://github.com/gl-transitions/gl-transitions",
+  "commit": "938f483816ad85bfb93d5ea20201e9be211f3d07",
+  "licence": "MIT (LICENSE), but InvertedPageCurl: BSD-3-Clause, in its own file",
+  "styles": {
+    "crossfade": {
+      "shader": "Fade",
+      "group": "simple",
+      "seconds": 0.5,
+      "fallback": "fade",
+      "sound": "none",
+      "tags": [
+        "calm",
+        "cinematic"
+      ],
+      "description": "One scene fades into the next"
+    },
+    "dip-to-black": {
+      "shader": "FadeColor",
+      "group": "simple",
+      "seconds": 0.6,
+      "fallback": "fadeblack",
+      "sound": "none",
+      "tags": [
+        "calm",
+        "cinematic"
+      ],
+      "description": "Down to black, then up into the next scene"
+    },
+    "dip-to-white": {
+      "shader": "FadeColor",
+      "params": {
+        "color": "vec4(1.0)"
+      },
+      "group": "simple",
+      "seconds": 0.6,
+      "fallback": "fadewhite",
+      "sound": "none",
+      "tags": [
+        "calm",
+        "cinematic"
+      ],
+      "description": "Up to white, then down into the next scene"
+    },
+    "blur": {
+      "shader": "DefocusBlur",
+      "group": "simple",
+      "seconds": 0.5,
+      "fallback": "hblur",
+      "sound": "none",
+      "tags": [
+        "calm"
+      ],
+      "description": "Goes out of focus and comes back in the next scene"
+    },
+    "film-dissolve": {
+      "shader": "FilmDissolve",
+      "group": "simple",
+      "seconds": 0.6,
+      "fallback": "fade",
+      "sound": "none",
+      "tags": [
+        "calm",
+        "cinematic"
+      ],
+      "description": "A dissolve as film does it, the bright parts going first"
+    },
+    "fade-through-grey": {
+      "shader": "FadeGrayscale",
+      "group": "simple",
+      "seconds": 0.6,
+      "fallback": "fadegrays",
+      "sound": "none",
+      "tags": [
+        "calm",
+        "cinematic"
+      ],
+      "description": "Colour drains out, then returns in the next scene"
+    },
+    "whip-left": {
+      "shader": "WhipPan",
+      "group": "whip",
+      "seconds": 0.35,
+      "fallback": "smoothleft",
+      "sound": "whoosh",
+      "tags": [
+        "energetic"
+      ],
+      "description": "The camera whips along and the picture streaks to the left"
+    },
+    "whip-right": {
+      "shader": "WhipPan",
+      "params": {
+        "direction": "vec2(1.0, 0.0)"
+      },
+      "group": "whip",
+      "seconds": 0.35,
+      "fallback": "smoothright",
+      "sound": "whoosh",
+      "tags": [
+        "energetic"
+      ],
+      "description": "The camera whips along and the picture streaks to the right"
+    },
+    "whip-up": {
+      "shader": "WhipTilt",
+      "params": {
+        "down": "true"
+      },
+      "group": "whip",
+      "seconds": 0.35,
+      "fallback": "smoothup",
+      "sound": "whoosh",
+      "tags": [
+        "energetic"
+      ],
+      "description": "The camera tilts fast and the picture streaks upwards"
+    },
+    "whip-down": {
+      "shader": "WhipTilt",
+      "group": "whip",
+      "seconds": 0.35,
+      "fallback": "smoothdown",
+      "sound": "whoosh",
+      "tags": [
+        "energetic"
+      ],
+      "description": "The camera tilts fast and the picture streaks downwards"
+    },
+    "whip-spin": {
+      "shader": "WhipSpin",
+      "group": "whip",
+      "seconds": 0.4,
+      "fallback": "radial",
+      "sound": "whoosh",
+      "tags": [
+        "energetic",
+        "playful"
+      ],
+      "description": "The picture spins into a blur and lands on the next scene"
+    },
+    "roll": {
+      "shader": "TangentMotionBlur",
+      "group": "whip",
+      "seconds": 0.45,
+      "fallback": "radial",
+      "sound": "whoosh",
+      "tags": [
+        "energetic"
+      ],
+      "description": "The camera rolls over, blurred, into the next scene"
+    },
+    "camera-shake": {
+      "shader": "CameraShake",
+      "group": "whip",
+      "seconds": 0.4,
+      "fallback": "fadefast",
+      "sound": "hit",
+      "tags": [
+        "energetic",
+        "tech"
+      ],
+      "description": "A hard jolt, with the colours split, then the next scene"
+    },
+    "zoom-blur": {
+      "shader": "CrossZoom",
+      "group": "zoom",
+      "seconds": 0.45,
+      "fallback": "zoomin",
+      "sound": "whoosh",
+      "tags": [
+        "energetic",
+        "cinematic"
+      ],
+      "description": "A blurred rush forward out of one scene and into the next"
+    },
+    "zoom-through": {
+      "shader": "SimpleZoom",
+      "group": "zoom",
+      "seconds": 0.45,
+      "fallback": "zoomin",
+      "sound": "whoosh",
+      "tags": [
+        "energetic"
+      ],
+      "description": "Flies into the middle of the picture and out in the next scene"
+    },
+    "fisheye": {
+      "shader": "Fisheye",
+      "group": "zoom",
+      "seconds": 0.5,
+      "fallback": "zoomin",
+      "sound": "whoosh",
+      "tags": [
+        "playful",
+        "energetic"
+      ],
+      "description": "The picture bulges like a fisheye lens as one scene becomes the next"
+    },
+    "warp-speed": {
+      "shader": "WarpSpeed",
+      "group": "zoom",
+      "seconds": 0.6,
+      "fallback": "zoomin",
+      "sound": "riser",
+      "tags": [
+        "tech",
+        "energetic"
+      ],
+      "description": "Stars streak out from the middle, as at light speed"
+    },
+    "push-left": {
+      "shader": "DirectionalEased",
+      "params": {
+        "direction": "vec2(1.0, 0.0)"
+      },
+      "group": "slide",
+      "seconds": 0.45,
+      "fallback": "slideleft",
+      "sound": "whoosh",
+      "tags": [
+        "playful"
+      ],
+      "description": "The next scene pushes this one out to the left"
+    },
+    "push-right": {
+      "shader": "DirectionalEased",
+      "params": {
+        "direction": "vec2(-1.0, 0.0)"
+      },
+      "group": "slide",
+      "seconds": 0.45,
+      "fallback": "slideright",
+      "sound": "whoosh",
+      "tags": [
+        "playful"
+      ],
+      "description": "The next scene pushes this one out to the right"
+    },
+    "push-up": {
+      "shader": "DirectionalEased",
+      "params": {
+        "direction": "vec2(0.0, -1.0)"
+      },
+      "group": "slide",
+      "seconds": 0.45,
+      "fallback": "slideup",
+      "sound": "whoosh",
+      "tags": [
+        "playful"
+      ],
+      "description": "The next scene pushes this one out at the top"
+    },
+    "push-down": {
+      "shader": "DirectionalEased",
+      "group": "slide",
+      "seconds": 0.45,
+      "fallback": "slidedown",
+      "sound": "whoosh",
+      "tags": [
+        "playful"
+      ],
+      "description": "The next scene pushes this one out at the bottom"
+    },
+    "lens-push-left": {
+      "shader": "LensPush",
+      "group": "slide",
+      "seconds": 0.45,
+      "fallback": "smoothleft",
+      "sound": "whoosh",
+      "tags": [
+        "energetic",
+        "cinematic"
+      ],
+      "description": "A push to the left, bent and blurred as through a lens"
+    },
+    "lens-push-right": {
+      "shader": "LensPush",
+      "params": {
+        "direction": "vec2(1.0, 0.0)"
+      },
+      "group": "slide",
+      "seconds": 0.45,
+      "fallback": "smoothright",
+      "sound": "whoosh",
+      "tags": [
+        "energetic",
+        "cinematic"
+      ],
+      "description": "A push to the right, bent and blurred as through a lens"
+    },
+    "stretch-slide": {
+      "shader": "StretchSlide",
+      "group": "slide",
+      "seconds": 0.45,
+      "fallback": "slideleft",
+      "sound": "whoosh",
+      "tags": [
+        "playful"
+      ],
+      "description": "The picture stretches as it slides away and springs back"
+    },
+    "echo-slide": {
+      "shader": "EchoSlide",
+      "group": "slide",
+      "seconds": 0.5,
+      "fallback": "slideleft",
+      "sound": "whoosh",
+      "tags": [
+        "playful",
+        "tech"
+      ],
+      "description": "The next scene slides in with ghosts of itself behind it"
+    },
+    "slices": {
+      "shader": "ParallaxSlices",
+      "group": "slide",
+      "seconds": 0.6,
+      "fallback": "hlslice",
+      "sound": "whoosh",
+      "tags": [
+        "playful",
+        "tech"
+      ],
+      "description": "The next scene slides in as strips at different speeds"
+    },
+    "light-streaks": {
+      "shader": "LightStreaks",
+      "group": "light",
+      "seconds": 0.5,
+      "fallback": "fadewhite",
+      "sound": "whoosh",
+      "tags": [
+        "cinematic",
+        "tech"
+      ],
+      "description": "Bright parts stretch into blue streaks across the picture"
+    },
+    "light-sweep": {
+      "shader": "LightWipe",
+      "group": "light",
+      "seconds": 0.6,
+      "fallback": "wiperight",
+      "sound": "whoosh",
+      "tags": [
+        "cinematic"
+      ],
+      "description": "A bar of warm light sweeps across and leaves the next scene"
+    },
+    "lens-flare": {
+      "shader": "LensFlare",
+      "group": "light",
+      "seconds": 0.7,
+      "fallback": "fadewhite",
+      "sound": "riser",
+      "tags": [
+        "cinematic"
+      ],
+      "description": "A lens flare crosses, blooms, and clears to the next scene"
+    },
+    "light-rays": {
+      "shader": "LightRays",
+      "group": "light",
+      "seconds": 0.7,
+      "fallback": "fadewhite",
+      "sound": "riser",
+      "tags": [
+        "cinematic",
+        "calm"
+      ],
+      "description": "Warm rays burst from the bright parts, then the next scene"
+    },
+    "bloom": {
+      "shader": "BloomDissolve",
+      "group": "light",
+      "seconds": 0.6,
+      "fallback": "fadewhite",
+      "sound": "riser",
+      "tags": [
+        "cinematic",
+        "calm"
+      ],
+      "description": "The bright parts glow over the picture and clear to the next scene"
+    },
+    "bokeh": {
+      "shader": "BokehDissolve",
+      "group": "light",
+      "seconds": 0.7,
+      "fallback": "hblur",
+      "sound": "none",
+      "tags": [
+        "calm",
+        "cinematic"
+      ],
+      "description": "Goes soft with discs of light, and comes back in the next scene"
+    },
+    "overexposure": {
+      "shader": "Overexposure",
+      "group": "light",
+      "seconds": 0.6,
+      "fallback": "fadewhite",
+      "sound": "none",
+      "tags": [
+        "cinematic"
+      ],
+      "description": "The picture burns bright as it dissolves"
+    },
+    "film-strip": {
+      "shader": "FilmStrip",
+      "group": "texture",
+      "seconds": 0.6,
+      "fallback": "slideup",
+      "sound": "click",
+      "tags": [
+        "playful",
+        "cinematic"
+      ],
+      "description": "The film strip rolls on to the next frame, its holes showing"
+    },
+    "slide-projector": {
+      "shader": "SlideProjector",
+      "group": "texture",
+      "seconds": 0.7,
+      "fallback": "slidedown",
+      "sound": "click",
+      "tags": [
+        "playful"
+      ],
+      "description": "A slide projector drops the next slide in"
+    },
+    "paper-tear": {
+      "shader": "PaperTear",
+      "group": "texture",
+      "seconds": 0.7,
+      "fallback": "wiperight",
+      "sound": "texture",
+      "tags": [
+        "playful"
+      ],
+      "description": "The picture tears like paper, with the next scene under it"
+    },
+    "ink": {
+      "shader": "InkBleed",
+      "group": "texture",
+      "seconds": 0.8,
+      "fallback": "circleopen",
+      "sound": "texture",
+      "tags": [
+        "calm",
+        "cinematic"
+      ],
+      "description": "The next scene bleeds in like ink on paper"
+    },
+    "halftone": {
+      "shader": "Halftone",
+      "group": "texture",
+      "seconds": 0.6,
+      "fallback": "dissolve",
+      "sound": "texture",
+      "tags": [
+        "playful"
+      ],
+      "description": "Printed dots grow and become the next scene"
+    },
+    "vhs": {
+      "shader": "VhsTracking",
+      "group": "texture",
+      "seconds": 0.5,
+      "fallback": "pixelize",
+      "sound": "texture",
+      "tags": [
+        "playful",
+        "tech"
+      ],
+      "description": "A worn tape loses its tracking between the scenes"
+    },
+    "glitch": {
+      "shader": "GlitchMemories",
+      "group": "texture",
+      "seconds": 0.4,
+      "fallback": "fadefast",
+      "sound": "texture",
+      "tags": [
+        "tech",
+        "energetic"
+      ],
+      "description": "The colours split apart for a moment as the scenes change"
+    },
+    "reeded-glass": {
+      "shader": "ReededGlass",
+      "group": "texture",
+      "seconds": 0.6,
+      "fallback": "hblur",
+      "sound": "whoosh",
+      "tags": [
+        "calm",
+        "tech"
+      ],
+      "description": "A pane of ribbed glass passes over to the next scene"
+    },
+    "heat-haze": {
+      "shader": "HeatHaze",
+      "group": "texture",
+      "seconds": 0.7,
+      "fallback": "dissolve",
+      "sound": "none",
+      "tags": [
+        "calm"
+      ],
+      "description": "The picture shimmers like hot air and settles as the next scene"
+    },
+    "snapshot": {
+      "shader": "Snapshot",
+      "group": "texture",
+      "seconds": 0.7,
+      "fallback": "slidedown",
+      "sound": "click",
+      "tags": [
+        "playful"
+      ],
+      "description": "A flash, and the scene drops away as a printed photo"
+    },
+    "iris": {
+      "shader": "CircleOpen",
+      "group": "texture",
+      "seconds": 0.6,
+      "fallback": "circleopen",
+      "sound": "none",
+      "tags": [
+        "playful",
+        "cinematic"
+      ],
+      "description": "The next scene opens out from a soft circle in the middle"
+    }
+  }
+}

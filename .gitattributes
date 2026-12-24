@@ -1,1 +1,3 @@
 library/type/fonts/** -text
+# As the collection has them, byte for byte
+library/transitions/shaders/** -text
