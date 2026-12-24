@@ -9,7 +9,7 @@
   "properties": {
     "schema_version": {
       "type": "string",
-      "const": "0.4.0"
+      "const": "0.5.0"
     },
     "project": {
       "type": "object",
@@ -46,7 +46,7 @@
         "id": { "type": "string", "minLength": 1 },
         "type": {
           "type": "string",
-          "enum": ["video", "screen", "broll", "graphics", "captions", "audio"]
+          "enum": ["video", "screen", "broll", "graphics", "transitions", "captions", "audio"]
         },
         "clips": {
           "type": "array",
@@ -117,8 +117,8 @@
         "style": { "type": "string", "description": "The type style a `type` clip is drawn in, by name: one of the library's (library/type/styles.json) or of its video's project's own (projects/<slug>/type.json). frameflow when absent." },
         "generator": {
           "type": "string",
-          "enum": ["hyperframes", "remotion", "type"],
-          "description": "What makes a clip that has no source: type draws its text with Frameflow's type library, in its style and its generator_params' layout (title, lower, lower_third or product), place, size, subtitle and price; hyperframes renders the HyperFrames project folder in its generator_params' composition, and nothing else. Once made, the clip has its file as its source."
+          "enum": ["hyperframes", "remotion", "type", "transition"],
+          "description": "What makes a clip that has no source: type draws its text with Frameflow's type library, in its style and its generator_params' layout (title, lower, lower_third or product), place, size, subtitle and price; hyperframes renders the HyperFrames project folder in its generator_params' composition, and nothing else; transition draws the change from one scene to the next, in the style its generator_params name, over a cut at its middle, an even number of frames long. Once made, the clip has its file as its source."
         },
         "generator_params": { "type": "object" }
       }

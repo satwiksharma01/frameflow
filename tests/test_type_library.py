@@ -897,7 +897,7 @@ class ClipsTest(unittest.TestCase):
         self.addCleanup(no_kit.stop)
 
     def ir(self, *clips):
-        return {"schema_version": "0.4.0",
+        return {"schema_version": "0.5.0",
                 "project": {"name": "t", "width": 192, "height": 108, "fps": 30, "source_frame_rate_mode": "cfr"},
                 "tracks": [{"id": "Graphics", "type": "graphics", "clips": list(clips)}]}
 

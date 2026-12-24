@@ -135,12 +135,12 @@ class TestIRVersion(unittest.TestCase):
             validate(ir, "ir")
         message = str(cm.exception)
         self.assertIn("0.1.0", message)
-        self.assertIn("0.4.0", message)
+        self.assertIn("0.5.0", message)
         self.assertIn("Rebuild", message)
 
     def test_a_newer_project_says_to_update_frameflow(self):
         ir = copy.deepcopy(VALID_IR)
-        ir["schema_version"] = "0.5.0"
+        ir["schema_version"] = "0.6.0"
         with self.assertRaises(ValidationError) as cm:
             validate(ir, "ir")
         self.assertIn("newer", str(cm.exception))
@@ -175,13 +175,31 @@ class TestIRVersion(unittest.TestCase):
                 {"id": "clip1", "source": "C:/graphics/words.mov", "source_in": 0.0, "source_out": 1.0,
                  "timeline_start": 0.0, "timeline_duration": 1.0, "generator": "hyperframes", "text": "MEET IT"}]}]
         validate(ir, "ir")
-        self.assertEqual(ir["schema_version"], "0.4.0")
+        self.assertEqual(ir["schema_version"], "0.5.0")
         overlay, title, caption = (t["clips"][0] for t in ir["tracks"][1:])
         self.assertEqual(overlay, composition)
         self.assertEqual(title, {"id": "clip1", "timeline_start": 0.0, "timeline_duration": 2.0, "generator": "type",
                                  "style": "frameflow", "text": "Hook", "generator_params": {"layout": "title"}})
         self.assertEqual((caption["generator"], caption["style"], caption["source"]),
                          ("type", "frameflow", "C:/graphics/words.mov"))
+
+    def test_a_0_4_0_project_moves_up_unchanged(self):
+        ir = copy.deepcopy(VALID_IR)
+        ir["schema_version"] = "0.4.0"
+        ir["tracks"].append({"id": "Overlay", "type": "graphics", "clips": [
+            {"id": "clip1", "timeline_start": 0.0, "timeline_duration": 2.0, "generator": "hyperframes",
+             "generator_params": {}}]})
+        before = copy.deepcopy(ir)
+        validate(ir, "ir")
+        self.assertEqual(ir, {**before, "schema_version": "0.5.0"})
+
+    def test_a_transition_over_a_cut_is_valid(self):
+        ir = copy.deepcopy(VALID_IR)
+        ir["schema_version"] = "0.5.0"
+        ir["tracks"].append({"id": "Transitions", "type": "transitions", "clips": [
+            {"id": "clip1", "timeline_start": 1.0, "timeline_duration": 0.4, "generator": "transition",
+             "generator_params": {"style": "whip-left"}}]})
+        validate(ir, "ir")
 
 
 class TestMoves(unittest.TestCase):
@@ -212,11 +230,11 @@ class TestMoves(unittest.TestCase):
         with self.assertRaises(ValidationError):
             validate(ir, "ir")
 
-    def test_a_0_2_0_ir_migrates_to_0_4_0(self):
+    def test_a_0_2_0_ir_migrates_to_0_5_0(self):
         ir = copy.deepcopy(VALID_IR)
         ir["schema_version"] = "0.2.0"
         validate(ir, "ir")
-        self.assertEqual(ir["schema_version"], "0.4.0")
+        self.assertEqual(ir["schema_version"], "0.5.0")
 
     def test_a_0_2_0_sidecar_migrates_and_edit_still_reads_it(self):
         import json
@@ -234,7 +252,7 @@ class TestMoves(unittest.TestCase):
             old["schema_version"] = "0.2.0"
             write_sidecar(osp, old)
             after = parse_osp(osp)
-        self.assertEqual(after["schema_version"], "0.4.0")
+        self.assertEqual(after["schema_version"], "0.5.0")
         self.assertEqual({**after, "project": {**after["project"], "name": None}},
                          {**before, "project": {**before["project"], "name": None}})
 

@@ -350,6 +350,13 @@ def frames(ir: dict, jobs: list[dict]) -> None:
                 Path(job["out"]).write_bytes(drawn.read_bytes())
 
 
+def raw(ir: dict, first: int, last: int, tracks: list[str], out: Path) -> Path:
+    """The frames `first` to `last` (counted from 1) of the chosen tracks over black, as raw RGBA."""
+    _run(["-map", "[out]", "-frames:v", str(last - first + 1), "-pix_fmt", "rgba", "-f", "rawvideo", str(out)],
+         _graph(ir, (ir["project"]["width"], ir["project"]["height"]), tracks, (first, last)))
+    return out
+
+
 def sound(ir: dict, out: Path | str, track: str | None = None, rate: int = 48000, mono: bool = False) -> Path:
     """A WAV of every track's sound mixed, or one track's alone, as long as the video."""
     _run(["-map", "[aout]", "-c:a", "pcm_s16le", str(out)], _sound_graph(ir, track, rate, mono))

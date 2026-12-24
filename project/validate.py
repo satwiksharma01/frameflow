@@ -48,7 +48,7 @@ _EPSILON = 1e-4
 # value, so a document at any other version describes fields that may not mean
 # what this validator thinks they mean - which is why it is refused rather
 # than coerced.
-IR_SCHEMA_VERSION = "0.4.0"
+IR_SCHEMA_VERSION = "0.5.0"
 
 
 class ValidationError(Exception):
@@ -73,6 +73,7 @@ def _check_ir_version(ir: dict) -> None:
     0.4.0 draws text with Frameflow's type library, leaving HyperFrames only
     compositions: a HyperFrames clip without one becomes a `type` clip, in
     the frameflow style unless it has a style, keeping its source if it has one.
+    0.5.0 adds transitions, which an older document never has.
     """
     found = ir.get("schema_version")
     if found in ("0.2.0", "0.3.0"):
@@ -82,6 +83,8 @@ def _check_ir_version(ir: dict) -> None:
                 if clip.get("generator") == "hyperframes" and not clip.get("generator_params", {}).get("composition"):
                     clip["generator"] = "type"
                     clip.setdefault("style", "frameflow")
+    if found == "0.4.0":
+        ir["schema_version"] = found = IR_SCHEMA_VERSION
     if found is None or found == IR_SCHEMA_VERSION:
         return                      # absent is the schema's problem, not ours
 
