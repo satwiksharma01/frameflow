@@ -1163,6 +1163,65 @@ class TestTransitions(unittest.TestCase):
         self.assertEqual(self.over(self.ir(*board["scenes"])), [("vhs", 16)])
 
 
+class TestChoices(unittest.TestCase):
+    """What a storyboard has to say of every cut and every picture scene, and how much of it may be styled."""
+
+    @staticmethod
+    def board(*styles: str | None) -> dict:
+        """A held picture scene, then one for each style."""
+        scene = {"visual": {"type": "asset", "path": "shot.png"}, "duration": 2.0, "reason": "r", "moves": []}
+        return {"script": "s", "scenes": [scene] + [
+            dict(scene, **({"transition": {"style": style}} if style else {})) for style in styles]}
+
+    def test_every_cut_and_every_picture_scene_answered_is_nothing_wrong(self):
+        board = self.board("cut", "crossfade", "whip-left", "cut")
+        board["scenes"].append({"visual": {"type": "title", "text": "Shop now"}, "duration": 2.0, "reason": "r",
+                                "transition": {"style": "dip-to-black"}})       # a title does not say its moves
+        validate(board, "storyboard")
+        self.assertEqual(produce.check_choices(board, None), [])
+
+    def test_a_cut_not_answered(self):
+        self.assertEqual(produce.check_choices(self.board("cut", None), None),
+                         ['scene 3: say how it is cut to: "cut", or a transition'])
+
+    def test_a_transition_into_the_first_scene(self):
+        board = self.board("cut")
+        board["scenes"][0]["transition"] = {"style": "cut"}
+        self.assertEqual(produce.check_choices(board, None),
+                         ["scene 1: nothing comes before it, so it has no transition"])
+
+    def test_a_picture_scene_that_does_not_say_its_moves(self):
+        for visual in ({"type": "asset", "path": "shot.png"},
+                       {"type": "footage", "source": "talk.mp4", "start": 1.0, "end": 3.0}):
+            board = self.board("cut", "cut")
+            board["scenes"][2]["visual"] = visual
+            del board["scenes"][2]["moves"]
+            with self.subTest(visual["type"]):
+                self.assertEqual(produce.check_choices(board, None),
+                                 ["scene 3: say how its camera moves; an empty list holds it still"])
+
+    def test_too_many_styled_ones(self):
+        self.assertEqual(produce.check_choices(self.board(*["whip-left"] * 5, "cut", "crossfade", "cut"), None),
+                         ['5 styled transitions in 8 cuts; at most 2, so make the others "cut" or a simple one'])
+        self.assertEqual(produce.check_choices(self.board("whip-left"), None), [])      # one is always allowed
+
+    def test_a_third_kind(self):
+        self.assertEqual(produce.check_choices(self.board("whip-left", "vhs", "bloom", *["cut"] * 9), None),
+                         ["3 kinds of styled transition (whip-left, vhs, bloom); at most 2 in a video"])
+
+    def test_the_directions_signature_move_may_repeat(self):
+        board = self.board(*["whip-left"] * 5, "cut", "cut", "cut")
+        self.assertEqual(produce.check_choices(board, None, "A whip left on every outfit change"), [])
+        ink = self.board(*["ink"] * 5, "cut", "cut", "cut")
+        self.assertEqual(len(produce.check_choices(ink, None, "A long drink, sinking")), 1)    # a word, not letters
+
+    def test_a_build_says_what_is_not_answered_once_any_cut_is(self):
+        TestTransitions.setUp(self)
+        board = self.board("cut", None)
+        self.assertIn("    ! scene 3: say how it is cut to", TestBuildingTheProject._built(self, self.inputs, board))
+        self.assertNotIn("say how", TestBuildingTheProject._built(self, self.inputs, self.board(None, None)))
+
+
 class TestCuttingToTheBeat(unittest.TestCase):
     GRID = [round(0.1 + 0.5 * k, 6) for k in range(60)]     # 120 BPM from 0.1 s, every beat on a frame
 
@@ -1395,6 +1454,18 @@ class TestDirectionInProduce(unittest.TestCase):
             self.assertIn(f"- `{name}`: {style['description']} ({', '.join(style['tags'])})", request)
         self.assertIn("Put a world's held title in `labels`", request)
 
+    def test_the_request_asks_for_a_transition_at_every_cut_and_a_move_in_every_scene(self):
+        request = produce.storyboard_request(self.video).read_text(encoding="utf-8")
+        self.assertNotIn("no moves unless the brief asks", request)
+        self.assertLess(request.index("## Type"), request.index("## Transitions"))
+        self.assertLess(request.index("## Transitions"), request.index("## How"))
+        for name, entry in produce.transitions.load().items():
+            self.assertIn(f"- `{name}` ({entry['group']}, {entry['seconds']:g} s): {entry['description']} "
+                          f"({', '.join(entry['tags'])})\n", request)
+        self.assertIn("- `whip-left` (whip, 0.35 s): ", request)
+        self.assertIn('Every scene after the first says how it is cut to, in `transition`: `{"style": "cut"}`', request)
+        self.assertIn("says its `moves`; an empty list holds it still.", request)
+
     def test_a_world_type_reaches_the_direction_and_the_request(self):
         projects.new("p", "P")
         (self.root / "projects" / "p" / "worlds" / "care-label.md").write_text(
@@ -1424,7 +1495,7 @@ class TestDirectionInProduce(unittest.TestCase):
             self.assertIn(word, request)
         self.assertIn("never the same move on every cut", request)
         self.assertIn("where the direction's Camera or Signature move asks", request)
-        self.assertIn("no moves unless the brief asks for them", request)
+        self.assertIn("or where a moment earns it.", request)
 
     def test_direction_is_refused_before_the_brief_is_confirmed(self):              # Review Focus 2
         (self.video / produce.BRIEF_FILE).write_text(json.dumps(dict(BRIEF, open_questions=["Price?"])),

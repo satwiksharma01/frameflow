@@ -228,6 +228,13 @@ class TestDirectionStep(unittest.TestCase):
         request = (self.video / "direction" / "request.md").read_text(encoding="utf-8")
         self.assertIn("ask the creator what quality is missing", request)
 
+    def test_the_hand_may_use_camera_moves_and_transitions_by_name(self):
+        self._to_hand()
+        request = (self.video / "direction" / "hand_request.md").read_text(encoding="utf-8")
+        self.assertNotIn("No zooms, ramps", request)
+        self.assertIn("whip-left", request)
+        self.assertIn("No sound effects yet.", request)
+
     def test_a_plain_reroll_without_a_project_rolls_the_candidates_left(self):
         alone = {**self.inputs, "project": None}
         _write(self.video / "inputs.json", alone)

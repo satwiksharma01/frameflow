@@ -226,7 +226,8 @@ class TestSummary(unittest.TestCase):
 PLAN = {"title": "Notes ad", "format": "product ad", "aspect": "9:16", "target_seconds": 4, "audience": "students",
         "tone": "bright", "summary": "A type-only ad.", "mode": "show", "open_questions": ["What is the app called?"]}
 TITLES = {"script": "s", "scenes": [{"visual": {"type": "title", "text": "Notes, fast"}, "duration": 2.0, "reason": "r"},
-                                    {"visual": {"type": "title", "text": "Try it today"}, "duration": 2.0, "reason": "r"}]}
+                                    {"visual": {"type": "title", "text": "Try it today"}, "duration": 2.0, "reason": "r",
+                                     "transition": {"style": "cut"}}]}
 NOTE_APP = dict(GOOD, id="note-app", prompt="A 4-second ad for a note-taking app, in type only", mode="show",
                 format="product-ad", material=[])
 

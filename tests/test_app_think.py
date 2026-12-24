@@ -639,12 +639,33 @@ class TestTheStoryboard(_Plan):
                               "duration": 20.0, "folder": "f"}]
         (self.folder / produce.INPUTS_FILE).write_text(json.dumps(inputs), encoding="utf-8")
         span = {"visual": {"type": "footage", "source": "talk.mp4", "start": 2.0, "end": 2.5}, "reason": "r"}
-        too_long = {"script": "s", "scenes": [dict(span, narration="Far too long to say in half a second")]}
+        too_long = {"script": "s", "scenes": [dict(span, narration="Far too long to say in half a second", moves=[])]}
         thinker = StandInThinker([too_long, BOARD])
         app_think.approve(self.folder, thinker)
         self.assertEqual(len(thinker.asked), 2)
         self.assertIn("scene 1: the narration needs 1.5s but the footage span is 0.5s", thinker.asked[1][1])
         self.assertEqual(self.stored(produce.STORYBOARD_FILE), BOARD)
+
+    def test_a_cut_not_answered_costs_a_fix_round_unless_the_signature_move_covers_it(self):
+        self.started(PLAN)
+        def board(*styles):
+            return {"script": "s", "scenes": [TITLE] + [
+                dict(TITLE, **({"transition": {"style": style}} if style else {})) for style in styles]}
+        thinker = StandInThinker([board(None), board("cut")])
+        app_think.approve(self.folder, thinker)
+        self.assertEqual(len(thinker.asked), 2)
+        self.assertIn('scene 2: say how it is cut to: "cut", or a transition', thinker.asked[1][1])
+        self.assertEqual(self.stored(produce.STORYBOARD_FILE), board("cut"))
+        whips = board("whip-left", "whip-left")
+        thinker = StandInThinker([whips, board("cut")])
+        app_think.write_storyboard(self.folder, PLAN, thinker)
+        self.assertEqual(len(thinker.asked), 2)
+        (self.folder / "direction.json").write_text(json.dumps({
+            "name": "Care label", "thesis": "t", "own_world": "o", "story": "s", "first_two_seconds": "f",
+            "signature_move": "A whip left on every outfit change.", "source": {"kind": "pin"}, "seed": None,
+            "pinned": True}), encoding="utf-8")
+        thinker = StandInThinker([whips])
+        self.assertEqual(app_think.write_storyboard(self.folder, PLAN, thinker)[0], whips)
 
     def test_composition_files_are_written_inside_the_video(self):
         self.started(PLAN)

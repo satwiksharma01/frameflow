@@ -490,6 +490,16 @@ Write the video scene by scene to `{(folder / STORYBOARD_FILE).as_posix()}`, mat
         f"- `{name}`: {style['description']} ({', '.join(style['tags'])})"
         for name, style in styles.load(inputs.get("project")).items())
         + "\n\nLeave `type` out for `frameflow`. Put a world's held title in `labels`. An overlay is for layouts.\n")
+    parts.append("## Transitions\n\n" + "\n".join(
+        f"- `{name}` ({entry['group']}, {entry['seconds']:g} s): {entry['description']} ({', '.join(entry['tags'])})"
+        for name, entry in transitions.load(inputs.get("project")).items())
+        + """
+
+Every scene after the first says how it is cut to, in `transition`: `{"style": "cut"}`, or a style with optional \
+`seconds`. A plain cut is right for nearly every cut. A crossfade is for time passing, a dip for a new chapter, a whip \
+or a zoom for a burst of energy, light or texture for a world that has it. At most one cut in four is styled, with at \
+most two kinds in a video. None goes where B-roll plays across the cut or a word is being said over it.
+""")
     parts.append(f"""## How
 
 - Open with a hook in the first two seconds, and end on the call to action from the brief.
@@ -497,7 +507,7 @@ Write the video scene by scene to `{(folder / STORYBOARD_FILE).as_posix()}`, mat
 {length_note}- Narration is read by a voice on this machine: {', '.join(voices) or 'none installed'}. Write it to be heard: short sentences, no symbols.
 {facts_note}- Use the creator's own footage and assets wherever they fit; a `title` scene or a HyperFrames `composition` covers what they did not provide.
 {generated_note}{brand_note}{music_note}{look_note}- For a reel or a short, set `spoken_captions` to true unless the brief says otherwise: what is said pops in word by word. A scene's own `caption` replaces them for that scene.
-- A scene over footage or a clip can carry `moves`: a `punch` in at a moment (`at`, words said or seconds, `zoom`, `until`), a slow `push` in or `pull` out (`zoom`, `from`, `to`; an image takes these two), and a speed `ramp` (`speed`, `from`, `to`) on a clip nobody talks in. Use them where the direction's Camera or Signature move asks, or where a moment earns it; without a direction, no moves unless the brief asks for them. The signature move may repeat; any other is rare, and never the same move on every cut. `caption_style` puts the scenes' own captions where a world sets its type: a `place` and a `size`.
+- A scene over footage or a clip can carry `moves`: a `punch` in at a moment (`at`, words said or seconds, `zoom`, `until`), a slow `push` in or `pull` out (`zoom`, `from`, `to`; an image takes these two), and a speed `ramp` (`speed`, `from`, `to`) on a clip nobody talks in. Use them where the direction's Camera or Signature move asks, or where a moment earns it. Every scene showing footage, a clip or an image says its `moves`; an empty list holds it still. A slow push gives a still image or a held shot life, and a punch lands on the word that matters. The signature move may repeat; any other is rare, and never the same move on every cut. `caption_style` puts the scenes' own captions where a world sets its type: a `place` and a `size`.
 - When a product is named over footage or an image, give that scene a `product` card (its name, price and a line under it) with `when` set to the words that name it. A `lower_third` introduces a person on camera.
 - Over footage of the creator talking, cut away to their images and clips as `broll` where what is said matches what they show (look at each image); the recording keeps playing underneath.
 - For a video of more than about 12 scenes, group the scenes into `sections`, its chapters: each a short title and the number of its first scene.
@@ -603,6 +613,30 @@ def check_storyboard(board: dict, inputs: dict, present: frozenset[str] = frozen
 def _style(scene: dict) -> str:
     """The transition a scene opens with, or "cut"."""
     return scene.get("transition", {}).get("style", "cut")
+
+
+def check_choices(board: dict, slug: str | None, signature: str = "") -> list[str]:
+    """What a storyboard Frameflow asked for leaves unsaid about its cuts and camera, and where it styles too many
+    cuts. A style named in `signature`, the direction's signature move, may repeat. For one check_storyboard passes;
+    an older or hand-made storyboard may leave all of it out."""
+    problems, styled = [], []
+    for n, scene in enumerate(board["scenes"], start=1):
+        if n == 1 and "transition" in scene:
+            problems.append("scene 1: nothing comes before it, so it has no transition")
+        elif n > 1 and "transition" not in scene:
+            problems.append(f'scene {n}: say how it is cut to: "cut", or a transition')
+        elif n > 1 and (style := _style(scene)) != "cut" and transitions.styled(transitions.find(style, slug)):
+            styled.append(style)
+        if scene["visual"]["type"] in ("footage", "asset") and "moves" not in scene:
+            problems.append(f"scene {n}: say how its camera moves; an empty list holds it still")
+    styled = [s for s in styled if not re.search(rf"\b{re.escape(s.replace('-', ' '))}\b", signature, re.IGNORECASE)]
+    cuts, kinds = len(board["scenes"]) - 1, list(dict.fromkeys(styled))
+    if len(styled) > (most := max(1, cuts // 4)):
+        problems.append(f'{len(styled)} styled transitions in {cuts} cuts; at most {most}, so make the others "cut" '
+                        f"or a simple one")
+    if len(kinds) > 2:
+        problems.append(f"{len(kinds)} kinds of styled transition ({', '.join(kinds)}); at most 2 in a video")
+    return problems
 
 
 _NOT_MOVED = {"title": "a title", "composition": "a composition", "generated": "a generated picture or clip"}
@@ -1115,6 +1149,10 @@ def _build(folder: Path, open_it: bool, budget: float) -> Path:
         board, inputs, spent = generate.make_all(folder, board, inputs, brief["aspect"], budget)
         print(f"    spent about ${spent:.2f}")
 
+    if any("transition" in scene for scene in board["scenes"]):       # one that answers none was never asked
+        for problem in check_choices(board, inputs.get("project"), direction.signature(folder)):
+            print(f"    ! {problem}")
+
     first_cut._step("Recording the voiceover and preparing the pictures")
     spans, joins = [], None
     ir = build_ir(folder, board, brief, inputs, spans)
@@ -1434,7 +1472,7 @@ def main() -> None:
             else:
                 print(f"\nBuilt: {build(folder, args.open, args.budget)}")
     except (ProduceError, MediaError, TranscriptionError, first_cut.NoSpeechError, voiceover.VoiceError,
-            hyperframes.HyperFramesError, TypeLibraryError, ProfileError, generate.GenerateError,
+            hyperframes.HyperFramesError, TypeLibraryError, TransitionError, ProfileError, generate.GenerateError,
             reference.AgentVideoError, eyes.EyesError, projects.ProjectError, direction.DirectionError, vad.VadError,
             render.RenderError) as e:
         sys.exit(f"\n{e}")

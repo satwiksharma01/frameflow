@@ -16,6 +16,7 @@ from pathlib import Path
 
 from project import projects, run_record
 from project.projects import World
+from project.transitions import library as transitions
 from project.validate import ValidationError, load_schema, validate
 
 LIMIT_IN_CATALOG = 2        # challengers when a catalog world leads
@@ -204,7 +205,7 @@ python -m project.produce "{Path(folder).as_posix()}" --direction
 
 
 def _hand_request(folder: Path, brief: dict, framing: dict, lead, challengers: list[World], rolled: dict,
-                  st: dict) -> Path:
+                  st: dict, slug: str | None) -> Path:
     """The request for the hand: the lead and the challengers' files to read, and the rules for the cards."""
     work = Path(folder) / WORK
     if isinstance(lead, World):
@@ -253,8 +254,9 @@ chooses from.
   voice, caption system, cut rhythm, sound, recognisable with the content removed); `story`; `first_two_seconds`
   (exactly what is in frame, on screen and in the sound); `signature_move`; `honest_risk`.
 - **Only what the storyboard can say today:** which shots, in what order and how long; cuts on the beat or not; the
-  grade (a LUT); type as titles, cards and an overlay; captions on or off; the music's level. No zooms, ramps,
-  transitions or sound effects yet.
+  grade (a LUT); type as titles, cards and an overlay; captions on or off; the music's level; camera moves (a punch
+  in, a slow push or pull, a speed ramp on a clip nobody talks in); and transitions, by name:
+  {", ".join(f"`{name}`" for name in transitions.load(slug))}. No sound effects yet.
 - **Ids:** the lead's card is `lead` and the standard's `standard`; any other card's id is its `source`.
 - **Before writing, apply the calibration test** in `creative/calibration.md` to the lead.
 {chr(10).join(_register_lines(st))}
@@ -309,7 +311,8 @@ def advance(folder: Path, brief: dict, inputs: dict) -> tuple[str, Path | None]:
                 else next(c for c in doc["candidates"] if c["id"] == dealt["lead"]["id"]))
         challenged = f", challenged by {', '.join(dealt['challengers'])}" if dealt["challengers"] else ""
         return (f"Rolled (seed {rolled['seed']}): {dealt['lead']['id']} leads{challenged}.",
-                _hand_request(folder, brief, doc["framing"], lead, [by_id[c] for c in dealt["challengers"]], rolled, st))
+                _hand_request(folder, brief, doc["framing"], lead, [by_id[c] for c in dealt["challengers"]], rolled, st,
+                              slug))
     if not (work / "hand.json").is_file():
         return (f"Write {(work / 'hand.json').as_posix()} as {(work / 'hand_request.md').as_posix()} asks, then run "
                 f"--direction again.", None)
@@ -537,6 +540,12 @@ Then run `python -m project.produce "{folder.as_posix()}" --direction`.
 {_json_block(load_schema("direction"))}
 """, encoding="utf-8")
     return path
+
+
+def signature(folder: Path) -> str:
+    """The chosen direction's signature move; empty with no direction."""
+    path = Path(folder) / DIRECTION_FILE
+    return _read(path, "direction")["signature_move"] if path.is_file() else ""
 
 
 def storyboard_section(folder: Path) -> str:

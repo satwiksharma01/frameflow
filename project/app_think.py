@@ -37,7 +37,7 @@ import unicodedata
 from pathlib import Path, PureWindowsPath
 from typing import Callable, Iterable, Mapping
 
-from project import produce, research, run_record, storyboard_edit
+from project import direction, produce, research, run_record, storyboard_edit
 from project.thinkers import Thinker, ThinkError, _line, label, redact, thinker_from_env
 from project.validate import ValidationError, load_schema, validate
 
@@ -366,6 +366,7 @@ def write_storyboard(folder: Path, brief: dict, thinker: Thinker,
             return problems
         board, carried = _board(folder, answer)
         return (produce.check_storyboard(board, inputs, carried)
+                or produce.check_choices(board, inputs.get("project"), direction.signature(folder))
                 or produce.check_buildable(folder, board, brief, inputs))
 
     def check(answer: dict) -> list[str]:
