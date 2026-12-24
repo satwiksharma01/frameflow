@@ -571,17 +571,8 @@ def check_storyboard(board: dict, inputs: dict, present: frozenset[str] = frozen
         if section["from"] > len(board["scenes"]):
             problems.append(f"sections: {section['title']} starts at scene {section['from']}, "
                             f"but there are {len(board['scenes'])}")
-    try:
-        transitions.load(inputs.get("project"))
-        unknown = {style for scene in board["scenes"] if (style := _style(scene)) != "cut"
-                   and transitions.find(style, inputs.get("project")) is None}
-    except TransitionError as e:
-        problems.append(str(e))
-        unknown = set()
     for n, scene in enumerate(board["scenes"], start=1):
         visual, label = scene["visual"], f"scene {n} ({scene['visual']['type']})"
-        if _style(scene) in unknown:
-            problems.append(f"{label}: {_style(scene)!r} is not a transition")
         if visual["type"] == "footage":
             f = _match(visual["source"], inputs["footage"], "name")
             if f is None:
@@ -619,13 +610,20 @@ def check_choices(board: dict, slug: str | None, signature: str = "") -> list[st
     """What a storyboard Frameflow asked for leaves unsaid about its cuts and camera, and where it styles too many
     cuts. A style named in `signature`, the direction's signature move, may repeat. For one check_storyboard passes;
     an older or hand-made storyboard may leave all of it out."""
+    def draws_the_eye(style: str) -> bool:
+        try:
+            entry = transitions.find(style, slug)
+        except TransitionError:     # said by _transitions, as is a style there is not
+            return False
+        return entry is not None and transitions.styled(entry)
+
     problems, styled = [], []
     for n, scene in enumerate(board["scenes"], start=1):
         if n == 1 and "transition" in scene:
             problems.append("scene 1: nothing comes before it, so it has no transition")
         elif n > 1 and "transition" not in scene:
             problems.append(f'scene {n}: say how it is cut to: "cut", or a transition')
-        elif n > 1 and (style := _style(scene)) != "cut" and transitions.styled(transitions.find(style, slug)):
+        elif n > 1 and (style := _style(scene)) != "cut" and draws_the_eye(style):
             styled.append(style)
         if scene["visual"]["type"] in ("footage", "asset") and "moves" not in scene:
             problems.append(f"scene {n}: say how its camera moves; an empty list holds it still")
@@ -758,7 +756,13 @@ def _transitions(board: dict, spans: list[dict], ir: dict, inputs: dict,
         style = _style(scene)
         if style == "cut" or allowed == "none":
             continue
-        entry = transitions.find(style, inputs.get("project"))
+        try:
+            entry = transitions.find(style, inputs.get("project"))
+        except TransitionError as e:        # a creator's file takes a library name, so none can be told apart
+            return [], [str(e)]
+        if entry is None:
+            problems.append(f"scene {n}: {style!r} is not a transition")
+            continue
         if allowed == "simple" and transitions.styled(entry):
             continue
         beside = spans[n - 2:n]
@@ -1144,14 +1148,14 @@ def _build(folder: Path, open_it: bool, budget: float) -> Path:
     problems = check_storyboard(board, inputs)
     if problems:
         raise ProduceError(f"{folder / STORYBOARD_FILE} needs fixing:\n" + "\n".join(f"  {p}" for p in problems))
+    if any("transition" in scene for scene in board["scenes"]):       # one that answers none was never asked
+        for problem in check_choices(board, inputs.get("project"), direction.signature(folder)):
+            print(f"    ! {problem}")
     if any(scene["visual"]["type"] == "generated" for scene in board["scenes"]):
         first_cut._step(f"Making the generated pictures and clips (this video's cap: ${budget:.2f})")
         board, inputs, spent = generate.make_all(folder, board, inputs, brief["aspect"], budget)
         print(f"    spent about ${spent:.2f}")
 
-    if any("transition" in scene for scene in board["scenes"]):       # one that answers none was never asked
-        for problem in check_choices(board, inputs.get("project"), direction.signature(folder)):
-            print(f"    ! {problem}")
 
     first_cut._step("Recording the voiceover and preparing the pictures")
     spans, joins = [], None

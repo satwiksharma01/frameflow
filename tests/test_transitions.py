@@ -14,6 +14,7 @@ from project.media import _find_tool
 from project.transitions import LIBRARY_DIR, TransitionError, clips, draw, library
 from test_render import RenderCase, _clip, _ffmpeg, _ir, bar, card, counted, plain
 
+CHILD = draw._child         # tests put a stand-in in its place
 TAGS = {"calm", "energetic", "playful", "tech", "cinematic"}
 # `ffmpeg -h filter=xfade`, all but `custom`
 XFADES = set((
@@ -136,6 +137,7 @@ class TestDrawing(unittest.TestCase):
         self.root = Path(tmp.name)
         self.out = self.root / "out.mp4"
         self.addCleanup(setattr, draw, "_no_card", draw._no_card)
+        self.addCleanup(draw._slow.clear)
         draw._no_card = False
 
     def movie(self, entry: dict, count: int = 12) -> str | None:
@@ -314,6 +316,44 @@ class TestTheSidesOfACut(RenderCase):
             self.assertIsNone(self.made(proper)["why"])
         names = [Path(x["tracks"][-1]["clips"][0]["source"]).name for x in (simple, proper)]
         self.assertEqual(names[0], names[1].replace(".mp4", "-simple.mp4"))
+
+    def test_a_replaced_look_makes_a_new_one(self):                                      # Review Focus 5
+        lut, source = self.root / "warm.cube", plain(self.root / "red.mp4", "red")
+        def made(top: str) -> str:
+            lut.write_text("LUT_3D_SIZE 2\n" + f"{top}\n" * 8)
+            red = _clip("a", source, 0.0, 0.0, 1.0)
+            red["effects"] = [{"type": "lut", "params": {"path": lut.as_posix(), "intensity": 1.0}}]
+            ir = self.cut(red, self.blue)
+            self.made(ir)
+            return ir["tracks"][-1]["clips"][0]["source"]
+        self.assertNotEqual(made("1 1 1"), made("0.25 0.25 0.25"))
+
+    def test_a_style_that_ran_out_of_time_is_not_tried_again_in_that_build(self):
+        tried = []
+        ir = self.cut(self.blue | {"timeline_start": 0.0}, self.blue, self.blue | {"timeline_start": 2.0},
+                      self.blue | {"timeline_start": 3.0})
+        first = ir["tracks"][-1]["clips"][0]
+        ir["tracks"][-1]["clips"] = [first, {**first, "timeline_start": 2 - 5 / FPS},
+                                     {**first, "timeline_start": 3 - 5 / FPS, "generator_params": {"style": "blur"}}]
+        again = copy.deepcopy(ir)
+        draw._child = CHILD
+        with mock.patch.object(draw.subprocess, "run", side_effect=self.slow(tried)):
+            rows = clips.render_generated(ir, self.root, None, {})
+            self.assertEqual([r["why"] for r in rows], ["it took longer than 60 s to draw"] * 3)
+            self.assertEqual(len(tried), 2)         # crossfade once, and blur
+            clips.render_generated(again, self.root, None, {})
+            self.assertEqual(len(tried), 4)         # the next build looks again
+
+    @staticmethod
+    def slow(tried: list):
+        """subprocess.run, but the drawing child never finishes."""
+        run = subprocess.run
+        def one(command, *args, **kwargs):
+            if "project.transitions" not in command:
+                return run(command, *args, **kwargs)
+            tried.append(command)
+            raise subprocess.TimeoutExpired(command, 60)
+        return one
 
     def test_when_nothing_can_draw_it_the_cut_is_plain(self):
         for style, problem in (("crossfade", render.RenderError("no FFmpeg")), ("gone", None)):

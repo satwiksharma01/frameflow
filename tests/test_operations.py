@@ -462,10 +462,29 @@ class TestTransitionsAfterAnEdit(unittest.TestCase):
         self.assertEqual(move_transitions(before, after), {"moved": 0, "removed": 1})
         self.assertNotIn("Transitions", [t["id"] for t in after["tracks"]])
 
+    def test_one_the_creator_moved_stays_as_far_from_its_cut(self):
+        def moved():
+            before = self.over(ir((0, 4), (10, 14)), 4.0)
+            before["tracks"][1]["clips"][0]["timeline_start"] = 3.9        # three frames late
+            return before
+        self.assertEqual(self.after(moved(), op("remove", 1, 2)), ([3.1], {"moved": 1, "removed": 0}))
+        before = moved()
+        before["tracks"][1]["clips"][0]["timeline_start"] = 1.0             # nowhere near a cut
+        after = copy.deepcopy(before)
+        after["tracks"].append({"id": "Graphics", "type": "graphics", "clips": []})
+        self.assertEqual(move_transitions(before, after), {"moved": 0, "removed": 0})
+        self.assertEqual(after["tracks"][1], before["tracks"][1])
+
+    def test_a_card_over_a_title_scene_is_refused(self):
+        project = self.over(ir((0, 10)), titles=[(3.0, 5.0)])
+        problems = add_graphics(project, [{"at": 2.0, "duration": 2.5, "text": "Nomad", "reason": "r"}])
+        self.assertEqual(len(problems), 1, problems)
+        self.assertIn("it would overlap the graphic already at 3.00s", problems[0])
+
     def test_a_card_goes_on_graphics_not_among_the_titles(self):
         project = self.over(ir((0, 10)), titles=[(0.0, 2.0)])
         project["tracks"].pop()
-        self.assertEqual(add_graphics(project, [{"at": 1.0, "duration": 1.0, "text": "Nomad", "reason": "r"}]), [])
+        self.assertEqual(add_graphics(project, [{"at": 3.0, "duration": 1.0, "text": "Nomad", "reason": "r"}]), [])
         self.assertEqual([(t["id"], len(t["clips"])) for t in project["tracks"]],
                          [("V1", 1), ("Titles", 1), ("Graphics", 1)])
 

@@ -125,7 +125,8 @@ def _contains(said_tokens: list[str], phrase: str) -> bool:
 
 
 def _settle(scene: dict, folder: Path, inputs: dict) -> list[str]:
-    """A card or B-roll whose words the scene no longer says shows from its start instead."""
+    """A card or B-roll whose words the scene no longer says shows from its start instead. A move that its words or
+    its picture no longer allow goes."""
     tokens, notes = tokenize(said(scene, folder, inputs)), []
     for card in scene.get("cards", []):
         if "when" in card and not _contains(tokens, card["when"]):
@@ -135,6 +136,18 @@ def _settle(scene: dict, folder: Path, inputs: dict) -> list[str]:
         if "when" in b and not _contains(tokens, b["when"]):
             notes.append(f"B-roll {Path(b['path']).name} now shows from the start of the scene: "
                          f"“{b.pop('when')}” is not said in it any more.")
+    visual = scene["visual"]
+    asset = produce._match(visual["path"], inputs["assets"], "path") if visual["type"] == "asset" else None
+    for move in list(scene.get("moves", [])):
+        unsaid = next((v for k, v in move.items() if k != "move" and isinstance(v, str) and not _contains(tokens, v)), None)
+        if asset and asset["kind"] == "image" and move["move"] in ("punch", "ramp"):
+            why = "an image takes a push or a pull only"
+        elif unsaid:
+            why = f"“{unsaid}” is not said in the scene any more"
+        else:
+            continue
+        scene["moves"].remove(move)
+        notes.append(f"Its {move['move']} is gone: {why}.")
     return notes
 
 
@@ -268,6 +281,9 @@ def _change(board: dict, op: dict, folder: Path, inputs: dict, chosen: list[str]
             scene["broll"] = [{"path": entry["path"], "duration": round(visual["end"] - visual["start"], 3)}]
         else:
             scene["visual"] = {"type": "asset", "path": entry["path"]}
+            if entry["kind"] == "clip" and any(m["move"] == "ramp" for m in scene.get("moves", [])):
+                scene["moves"] = [m for m in scene["moves"] if m["move"] != "ramp"]
+                notes.append("Its ramp is gone: it was timed to the clip before.")
             if _needs_duration(scene, inputs) and "duration" not in scene and not scene.get("narration"):
                 scene["duration"] = 3.0
         notes += _settle(scene, folder, inputs)

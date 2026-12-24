@@ -24,6 +24,7 @@ def render_generated(ir: dict, folder: Path, slug: str | None, shots: dict[str, 
     which seconds each source cuts to a new shot. A row for each: `at`, the second of its cut, its `style`, and
     `why` it is only the simple version, or None. One that cannot be made at all is left out, so a plain cut."""
     fps, rows = ir["project"]["fps"], []
+    draw._slow.clear()
     for track in ir["tracks"]:
         for clip in [c for c in track["clips"] if c.get("generator") == "transition" and "source" not in c]:
             style = clip["generator_params"]["style"]
@@ -45,7 +46,9 @@ def _make(ir: dict, clip: dict, folder: Path, slug: str | None, shots: dict) -> 
     if entry is None:
         raise TransitionError(f"there is no transition {clip['generator_params']['style']!r}")
     project, sides = ir["project"], _sides(ir, clip, shots)
-    files = {c["source"] for side in sides for t in side["ir"]["tracks"] for c in t["clips"]}
+    shown = [c for side in sides for t in side["ir"]["tracks"] for c in t["clips"]]
+    files = {c["source"] for c in shown} | {e["params"]["path"] for c in shown for e in c.get("effects", [])
+                                            if e.get("params", {}).get("path")}
     digest = hashlib.sha256(json.dumps([VERSION, sides, [eyes.stamp(Path(f)) for f in sorted(files)], entry],
                                        sort_keys=True).encode()).hexdigest()[:16]
     proper, simple = folder / f"{digest}.mp4", folder / f"{digest}-simple.mp4"

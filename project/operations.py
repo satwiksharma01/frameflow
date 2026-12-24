@@ -341,7 +341,7 @@ def add_graphics(ir: dict, graphics: list[dict], style: str | None = None) -> li
             problems.append(f"{label}: {problem}")
             continue
         end = start + g["duration"]
-        clash = [c for c in track["clips"]
+        clash = [c for t in ir["tracks"] if t["id"] in ("Graphics", "Titles") for c in t["clips"]
                  if c["timeline_start"] < end and start < c["timeline_start"] + c["timeline_duration"]]
         if clash:
             problems.append(f"{label}: it would overlap the graphic already at "
@@ -435,9 +435,10 @@ def move_with_cut(before: dict, after: dict) -> dict[str, int]:
 
 
 def move_transitions(before: dict, after: dict) -> dict[str, int]:
-    """After an edit, move each transition to where the two scenes it was made from now meet. One whose scenes no
-    longer meet there, or that B-roll now plays across, goes: a plain cut. Changes `after` in place; returns how
-    many moved and went."""
+    """After an edit, move each transition to where the two scenes it was made from now meet, as far from the cut as
+    it was. One whose scenes no longer meet there, or that B-roll now plays across, goes: a plain cut. When the
+    scenes did not change, each stays where the creator has it. Changes `after` in place; returns how many moved
+    and went."""
     fps = after["project"]["fps"]
 
     def edges(ir: dict) -> tuple[list, list]:
@@ -453,6 +454,8 @@ def move_transitions(before: dict, after: dict) -> dict[str, int]:
 
     old_ends, old_starts = edges(before)
     ends, starts = edges(after)
+    unchanged = (ends, starts) == (old_ends, old_starts)
+    old_cuts = [at for at, _, _ in old_starts if any(abs(end - at) <= 1 for end, _, _ in old_ends)]
     covered = [(c["timeline_start"], c["timeline_start"] + c["timeline_duration"])
                for t in after["tracks"] if t["type"] == "broll" for c in t["clips"]]
     counts = {"moved": 0, "removed": 0}
@@ -460,19 +463,21 @@ def move_transitions(before: dict, after: dict) -> dict[str, int]:
         kept = []
         for clip in track["clips"]:
             half = round(clip["timeline_duration"] * fps) // 2
-            cut = round(clip["timeline_start"] * fps) + half
+            middle = round(clip["timeline_start"] * fps) + half
+            cut = min((at for at in old_cuts if abs(at - middle) <= half), key=lambda at: abs(at - middle), default=middle)
             out = {what for at, what, _ in old_ends if abs(at - cut) <= 1}
             into = {what for at, what, _ in old_starts if abs(at - cut) <= 1}
             # A scene cut down to less than its part of the transition would show what is no longer in the video.
             meet = [at for at, what, length in starts if what in into and length >= half
                     and any(abs(end - at) <= 1 and scene in out and rest >= half for end, scene, rest in ends)]
-            at = min(meet, key=lambda at: abs(at - cut), default=None)
-            if at is None or any(a < (at + half) / fps and (at - half) / fps < b for a, b in covered):
+            at = cut if unchanged else min(meet, key=lambda at: abs(at - cut), default=None)
+            start = None if at is None else round(clip["timeline_start"] * fps) + at - cut
+            if at is None or any(a < (start + 2 * half) / fps and start / fps < b for a, b in covered):
                 counts["removed"] += 1
                 continue
             if abs(at - cut) > 1:
                 counts["moved"] += 1
-                clip["timeline_start"] = round((at - half) / fps, 6)
+                clip["timeline_start"] = round(start / fps, 6)
             kept.append(clip)
         track["clips"] = sorted(kept, key=lambda c: c["timeline_start"])
         for n, clip in enumerate(track["clips"], start=1):

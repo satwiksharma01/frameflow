@@ -1025,19 +1025,23 @@ class TestTransitions(unittest.TestCase):
         self.assertIn(f"    ! {found[0]}; a plain cut instead\n", self.printed.getvalue())
         return found[0]
 
-    def test_an_unknown_transition_is_refused(self):
-        board = {"script": "s", "scenes": [self.scene(), self.scene("whoosh"), self.scene("cut")]}
-        self.assertEqual(produce.check_storyboard(board, self.inputs),
-                         ["scene 2 (asset): 'whoosh' is not a transition"])
+    def test_an_unknown_transition_is_a_plain_cut_and_refused_from_a_thinker(self):
+        self.assertEqual(self.refused(self.scene(), self.scene("whoosh"), self.scene("cut")),
+                         "scene 2: 'whoosh' is not a transition")
+        board = {"script": "s", "scenes": [self.scene(moves=[]), self.scene("whoosh", moves=[])]}
+        self.assertEqual(produce.check_choices(board, None), [])        # said once, by the build
 
-    def test_a_creators_file_that_takes_a_name_is_named_once(self):
+    def test_a_creators_file_that_takes_a_name_is_named_once_and_only_when_it_matters(self):
         with mock.patch.object(projects, "PROJECTS_DIR", self.folder):
             (self.folder / "mine" / "transitions").mkdir(parents=True)
             (self.folder / "mine" / "transitions" / "vhs.glsl").write_text("x")
-            board = {"script": "s", "scenes": [self.scene(), self.scene("crossfade"), self.scene("vhs")]}
-            found = produce.check_storyboard(board, dict(self.inputs, project="mine"))
-        self.assertEqual(len(found), 1, found)
-        self.assertIn("'vhs'", found[0])
+            inputs = dict(self.inputs, project="mine")
+            said = self.refused(self.scene(), self.scene("crossfade", moves=[]), self.scene("vhs"), inputs=inputs)
+            self.assertIn("'vhs'", said)
+            self.assertEqual(self.over(self.ir(self.scene(), self.scene("cut"), inputs=inputs)), [])
+            self.assertEqual(self.printed.getvalue(), "")
+            board = {"script": "s", "scenes": [self.scene(moves=[]), self.scene("vhs", moves=[])]}
+            self.assertEqual(produce.check_choices(board, "mine"), [])
 
     def test_a_transition_sits_over_its_cut_and_moves_nothing(self):
         plain = self.ir(self.scene(), self.scene(), self.scene())
@@ -1162,6 +1166,36 @@ class TestTransitions(unittest.TestCase):
         self.assertEqual([s.get("transition", {}).get("style") for s in board["scenes"]], ["whip-left", None, None, "vhs"])
         self.assertEqual(self.over(self.ir(*board["scenes"])), [("vhs", 16)])
 
+    def changed(self, inputs: dict, scene: dict, op: dict) -> tuple[list[str], dict]:
+        """The app's notes for a change to a one-scene storyboard, and the scene after it, which still builds."""
+        for name, document in (("inputs.json", inputs), ("brief.json", dict(BRIEF, aspect="16:9", fps=30)),
+                               ("storyboard.json", {"script": "s", "scenes": [scene]})):
+            (self.folder / name).write_text(json.dumps(document))
+        notes = storyboard_edit.apply(self.folder, {"number": 1, **op})
+        [scene] = json.loads((self.folder / "storyboard.json").read_text(encoding="utf-8"))["scenes"]
+        self.ir(scene, inputs=inputs)
+        return notes, scene
+
+    def test_a_move_on_words_changed_away_in_the_app_goes_with_a_note(self):         # Review Focus 2
+        inputs = self.talking((1.0, 1.4, " hello"), (1.5, 1.9, " brave"), (4.0, 4.4, " new"), (4.5, 4.9, " world"))
+        scene = {"visual": {"type": "footage", "source": "talk.wav", "start": 0.8, "end": 2.2}, "reason": "r",
+                 "moves": [{"move": "punch", "at": "brave"}, {"move": "push"}]}
+        notes, scene = self.changed(inputs, scene, {"op": "words", "words": "new world"})
+        self.assertEqual(notes, ["Its punch is gone: “brave” is not said in the scene any more."])
+        self.assertEqual(scene["moves"], [{"move": "push"}])
+
+    def test_moves_the_picture_put_in_cannot_carry_go_with_a_note(self):
+        walk, run = ({"path": f"C:/x/{name}.mp4", "kind": "clip", "duration": 9.0, "size": "1920x1080"}
+                     for name in ("walk", "run"))
+        inputs = dict(self.inputs, assets=self.inputs["assets"] + [walk, run])
+        walking = {"type": "asset", "path": walk["path"]}
+        notes, scene = self.changed(inputs, self.scene(visual=walking, moves=[{"move": "punch", "at": 0.5}]),
+                                    {"op": "picture", "path": self.inputs["assets"][0]["path"]})
+        self.assertEqual((notes, scene["moves"]), (["Its punch is gone: an image takes a push or a pull only."], []))
+        ramp = {"move": "ramp", "speed": 2, "from": 0.5, "to": 1.0}
+        notes, scene = self.changed(inputs, self.scene(visual=walking, moves=[ramp]), {"op": "picture", "path": run["path"]})
+        self.assertEqual((notes, scene["moves"]), (["Its ramp is gone: it was timed to the clip before."], []))
+
 
 class TestChoices(unittest.TestCase):
     """What a storyboard has to say of every cut and every picture scene, and how much of it may be styled."""
@@ -1220,6 +1254,17 @@ class TestChoices(unittest.TestCase):
         board = self.board("cut", None)
         self.assertIn("    ! scene 3: say how it is cut to", TestBuildingTheProject._built(self, self.inputs, board))
         self.assertNotIn("say how", TestBuildingTheProject._built(self, self.inputs, self.board(None, None)))
+
+    def test_a_generated_scene_is_not_asked_for_moves_it_cannot_have(self):
+        TestTransitions.setUp(self)
+        board = self.board("cut")
+        board["scenes"][1]["visual"] = {"type": "generated", "kind": "picture", "prompt": "a pack"}
+        del board["scenes"][1]["moves"]
+
+        def made(folder, board, inputs, aspect, budget):
+            return {**board, "scenes": [{**s, "visual": {"type": "asset", "path": "shot.png"}} for s in board["scenes"]]}, inputs, 0
+        with mock.patch.object(produce.generate, "make_all", made):
+            self.assertNotIn("say how", TestBuildingTheProject._built(self, self.inputs, board))
 
 
 class TestCuttingToTheBeat(unittest.TestCase):

@@ -22,6 +22,7 @@ NO_CARD = "no graphics card"
 SECONDS_ALLOWED = 60
 _NO_CARD_EXIT = 3
 _no_card = False        # once a child has found none, no other is started to look again
+_slow: dict[str, str] = {}      # each shader that ran out of time in this build, and what was said of it
 
 
 def movie(before: Path, after: Path, entry: dict, size: tuple[int, int], fps: float, count: int, out: Path) -> str | None:
@@ -35,7 +36,7 @@ def movie(before: Path, after: Path, entry: dict, size: tuple[int, int], fps: fl
     try:
         with tempfile.TemporaryDirectory() as tmp:
             drawn = Path(tmp) / "drawn.rgba"
-            why = NO_CARD if _no_card else _child(before, after, entry, size, count, drawn)
+            why = NO_CARD if _no_card else _slow.get(entry["glsl"]) or _child(before, after, entry, size, count, drawn)
             _no_card = why == NO_CARD
             made = ([*raw, str(drawn)] if why is None else
                     [*raw, str(before), *raw, str(after), "-filter_complex",
@@ -57,7 +58,8 @@ def _child(before: Path, after: Path, entry: dict, size: tuple[int, int], count:
         done = subprocess.run([sys.executable, "-m", "project.transitions", "draw", str(job)], cwd=REPO_ROOT,
                               capture_output=True, encoding="utf-8", errors="replace", timeout=SECONDS_ALLOWED)
     except subprocess.TimeoutExpired:
-        return f"it took longer than {SECONDS_ALLOWED} s to draw"
+        _slow[entry["glsl"]] = f"it took longer than {SECONDS_ALLOWED} s to draw"
+        return _slow[entry["glsl"]]
     except OSError as e:
         return str(e)
     if done.returncode == _NO_CARD_EXIT:
