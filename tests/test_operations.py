@@ -9,7 +9,7 @@ import unittest
 from pathlib import Path
 
 from project.cutpoints import PAD_SECONDS, frame_align
-from project.operations import add_broll, add_graphics, apply, check, move_with_cut, resolve
+from project.operations import add_broll, add_graphics, apply, check, move_transitions, move_with_cut, resolve
 from project.parse_mlt import parse_mlt
 from project.reconcile import HumanChanges, reconcile, source_key
 from project.sidecar import read_sidecar
@@ -411,6 +411,63 @@ class TestMovingWithTheCut(unittest.TestCase):
                          [(3.5, 1.0, 1.0),                  # cut short where the next one now starts
                           (4.5, 2.0, 2.0), (6.5, 1.0, 1.0)])  # and where the video now ends
         validate(after, "ir")
+
+
+class TestTransitionsAfterAnEdit(unittest.TestCase):
+    """A transition moves with its cut while both sides still meet there, and goes otherwise."""
+
+    @staticmethod
+    def over(project, *cuts, titles=()):
+        project["tracks"] += [{"id": "Titles", "type": "graphics", "clips": [
+            {"id": f"clip{n}", "source": "C:/x/title.mov", "source_in": 0.0, "source_out": b - a, "timeline_start": a,
+             "timeline_duration": b - a} for n, (a, b) in enumerate(titles, start=1)]}] if titles else []
+        project["tracks"].append({"id": "Transitions", "type": "transitions", "clips": [
+            {"id": f"clip{n}", "source": f"C:/x/{at}.mp4", "source_in": 0.0, "source_out": 0.4, "timeline_start": at - 0.2,
+             "timeline_duration": 0.4, "generator": "transition", "generator_params": {"style": "crossfade"}}
+            for n, at in enumerate(cuts, start=1)]})
+        return project
+
+    def after(self, before, doc):
+        """Where the transitions' cuts are after the edit, and what was counted."""
+        after = run(before, doc)
+        counts = move_transitions(before, after)
+        validate(after, "ir")
+        return [round(c["timeline_start"] + 0.2, 6) for t in after["tracks"] if t["type"] == "transitions"
+                for c in t["clips"]], counts
+
+    def test_it_moves_with_its_cut(self):
+        before = self.over(ir((0, 4), (10, 14), (20, 24)), 4.0, 8.0)
+        self.assertEqual(self.after(before, op("remove", 1, 2)), ([3.0, 7.0], {"moved": 2, "removed": 0}))
+
+    def test_it_goes_when_either_side_changes_at_the_cut(self):
+        for start, end in ((3, 4), (10, 11)):
+            with self.subTest(start):
+                before = self.over(ir((0, 4), (10, 14), (20, 24)), 4.0, 8.0)
+                self.assertEqual(self.after(before, op("remove", start, end)), ([7.0], {"moved": 1, "removed": 1}))
+
+    def test_it_goes_when_a_scene_beside_it_is_gone(self):
+        before = self.over(ir((0, 4), (10, 14), (20, 24)), 4.0, 8.0)
+        self.assertEqual(self.after(before, op("remove", 10, 14)), ([], {"moved": 0, "removed": 2}))
+
+    def test_it_stays_beside_a_title_that_did_not_move(self):
+        before = self.over(ir((0, 4), (10, 14), gaps={2: 2.0}), 4.0, 6.0, titles=[(4.0, 6.0)])
+        self.assertEqual(self.after(before, op("remove", 12, 13)), ([4.0, 6.0], {"moved": 0, "removed": 0}))
+
+    def test_it_goes_under_b_roll_added_across_it(self):
+        before = self.over(ir((0, 4), (10, 14)), 4.0)
+        after = copy.deepcopy(before)
+        after["tracks"].insert(1, {"id": "B-roll", "type": "broll", "clips": [
+            {"id": "clip1", "source": "C:/x/b.mp4", "source_in": 0.0, "source_out": 1.0, "timeline_start": 3.0,
+             "timeline_duration": 1.0}]})
+        self.assertEqual(move_transitions(before, after), {"moved": 0, "removed": 1})
+        self.assertNotIn("Transitions", [t["id"] for t in after["tracks"]])
+
+    def test_a_card_goes_on_graphics_not_among_the_titles(self):
+        project = self.over(ir((0, 10)), titles=[(0.0, 2.0)])
+        project["tracks"].pop()
+        self.assertEqual(add_graphics(project, [{"at": 1.0, "duration": 1.0, "text": "Nomad", "reason": "r"}]), [])
+        self.assertEqual([(t["id"], len(t["clips"])) for t in project["tracks"]],
+                         [("V1", 1), ("Titles", 1), ("Graphics", 1)])
 
 
 if __name__ == "__main__":

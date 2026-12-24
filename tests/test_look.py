@@ -125,6 +125,16 @@ class TestInFrameflowsRenderer(unittest.TestCase):
         self.assertEqual(self.problems([_clip(0.0, 3.0)], moved),
                          ['0:01.97: the caption "hello there" runs off the right edge'])
 
+    def test_a_transition_is_neither_a_black_frame_nor_a_graphic(self):
+        black = self.root / "black.mp4"
+        subprocess.run([_find_tool("ffmpeg"), "-v", "error", "-f", "lavfi", "-i", "color=c=black:s=1920x1080:r=30:d=1",
+                        "-pix_fmt", "yuv420p", str(black)], check=True)
+        ir = _ir(("V1", "video", [dict(_clip(start, 1.0), id=f"clip{n}", source=self.picture.as_posix())
+                                  for n, start in enumerate((0.0, 1.0))]),
+                 ("Transitions", "transitions", [dict(_clip(0.7, 0.6), id="clip1", source=black.as_posix())]))
+        with mock.patch.object(look, "_faces", lambda frame: [(0, 0, 1920, 1080)]):
+            self.assertEqual(look.check(ir), ([], 3))
+
     def test_a_gap_in_the_main_track_is_black_even_under_a_caption(self):
         self.assertEqual(self.problems([_clip(0.0, 1.0), _clip(2.0, 1.0)], _clip(1.0, 1.0, text="hello there")),
                          ["0:01.50: black, where the main track has nothing"])

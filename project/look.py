@@ -101,8 +101,9 @@ def check(ir: dict) -> tuple[list[str], int]:
     by_type: dict[str, list[str]] = {}
     for track in ir["tracks"]:
         by_type.setdefault(track["type"], []).append(track["id"])
-    # A black picture is black under a caption too, so captions are left out of it.
-    drawn = {"black": [t["id"] for t in ir["tracks"] if t["type"] != "captions"],
+    # A black picture is black under a caption too, so captions are left out of it. So are transitions: a dip to
+    # black is meant.
+    drawn = {"black": [t["id"] for t in ir["tracks"] if t["type"] not in ("captions", "transitions")],
              "caption": by_type.get("captions"), "graphic": by_type.get("graphics")}
     under = [n for kind in ("video", "screen", "broll") for n in by_type.get(kind, [])]
     fps = ir["project"]["fps"]

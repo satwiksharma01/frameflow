@@ -43,6 +43,7 @@ from project.eyes import stamp
 from project.media import IMAGE_SUFFIXES, MediaError, analyze, level_db, loudness, probe, still_to_clip
 from project.openshot_template import ProfileError
 from project.transcribe import TranscriptionError
+from project.transitions import TransitionError, clips as transition_clips, library as transitions
 from project.type_library import TypeLibraryError, clips, styles
 from project.validate import IR_SCHEMA_VERSION, ValidationError, load_schema, validate
 from project.verify_cuts import VerificationError, tokenize, verify_joins
@@ -560,8 +561,17 @@ def check_storyboard(board: dict, inputs: dict, present: frozenset[str] = frozen
         if section["from"] > len(board["scenes"]):
             problems.append(f"sections: {section['title']} starts at scene {section['from']}, "
                             f"but there are {len(board['scenes'])}")
+    try:
+        transitions.load(inputs.get("project"))
+        unknown = {style for scene in board["scenes"] if (style := _style(scene)) != "cut"
+                   and transitions.find(style, inputs.get("project")) is None}
+    except TransitionError as e:
+        problems.append(str(e))
+        unknown = set()
     for n, scene in enumerate(board["scenes"], start=1):
         visual, label = scene["visual"], f"scene {n} ({scene['visual']['type']})"
+        if _style(scene) in unknown:
+            problems.append(f"{label}: {_style(scene)!r} is not a transition")
         if visual["type"] == "footage":
             f = _match(visual["source"], inputs["footage"], "name")
             if f is None:
@@ -588,6 +598,11 @@ def check_storyboard(board: dict, inputs: dict, present: frozenset[str] = frozen
             if "duration" not in scene and "narration" not in scene:
                 problems.append(f"{label}: give it a duration, or narration to set one")
     return problems
+
+
+def _style(scene: dict) -> str:
+    """The transition a scene opens with, or "cut"."""
+    return scene.get("transition", {}).get("style", "cut")
 
 
 _NOT_MOVED = {"title": "a title", "composition": "a composition", "generated": "a generated picture or clip"}
@@ -699,6 +714,42 @@ def _heard_end(scenes: list[dict], n: int, pauses: list[dict], fps: float) -> fl
     return frame_align(end, fps)
 
 
+def _transitions(board: dict, spans: list[dict], ir: dict, inputs: dict,
+                 heard_across: set[int]) -> tuple[list[dict], list[str]]:
+    """The storyboard's transitions as IR clips, each over the cut into its scene, and what is wrong with the rest,
+    which stay plain cuts. `heard_across` holds the scenes whose opening cut falls inside a word heard on camera."""
+    fps, allowed, made, problems = ir["project"]["fps"], board.get("transitions", "all"), [], []
+    cutaways = [c for t in ir["tracks"] if t["type"] == "broll" for c in t["clips"]]
+    for n, scene in enumerate(board["scenes"][1:], start=2):
+        style = _style(scene)
+        if style == "cut" or allowed == "none":
+            continue
+        entry = transitions.find(style, inputs.get("project"))
+        if allowed == "simple" and transitions.styled(entry):
+            continue
+        beside = spans[n - 2:n]
+        shorter = min(s["end"] - s["start"] for s in beside) * fps
+        half = min(round(scene["transition"].get("seconds", entry["seconds"]) * fps / 2), int(shorter / 6 + 1e-6))
+        if half < 2:        # under four frames it would only flicker
+            continue
+        cut = round(spans[n - 1]["start"] * fps)
+        start, end = (cut - half) / fps, (cut + half) / fps
+        why = None
+        if any(c["timeline_start"] < end and start < c["timeline_start"] + c["timeline_duration"] for c in cutaways):
+            why = "B-roll plays across its cut"
+        elif n in heard_across:
+            why = "a word is said across its cut"
+        elif "overlay" in board and any(s["visual"]["type"] in ("title", "composition") for s in board["scenes"][n - 2:n]):
+            why = "a title or composition beside its cut is over the overlay"
+        if why:
+            problems.append(f"scene {n}: {why}, so it cannot open with {style}")
+            continue
+        made.append({"id": f"clip{len(made) + 1}", "timeline_start": round(start, 6),
+                     "timeline_duration": round(2 * half / fps, 6), "generator": "transition",
+                     "generator_params": {"style": style}})
+    return made, problems
+
+
 def build_ir(folder: Path, board: dict, brief: dict, inputs: dict, spans: list | None = None,
              dry: bool = False) -> dict:
     """The storyboard as an IR, making the voiceover and still clips it needs. A `spans` list is filled
@@ -708,7 +759,7 @@ def build_ir(folder: Path, board: dict, brief: dict, inputs: dict, spans: list |
     fps = brief.get("fps") or (round(analyze(inputs["footage"][0]["source"]).nominal_fps)
                                if inputs["footage"] else 30)
     voice_name = board.get("voice") or next(iter(voiceover.voices()), None)   # the first listed: Piper's when installed
-    main, graphics, fixed_captions, voice, said, cutaways = [], [], [], [], [], []
+    main, titles, graphics, fixed_captions, voice, said, cutaways = [], [], [], [], [], [], []
     cursor, problems, cuts = 0.0, [], []
     cut_to_beat = board.get("music", {}).get("cut_to_beat")
     beat_times = [round(frame_align(b, fps), 6) for b in
@@ -728,6 +779,7 @@ def build_ir(folder: Path, board: dict, brief: dict, inputs: dict, spans: list |
                             f"put it in another place")
     spans = [] if spans is None else spans       # each scene's place on the timeline
     everything_said = []                         # every word heard, for the overlay
+    heard_across = set()                         # the scenes whose opening cut falls inside a word that is heard
 
     for n, scene in enumerate(board["scenes"], start=1):
         visual = scene["visual"]
@@ -774,13 +826,16 @@ def build_ir(folder: Path, board: dict, brief: dict, inputs: dict, spans: list |
                                   last_in - (cursor + earlier))
                 pieces[-1] = (last_in, round(last_in + length - earlier, 6))
             clips = [{"source": f["source"], "source_in": a, "source_out": b} for a, b in pieces]
+            if not spoken:
+                heard_across |= {scene for scene, at in ((n, pieces[0][0]), (n + 1, pieces[-1][1]))
+                                 if any(w["start"] + 1 / fps < at < w["end"] - 1 / fps for w in timing["words"])}
         else:
             length = _to_beat(beat_times, cursor, frame_align(max(scene.get("duration", 0.0), needed), fps), needed)
             clip = None
             if visual["type"] == "asset":
                 a = _match(visual["path"], inputs["assets"], "path")
                 if a["kind"] == "image":
-                    held = any(m["move"] in ("push", "pull") for m in moves)    # its push made as keyframes instead
+                    held = "moves" in scene     # none, or its push made as keyframes instead
                     mp4 = _cached(folder, "stills", f"{a['path']}|{width}x{height}|{fps}|{length}"
                                   + ("|still" if held else ""), ".mp4")
                     if not mp4.exists() and not dry:
@@ -823,7 +878,7 @@ def build_ir(folder: Path, board: dict, brief: dict, inputs: dict, spans: list |
                 else:
                     made = {"generator": "hyperframes",
                             "generator_params": {"composition": str(Path(visual["path"]).resolve())}}
-                graphics.append({"timeline_start": cursor, "timeline_duration": length, **made})
+                titles.append({"timeline_start": cursor, "timeline_duration": length, **made})
             clips = [clip] if clip else []
         clip_start = cursor
         zoom = window and motion.scale_keys(moves, *window, fps)
@@ -875,7 +930,7 @@ def build_ir(folder: Path, board: dict, brief: dict, inputs: dict, spans: list |
             at = round(frame_align(at, fps), 6)
             until = round(frame_align(min(at + card.get("duration", CARD_SECONDS), cursor + length), fps), 6)
             if any(g["timeline_start"] < until and at < g["timeline_start"] + g["timeline_duration"]
-                   for g in graphics):
+                   for g in titles + graphics):
                 problems.append(f"scene {n}: the {card['text']!r} card would be on screen with another graphic; "
                                 f"put cards over footage or an asset, one at a time")
                 continue
@@ -933,7 +988,10 @@ def build_ir(folder: Path, board: dict, brief: dict, inputs: dict, spans: list |
                       "timeline_duration": round(spans[last - 1]["end"] - spans[first - 1]["start"], 6),
                       "generator": "type", "style": style, "text": label["text"],
                       "generator_params": {"layout": "lower", **{k: label[k] for k in ("place", "size") if k in label}}}])
-    tracks = [("V1", "video", main), ("Overlay", "graphics", overlaid), ("Graphics", "graphics", graphics),
+    if overlay:     # a title is drawn over the overlay, as a card is
+        titles, graphics = [], sorted(titles + graphics, key=lambda g: g["timeline_start"])
+    tracks = [("V1", "video", main), ("Titles", "graphics", titles), ("Overlay", "graphics", overlaid),
+              ("Graphics", "graphics", graphics),
               *((f"Label {n}", "graphics", clips) for n, clips in enumerate(held, start=1)),
               ("Captions", "captions", fixed_captions), ("Voice", "audio", voice)]
     if "music" in board:
@@ -957,6 +1015,15 @@ def build_ir(folder: Path, board: dict, brief: dict, inputs: dict, spans: list |
             raise ProduceError("the storyboard needs fixing:\n" + "\n".join(f"  {p}" for p in problems))
         if not dry:
             broll.make_stills(ir, folder)
+    crossed, problems = _transitions(board, spans, ir, inputs, heard_across)
+    if problems and dry:
+        raise ProduceError("the storyboard needs fixing:\n" + "\n".join(f"  {p}" for p in problems))
+    for problem in problems:
+        print(f"    ! {problem}; a plain cut instead")
+    if crossed:     # over the scenes, and under everything laid on them
+        above = next((i for i, t in enumerate(ir["tracks"]) if t["id"] not in ("V1", broll.TRACK_ID, "Titles")),
+                     len(ir["tracks"]))
+        ir["tracks"].insert(above, {"id": "Transitions", "type": "transitions", "clips": crossed})
     if said and not dry:
         first_cut._step("Drawing word-by-word captions")
         print(f"    {captions.add(ir, said, folder, (overlay or {}).get('split'), style=style)} lines")
@@ -1009,6 +1076,32 @@ def build(folder: Path, open_it: bool = False, budget: float = 0.0) -> Path:
         return _build(folder, open_it, budget)
 
 
+def _make_transitions(ir: dict, folder: Path, inputs: dict, spans: list[dict]) -> list[dict]:
+    """Draw the IR's transitions, in place, and say what went otherwise than asked. A row for each: its scene,
+    the second of its cut, how long it is, its style, and why it is not drawn in that style, or None."""
+    placed = [c["timeline_duration"] for t in ir["tracks"] if t["type"] == "transitions" for c in t["clips"]]
+    if not placed:
+        return []
+    first_cut._step("Making the transitions")
+    shots = {}
+    for path, entry in [(f["source"], f) for f in inputs["footage"]] + [(a["path"], a) for a in inputs["assets"]]:
+        study = folder / entry.get("eyes", "") / eyes.STUDY
+        if "eyes" in entry and study.is_file():
+            shots[path] = json.loads(study.read_text(encoding="utf-8")).get("cuts", [])
+    rows = [{"scene": min(range(len(spans)), key=lambda i: abs(spans[i]["start"] - row["at"])) + 1, "at": row["at"],
+             "seconds": seconds, "style": row["style"], "why": row["why"]}
+            for row, seconds in zip(transition_clips.render_generated(ir, folder, inputs.get("project"), shots), placed)]
+    for why in dict.fromkeys(row["why"] for row in rows if row["why"]):
+        names = ", ".join(sorted({row["style"] for row in rows if row["why"] == why}))
+        print(f"    ! {names}: {why if _plain(why) else f'drawn simply instead: {why}'}")
+    return rows
+
+
+def _plain(why: str | None) -> bool:
+    """Whether a transition's `why` says it could not be made at all."""
+    return (why or "").startswith("left as a plain cut")
+
+
 def _build(folder: Path, open_it: bool, budget: float) -> Path:
     built_from = source_digest(folder)      # before anything is read: a change during the build is a change after it
     inputs = _read(folder, INPUTS_FILE)
@@ -1031,6 +1124,7 @@ def _build(folder: Path, open_it: bool, budget: float) -> Path:
     if any(c.get("generator") == "hyperframes" and "source" not in c for t in ir["tracks"] for c in t["clips"]):
         first_cut._step("Rendering compositions with HyperFrames")
         hyperframes.render_generated(ir, folder)
+    crossed = _make_transitions(ir, folder, inputs, spans)
 
     first_cut._step("Building the project")
     editor = EDITORS[DEFAULT]
@@ -1042,7 +1136,7 @@ def _build(folder: Path, open_it: bool, budget: float) -> Path:
     project = editor.compile_file(ir_path, project_path(folder, brief))
     total = max((c["timeline_start"] + c["timeline_duration"] for t in ir["tracks"] for c in t["clips"]), default=0)
     print(f"    {len(board['scenes'])} scenes, {total:.1f}s (brief asked for about {brief['target_seconds']}s)")
-    for tid in ("V1", "Overlay", "Graphics", "Captions", "Voice", "Music"):
+    for tid in ("V1", "Titles", "Transitions", "Overlay", "Graphics", "Captions", "Voice", "Music"):
         track = next((t for t in ir["tracks"] if t["id"] == tid), None)
         if track and track["clips"]:
             print(f"    {tid}: {len(track['clips'])} clip(s)")
@@ -1075,10 +1169,15 @@ def _build(folder: Path, open_it: bool, budget: float) -> Path:
     if "problems" in picture:
         picture["problems"] = [_picture_problem(p) for p in picture["problems"]]
     report = {"of": built_from, "seconds": total, "target_seconds": brief["target_seconds"], "scenes": spans,
-              "joins": joins, "picture": picture}
+              "joins": joins, "picture": picture, "transitions": crossed}
     first_cut._write_json(folder / REPORT_FILE, report)     # built for the creator: the checks come before the preview
+    styled = [transitions.styled(transitions.find(row["style"], inputs.get("project")))
+              for row in crossed if not _plain(row["why"])]
     run_record.event("checks", seconds=report["seconds"], target_seconds=report["target_seconds"],
-                     picture=report["picture"], joins=report["joins"])
+                     picture=report["picture"], joins=report["joins"],
+                     transitions={"styled": sum(styled), "simple": len(styled) - sum(styled),
+                                  "moves": sum(1 for scene in board["scenes"] if scene.get("moves")),
+                                  "fallbacks": sum(1 for row in crossed if row["why"])})
     first_cut._step("Making a preview to watch in the app")
     try:
         report["preview"] = preview.render(ir, preview_path(folder, brief),
@@ -1109,7 +1208,8 @@ def _scene_at(scenes: list[dict], t: float) -> int:
     return next((n for n, s in enumerate(scenes, start=1) if s["start"] <= t < s["end"]), len(scenes))
 
 
-def _scene_line(scene: dict) -> str:
+def _scene_line(scene: dict, opens: dict | None = None) -> str:
+    """What a scene shows and says; `opens` is the build report's row for the transition into it."""
     visual = scene["visual"]
     shown = {"footage": lambda v: f"recording {Path(v['source']).name} {v['start']:.1f}-{v['end']:.1f} s",
              "asset": lambda v: f"{Path(v['path']).name}" + (f" from {v['start']:.1f} s" if "start" in v else ""),
@@ -1117,7 +1217,8 @@ def _scene_line(scene: dict) -> str:
              "composition": lambda v: f"composition {Path(v['path']).name}",
              "generated": lambda v: f"a generated {v['kind']}: {v['prompt']}"}[visual["type"]](visual)
     extra = [f"caption \"{scene['caption']}\"" if scene.get("caption") else "",
-             f"narration \"{scene['narration']}\"" if scene.get("narration") else ""]
+             f"narration \"{scene['narration']}\"" if scene.get("narration") else "",
+             f"opens with {opens['style']}, {opens['seconds']:.1f} s" if opens else ""]
     return "; ".join([shown, *[e for e in extra if e]])
 
 
@@ -1157,11 +1258,15 @@ def look_at(folder: Path) -> tuple[str, Path | None]:
         return ("\n".join([f"Verdict: {doc['verdict']}"] + [
             f"  {f['at']:.1f}s" + (f" (scene {f['scene']})" if "scene" in f else "") + f": {f['what']}. Fix: {f['fix']}"
             for f in doc["findings"]]), None)
-    times = look_times(seconds, [s["start"] for s in scenes])
+    # A frame inside a transition is a blur of two scenes, so a scene is shown once its own has ended.
+    opens = {row["scene"]: row for row in report.get("transitions", []) if not _plain(row["why"])}
+    times = [t for t in look_times(seconds, [s["start"] + opens.get(n, {"seconds": 0.0})["seconds"] / 2
+                                             for n, s in enumerate(scenes, start=1)])
+             if not any(abs(t - row["at"]) < row["seconds"] / 2 for row in opens.values())]
     sheet = eyes.draw_sheet(eyes.frames_at(preview_file, times),
                             [f"{t:.1f}s, scene {_scene_at(scenes, t)}" for t in times], folder / LOOK_DIR / "sheet.jpg")
     board = _read(folder, STORYBOARD_FILE, "storyboard")
-    lines = [f"- scene {n}, {s['start']:.2f}-{s['end']:.2f} s: {_scene_line(scene)}"
+    lines = [f"- scene {n}, {s['start']:.2f}-{s['end']:.2f} s: {_scene_line(scene, opens.get(n))}"
              for n, (s, scene) in enumerate(zip(scenes, board["scenes"]), start=1)]
     direction = folder / "direction.json"
     contract = (f"\n## The direction\n\n```json\n{direction.read_text(encoding='utf-8').strip()}\n```\n"

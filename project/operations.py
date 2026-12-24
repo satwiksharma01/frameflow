@@ -325,7 +325,7 @@ def add_graphics(ir: dict, graphics: list[dict], style: str | None = None) -> li
     plays in the cut. A text graphic is drawn in `style`, else in the IR's text_style,
     else in frameflow. Changes `ir` in place; returns what was wrong instead."""
     main = ir["tracks"][main_index(ir)]["clips"]
-    track = next((t for t in ir["tracks"] if t["type"] == "graphics"), None)
+    track = next((t for t in ir["tracks"] if t["id"] == "Graphics"), None)
     if track is None:
         track = {"id": "Graphics", "type": "graphics", "clips": []}
         ir["tracks"].append(track)
@@ -431,6 +431,54 @@ def move_with_cut(before: dict, after: dict) -> dict[str, int]:
         track["clips"] = kept
         for n, clip in enumerate(kept, start=1):
             clip["id"] = f"clip{n}"
+    return counts
+
+
+def move_transitions(before: dict, after: dict) -> dict[str, int]:
+    """After an edit, move each transition to where the two scenes it was made from now meet. One whose scenes no
+    longer meet there, or that B-roll now plays across, goes: a plain cut. Changes `after` in place; returns how
+    many moved and went."""
+    fps = after["project"]["fps"]
+
+    def edges(ir: dict) -> tuple[list, list]:
+        """(frame, what is there, the clip's frames) of every scene's end, and of every start."""
+        ends, starts = [], []
+        for t in (ir["tracks"][main_index(ir)], *(t for t in ir["tracks"] if t["id"] == "Titles")):
+            for c in t["clips"]:
+                a, length = round(c["timeline_start"] * fps), round(c["timeline_duration"] * fps)
+                key = source_key(c["source"])
+                ends.append((a + length, (key, round(c["source_out"] * fps)), length))
+                starts.append((a, (key, round(c["source_in"] * fps)), length))
+        return ends, starts
+
+    old_ends, old_starts = edges(before)
+    ends, starts = edges(after)
+    covered = [(c["timeline_start"], c["timeline_start"] + c["timeline_duration"])
+               for t in after["tracks"] if t["type"] == "broll" for c in t["clips"]]
+    counts = {"moved": 0, "removed": 0}
+    for track in [t for t in after["tracks"] if t["type"] == "transitions"]:
+        kept = []
+        for clip in track["clips"]:
+            half = round(clip["timeline_duration"] * fps) // 2
+            cut = round(clip["timeline_start"] * fps) + half
+            out = {what for at, what, _ in old_ends if abs(at - cut) <= 1}
+            into = {what for at, what, _ in old_starts if abs(at - cut) <= 1}
+            # A scene cut down to less than its part of the transition would show what is no longer in the video.
+            meet = [at for at, what, length in starts if what in into and length >= half
+                    and any(abs(end - at) <= 1 and scene in out and rest >= half for end, scene, rest in ends)]
+            at = min(meet, key=lambda at: abs(at - cut), default=None)
+            if at is None or any(a < (at + half) / fps and (at - half) / fps < b for a, b in covered):
+                counts["removed"] += 1
+                continue
+            if abs(at - cut) > 1:
+                counts["moved"] += 1
+                clip["timeline_start"] = round((at - half) / fps, 6)
+            kept.append(clip)
+        track["clips"] = sorted(kept, key=lambda c: c["timeline_start"])
+        for n, clip in enumerate(track["clips"], start=1):
+            clip["id"] = f"clip{n}"
+        if not kept:
+            after["tracks"].remove(track)
     return counts
 
 

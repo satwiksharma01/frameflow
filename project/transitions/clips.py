@@ -34,7 +34,8 @@ def render_generated(ir: dict, folder: Path, slug: str | None, shots: dict[str, 
                 why = f"left as a plain cut: {e}"
             else:
                 clip.update(source=source.resolve().as_posix(), source_in=0.0, source_out=clip["timeline_duration"])
-            rows.append({"at": round(clip["timeline_start"] + clip["timeline_duration"] / 2, 6), "style": style, "why": why})
+            cut = sec_to_frames(clip["timeline_start"], fps) + sec_to_frames(clip["timeline_duration"], fps) // 2
+            rows.append({"at": round(cut / fps, 6), "style": style, "why": why})
     ir["tracks"] = [t for t in ir["tracks"] if t["clips"] or t["type"] != "transitions"]
     return rows
 

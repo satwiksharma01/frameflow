@@ -40,7 +40,7 @@ from project.first_cut import TIMING_FILE, _step, _write_json
 from project.openshot_template import ProfileError
 from project.hyperframes import HyperFramesError
 from project.media import MediaError, analyze
-from project.operations import add_broll, add_graphics, apply, check, main_index, move_with_cut, resolve, text_style
+from project.operations import add_broll, add_graphics, apply, check, main_index, move_transitions, move_with_cut, resolve, text_style
 from project.providers import ProviderError, get_provider
 from project.reconcile import HumanChanges, reconcile, source_key
 from project.sidecar import read_sidecar, sidecar_path
@@ -155,7 +155,7 @@ def apply_change(project: Project, doc: dict, verify: bool = True) -> Path | Non
     if cutaways and editor.suffix != ".osp":
         problems.append("B-roll needs an OpenShot project for now: Shotcut projects cannot fill the frame "
                         "with a clip or turn its sound down yet")
-    followed = shown = None
+    followed = shown = crossed = None
     if not problems:
         # Graphics and B-roll already there move with the cut before new ones are placed on it.
         followed = move_with_cut(project.ir, new_ir) if operations else None
@@ -165,6 +165,7 @@ def apply_change(project: Project, doc: dict, verify: bool = True) -> Path | Non
         # The sidecar keeps the IR last written, its text clips' style too, even if this cut removed them all.
         problems += (add_graphics(new_ir, graphics, text_style(read_sidecar(project.path)))
                      + add_broll(new_ir, cutaways))
+        crossed = move_transitions(project.ir, new_ir)
     if problems:
         raise EditError("the operations need fixing:\n" + "\n".join(f"  {p}" for p in problems))
 
@@ -219,6 +220,8 @@ def apply_change(project: Project, doc: dict, verify: bool = True) -> Path | Non
     if followed and any(followed.values()):
         print(f"    graphics and B-roll: {followed['moved']} moved with the cut, {followed['removed']} went "
               f"with their moment")
+    if crossed and any(crossed.values()):
+        print(f"    transitions: {crossed['moved']} moved with their cuts, {crossed['removed']} went, now plain cuts")
     if shown is not None:
         print(f"    screen recording: cut the same way, {shown} clip(s)")
     if synced:
@@ -228,9 +231,9 @@ def apply_change(project: Project, doc: dict, verify: bool = True) -> Path | Non
         print(f"    discarded, as asked (the previous version still has them): "
               f"{'; '.join(project.discarded)}")
     main = main_index(project.ir)
-    # Clips that were there before this change; captions, graphics, B-roll and the screen follow the cut.
+    # Clips that were there before this change; captions, graphics, B-roll, transitions and the screen follow the cut.
     others = sum(len(t["clips"]) for i, t in enumerate(project.ir["tracks"])
-                 if i != main and t["type"] not in ("captions", "graphics", "broll", "screen"))
+                 if i != main and t["type"] not in ("captions", "graphics", "broll", "transitions", "screen"))
     if others and operations:
         print(f"    ! {others} clip(s) on other tracks kept their positions; check they still "
               f"line up with the main track")

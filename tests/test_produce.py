@@ -12,7 +12,8 @@ from pathlib import Path
 from unittest import mock
 
 from project import media as produce_media
-from project import direction, produce, projects, run_record, vad, verify_cuts
+from project import direction, produce, projects, run_record, storyboard_edit, vad, verify_cuts
+from project.transitions import draw as transition_draw
 from project.type_library import styles
 from test_eyes import _Clips
 from test_projects import CARE_LABEL
@@ -233,7 +234,7 @@ class TestBuildingTheProject(unittest.TestCase):
         ir = produce.build_ir(self.folder, board, BRIEF, inputs)
         validate(ir, "ir")
         tracks = {t["id"]: t for t in ir["tracks"]}
-        self.assertEqual([t["id"] for t in ir["tracks"]], ["V1", "Graphics", "Captions", "Voice", "Music"])
+        self.assertEqual([t["id"] for t in ir["tracks"]], ["V1", "Titles", "Captions", "Voice", "Music"])
         self.assertEqual((ir["project"]["width"], ir["project"]["height"]), (1080, 1920))
 
         still = tracks["V1"]["clips"][0]
@@ -243,7 +244,7 @@ class TestBuildingTheProject(unittest.TestCase):
         self.assertEqual(still["transform"], {"fill": True})                # a 9:16 reel is filled
         self.assertTrue(Path(still["source"]).exists())
 
-        title = tracks["Graphics"]["clips"][0]
+        title = tracks["Titles"]["clips"][0]
         self.assertEqual((title["text"], title["generator_params"]), ("Hook", {"layout": "title"}))
         self.assertEqual(tracks["Captions"]["clips"][0]["timeline_start"], 2.0)
         voice = tracks["Voice"]["clips"][0]
@@ -269,7 +270,7 @@ class TestBuildingTheProject(unittest.TestCase):
                 mock.patch.object(produce.captions.draw, "words_movie", side_effect=_undrawn_words):
             ir = produce.build_ir(self.folder, board, BRIEF, {"footage": [], "assets": [], "music": []})
         validate(ir, "ir")
-        self.assertEqual([t["id"] for t in ir["tracks"]], ["V1", "Graphics", "Captions", "Voice"])
+        self.assertEqual([t["id"] for t in ir["tracks"]], ["V1", "Titles", "Captions", "Voice"])
         spoken, fixed = ir["tracks"][2]["clips"]
         self.assertEqual(spoken["text"], "Meet Nomad")                  # the second scene shows its own caption
         self.assertAlmostEqual(spoken["timeline_start"], produce.VOICE_LEAD_SECONDS + 0.1, places=1)
@@ -364,7 +365,7 @@ class TestBuildingTheProject(unittest.TestCase):
                             {"visual": {"type": "title", "text": "C"}, "duration": 1.0, "reason": "r"}]}
         ir = produce.build_ir(self.folder, board, BRIEF, {"footage": [], "assets": [], "music": []})
         validate(ir, "ir")
-        self.assertEqual([t["id"] for t in ir["tracks"]], ["V1", "Graphics", "Label 1", "Label 2"])
+        self.assertEqual([t["id"] for t in ir["tracks"]], ["V1", "Titles", "Label 1", "Label 2"])
         first, second = (next(t for t in ir["tracks"] if t["id"] == f"Label {n}")["clips"][0] for n in (1, 2))
         self.assertEqual((first["timeline_start"], first["timeline_duration"]), (2.0, 4.0))
         self.assertEqual((first["generator"], first["style"], first["text"]), ("type", "frameflow", "100% cotton"))
@@ -462,7 +463,7 @@ class TestBuildingTheProject(unittest.TestCase):
         with mock.patch.object(produce.voiceover, "speak", self._said):
             ir = produce.build_ir(self.folder, board, BRIEF, self._image())
         validate(ir, "ir")
-        title, card = ir["tracks"][1]["clips"]
+        [card] = next(t for t in ir["tracks"] if t["id"] == "Graphics")["clips"]
         # "the" is the second word, said 0.35 s into the line, which starts after the 2 s title and the lead.
         self.assertAlmostEqual(card["timeline_start"], 2.0 + produce.VOICE_LEAD_SECONDS + 0.35, delta=1 / 30)
         self.assertEqual(card["timeline_duration"], produce.CARD_SECONDS)
@@ -480,9 +481,9 @@ class TestBuildingTheProject(unittest.TestCase):
             ir = produce.build_ir(self.folder, board, BRIEF, self._image())
         validate(ir, "ir")
         tracks = {t["id"]: t["clips"] for t in ir["tracks"]}
-        self.assertEqual([(c["text"], c["generator"], c["style"]) for c in tracks["Graphics"] + tracks["Captions"]],
+        self.assertEqual([(c["text"], c["generator"], c["style"]) for c in tracks["Titles"] + tracks["Graphics"] + tracks["Captions"]],
                          [("Hook", "type", "mono"), ("Nomad", "type", "mono"), ("Sale", "type", "mono")])
-        self.assertEqual(tracks["Graphics"][1]["generator_params"], {"layout": "product", "price": "$129"})
+        self.assertEqual(tracks["Graphics"][0]["generator_params"], {"layout": "product", "price": "$129"})
         self.assertEqual(spoken.call_args.kwargs["style"], "mono")
 
     def test_over_footage_a_card_comes_up_when_the_recording_says_it(self):
@@ -979,6 +980,189 @@ class TestBuildingTheProject(unittest.TestCase):
         return out.getvalue()
 
 
+class TestTransitions(unittest.TestCase):
+    """What the storyboard's transitions become: clips over the cuts, which move nothing."""
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.folder = Path(tmp.name)
+        for target, name, value in ((produce.voiceover, "speak", lambda text, out, voice=None: _tone(out, 1.0)),
+                                    (transition_draw, "_child", lambda *_: transition_draw.NO_CARD),
+                                    (transition_draw, "_no_card", False)):
+            patch = mock.patch.object(target, name, value)
+            patch.start()
+            self.addCleanup(patch.stop)
+        self.inputs = TestBuildingTheProject._image(self)
+
+    @staticmethod
+    def scene(style: str | None = None, duration: float = 2.0, visual: dict | None = None, **extra) -> dict:
+        return {"visual": visual or {"type": "asset", "path": "shot.png"}, "duration": duration, "reason": "r",
+                **({"transition": {"style": style}} if style else {}), **extra}
+
+    def ir(self, *scenes: dict, inputs: dict | None = None, **extra) -> dict:
+        board = {"script": "s", "scenes": list(scenes), **extra}
+        validate(board, "storyboard")
+        self.assertEqual(produce.check_storyboard(board, inputs or self.inputs), [])
+        self.printed = io.StringIO()
+        with mock.patch.object(produce, "still_to_clip"), contextlib.redirect_stdout(self.printed):
+            ir = produce.build_ir(self.folder, board, dict(BRIEF, aspect="16:9", fps=30), inputs or self.inputs)
+        validate(ir, "ir")
+        return ir
+
+    @staticmethod
+    def over(ir: dict) -> list[tuple[str, int]]:
+        """Each transition's style and its frames."""
+        return [(c["generator_params"]["style"], round(c["timeline_duration"] * 30))
+                for t in ir["tracks"] if t["type"] == "transitions" for c in t["clips"]]
+
+    def refused(self, *scenes: dict, inputs: dict | None = None, **extra) -> str:
+        """The one thing a dry run says of a storyboard that a build makes with a plain cut."""
+        board = {"script": "s", "scenes": list(scenes), **extra}
+        found = produce.check_buildable(self.folder, board, dict(BRIEF, aspect="16:9", fps=30), inputs or self.inputs)
+        self.assertEqual(len(found), 1, found)
+        self.assertEqual(self.over(self.ir(*scenes, inputs=inputs, **extra)), [])
+        self.assertIn(f"    ! {found[0]}; a plain cut instead\n", self.printed.getvalue())
+        return found[0]
+
+    def test_an_unknown_transition_is_refused(self):
+        board = {"script": "s", "scenes": [self.scene(), self.scene("whoosh"), self.scene("cut")]}
+        self.assertEqual(produce.check_storyboard(board, self.inputs),
+                         ["scene 2 (asset): 'whoosh' is not a transition"])
+
+    def test_a_creators_file_that_takes_a_name_is_named_once(self):
+        with mock.patch.object(projects, "PROJECTS_DIR", self.folder):
+            (self.folder / "mine" / "transitions").mkdir(parents=True)
+            (self.folder / "mine" / "transitions" / "vhs.glsl").write_text("x")
+            board = {"script": "s", "scenes": [self.scene(), self.scene("crossfade"), self.scene("vhs")]}
+            found = produce.check_storyboard(board, dict(self.inputs, project="mine"))
+        self.assertEqual(len(found), 1, found)
+        self.assertIn("'vhs'", found[0])
+
+    def test_a_transition_sits_over_its_cut_and_moves_nothing(self):
+        plain = self.ir(self.scene(), self.scene(), self.scene())
+        ir = self.ir(self.scene(), self.scene("whip-left"), self.scene("cut"))
+        self.assertEqual([t["id"] for t in ir["tracks"]], ["V1", "Transitions"])
+        [clip] = ir["tracks"][1]["clips"]
+        self.assertAlmostEqual(clip["timeline_start"] + clip["timeline_duration"] / 2, 2.0, places=5)
+        self.assertEqual(self.over(ir), [("whip-left", 10)])
+        self.assertEqual(ir["tracks"][:1], plain["tracks"])
+
+    def test_a_storyboard_from_before_builds_with_plain_cuts(self):
+        self.assertEqual([t["id"] for t in self.ir(self.scene(), self.scene())["tracks"]], ["V1"])
+
+    def test_a_transition_into_the_first_scene_is_nothing(self):
+        self.assertEqual(self.over(self.ir(self.scene("crossfade"), self.scene())), [])
+
+    def test_a_short_scene_gets_a_short_one_and_a_very_short_one_a_cut(self):
+        self.assertEqual(self.over(self.ir(self.scene(), self.scene("crossfade", 0.6), self.scene())), [("crossfade", 6)])
+        self.assertEqual(self.over(self.ir(self.scene(), self.scene("crossfade", 0.3), self.scene())), [])
+        self.assertEqual(self.printed.getvalue(), "")
+        asked = self.scene()
+        asked["transition"] = {"style": "crossfade", "seconds": 0.2}
+        self.assertEqual(self.over(self.ir(self.scene(), asked)), [("crossfade", 6)])
+
+    def talking(self, *words: tuple[float, float, str]) -> dict:
+        """The inputs with a recording that says these words."""
+        (self.folder / "f").mkdir()
+        (self.folder / "f" / "timing.json").write_text(json.dumps(
+            {"words": [{"start": a, "end": b, "text": t} for a, b, t in words], "pauses": []}))
+        source = _tone(self.folder / "talk.wav", 12.0)
+        return dict(self.inputs, footage=[{"name": "talk.wav", "source": source.as_posix(), "duration": 12.0,
+                                           "folder": "f"}])
+
+    def test_b_roll_across_the_cut_leaves_it_plain(self):
+        talk = {"type": "footage", "source": "talk.wav", "start": 1.0, "end": 4.0}
+        inputs = self.talking((2.0, 2.3, " this"))
+        with mock.patch.object(produce.broll, "still_to_clip", lambda image, out, *a: _tone(out, 1.0)):
+            scenes = (self.scene(visual=talk, broll=[{"path": "shot.png", "when": "this", "duration": 5.0}]),
+                      self.scene("whip-left"))
+            for scene in scenes[:1]:
+                del scene["duration"]
+            self.assertEqual(self.refused(*scenes, inputs=inputs),
+                             "scene 2: B-roll plays across its cut, so it cannot open with whip-left")
+
+    def test_a_word_said_across_the_cut_leaves_it_plain(self):
+        inputs = self.talking((3.8, 4.4, " outstanding"))
+        def talk(start, end, style=None):
+            scene = self.scene(style, visual={"type": "footage", "source": "talk.wav", "start": start, "end": end})
+            del scene["duration"]
+            return scene
+        why = "scene 2: a word is said across its cut, so it cannot open with crossfade"
+        self.assertEqual(self.refused(talk(1.0, 4.0), self.scene("crossfade"), inputs=inputs), why)
+        self.assertEqual(self.refused(self.scene(), talk(4.1, 7.0, "crossfade"), inputs=inputs), why)
+        self.assertEqual(self.over(self.ir(talk(1.0, 3.5), self.scene("crossfade"), inputs=inputs)), [("crossfade", 16)])
+
+    def test_a_title_over_an_overlay_leaves_its_cuts_plain(self):
+        overlay = TestBuildingTheProject._overlay(self)
+        title = self.scene("crossfade", visual={"type": "title", "text": "Hook"})
+        self.assertEqual(self.refused(self.scene(), title, overlay=overlay),
+                         "scene 2: a title or composition beside its cut is over the overlay, so it cannot open with "
+                         "crossfade")
+        ids = [t["id"] for t in self.ir(self.scene(), title, self.scene(), overlay=overlay)["tracks"]]
+        self.assertEqual(ids, ["V1", "Overlay", "Graphics"])
+
+    def test_the_video_can_have_simple_ones_only_or_none(self):
+        scenes = (self.scene(), self.scene("whip-left"), self.scene("crossfade"))
+        self.assertEqual([s for s, _ in self.over(self.ir(*scenes, transitions="all"))], ["whip-left", "crossfade"])
+        self.assertEqual([s for s, _ in self.over(self.ir(*scenes, transitions="simple"))], ["crossfade"])
+        self.assertEqual([t["id"] for t in self.ir(*scenes, transitions="none")["tracks"]], ["V1"])
+
+    def test_a_title_scene_is_under_the_transition_and_a_card_over_it(self):
+        ir = self.ir(self.scene(visual={"type": "title", "text": "Hook"}),
+                     self.scene("crossfade", cards=[{"kind": "product", "text": "Nomad"}]))
+        self.assertEqual([t["id"] for t in ir["tracks"]], ["V1", "Titles", "Transitions", "Graphics"])
+
+    def test_an_image_told_to_hold_still_does(self):
+        for moves, how in (({"moves": []}, {"zoom": False}), ({}, {})):
+            board = {"script": "s", "scenes": [self.scene(duration=2.0, **moves)]}
+            validate(board, "storyboard")
+            with self.subTest(moves), mock.patch.object(produce, "still_to_clip") as still:
+                produce.build_ir(self.folder, board, BRIEF, self.inputs)
+                self.assertEqual(still.call_args.kwargs, how)
+
+    def test_the_build_says_what_it_drew(self):
+        board = {"script": "s", "scenes": [self.scene(moves=[{"move": "push"}]), self.scene("whip-left", moves=[]),
+                                           self.scene("crossfade")]}
+        with run_record.job(self.folder, "produce --build"):
+            out = TestBuildingTheProject._built(self, self.inputs, board)
+        self.assertIn("==> Making the transitions\n", out)
+        self.assertEqual(out.count("no graphics card"), 1)
+        report = json.loads((self.folder / produce.REPORT_FILE).read_text())
+        self.assertEqual(report["transitions"], [
+            {"scene": 2, "at": 2.0, "seconds": 0.333333, "style": "whip-left", "why": "no graphics card"},
+            {"scene": 3, "at": 4.0, "seconds": 0.533333, "style": "crossfade", "why": "no graphics card"}])
+        [checks] = [line for line in run_record.read(self.folder) if line["event"] == "checks"]
+        self.assertEqual(checks["transitions"], {"styled": 1, "simple": 1, "moves": 1, "fallbacks": 2})
+        ir = json.loads((self.folder / produce.IR_FILE).read_text())
+        self.assertTrue(all(Path(c["source"]).is_file() for c in ir["tracks"][1]["clips"]))
+
+    def test_a_shot_cut_the_eyes_found_reaches_the_transition(self):
+        clip = self.folder / "walk.mp4"
+        subprocess.run([_find_tool("ffmpeg"), "-v", "error", "-f", "lavfi", "-i", "testsrc2=size=320x180:rate=30:duration=4",
+                        "-pix_fmt", "yuv420p", str(clip)], check=True)
+        (self.folder / "eyes" / "walk").mkdir(parents=True)
+        (self.folder / "eyes" / "walk" / "study.json").write_text(json.dumps({"speech_seconds": 0.0, "cuts": [2.1]}))
+        inputs = dict(self.inputs, assets=self.inputs["assets"] + [
+            {"path": clip.as_posix(), "kind": "clip", "duration": 4.0, "size": "320x180", "eyes": "eyes/walk"}])
+        board = {"script": "s", "scenes": [self.scene(visual={"type": "asset", "path": "walk.mp4"}), self.scene("crossfade")]}
+        with mock.patch.object(produce.transition_clips, "render_generated", return_value=[]) as made:
+            TestBuildingTheProject._built(self, inputs, board)
+        self.assertEqual(made.call_args.args[3], {clip.as_posix(): [2.1]})
+
+    def test_a_storyboard_changed_in_the_app_still_builds(self):         # Review Focus 2
+        for name, document in (("inputs.json", self.inputs), ("brief.json", dict(BRIEF, aspect="16:9", fps=30)),
+                               ("storyboard.json", {"script": "s", "scenes": [
+                                   self.scene(), self.scene("whip-left"), self.scene("crossfade", 0.5), self.scene("vhs")]})):
+            (self.folder / name).write_text(json.dumps(document))
+        for op in ({"op": "move", "from": 2, "to": 1}, {"op": "delete", "number": 3},
+                   {"op": "add", "after": 1, "scene": {"kind": "title", "text": "New"}}):
+            storyboard_edit.apply(self.folder, op)
+        board = json.loads((self.folder / "storyboard.json").read_text(encoding="utf-8"))
+        self.assertEqual([s.get("transition", {}).get("style") for s in board["scenes"]], ["whip-left", None, None, "vhs"])
+        self.assertEqual(self.over(self.ir(*board["scenes"])), [("vhs", 16)])
+
+
 class TestCuttingToTheBeat(unittest.TestCase):
     GRID = [round(0.1 + 0.5 * k, 6) for k in range(60)]     # 120 BPM from 0.1 s, every beat on a frame
 
@@ -1000,7 +1184,7 @@ class TestCuttingToTheBeat(unittest.TestCase):
     def test_each_cut_moves_to_the_nearest_beat(self):
         ir = self._build([{"visual": {"type": "title", "text": "One"}, "duration": 2.0, "reason": "r"},
                           {"visual": {"type": "title", "text": "Two"}, "duration": 1.3, "reason": "r"}], self.GRID)
-        titles = next(t for t in ir["tracks"] if t["id"] == "Graphics")["clips"]
+        titles = next(t for t in ir["tracks"] if t["id"] == "Titles")["clips"]
         # 2.0 s ends nearest the beat at 2.1 s; then 2.1 + 1.3 = 3.4 s, nearest the beat at 3.6 s.
         self.assertEqual([(c["timeline_start"], c["timeline_duration"]) for c in titles], [(0.0, 2.1), (2.1, 1.5)])
 
@@ -1008,7 +1192,7 @@ class TestCuttingToTheBeat(unittest.TestCase):
         # One second of voice needs 1.5 s; the nearer beat, at 1.4 s, would cut off its tail.
         grid = [round(0.2 + 0.6 * k, 6) for k in range(60)]
         ir = self._build([{"visual": {"type": "title", "text": "Meet it"}, "narration": "Meet it", "reason": "r"}], grid)
-        self.assertEqual(next(t for t in ir["tracks"] if t["id"] == "Graphics")["clips"][0]["timeline_duration"], 2.0)
+        self.assertEqual(next(t for t in ir["tracks"] if t["id"] == "Titles")["clips"][0]["timeline_duration"], 2.0)
 
     def test_the_beat_moves_only_the_part_after_a_ramp(self):
         clip = {"assets": [{"path": "C:/x/walk.mp4", "kind": "clip", "duration": 20.0, "size": "1920x1080"}]}
@@ -1505,6 +1689,18 @@ class TestLook(unittest.TestCase):
         self.assertIn(DIRECTION["thesis"], text)
         self.assertIn("14%", text)
         self.assertTrue((self.video / "look" / "sheet.jpg").exists())
+
+    def test_a_scene_is_shown_after_its_transition_which_is_named(self):
+        report = json.loads((self.video / produce.REPORT_FILE).read_text(encoding="utf-8"))
+        report["transitions"] = [{"scene": 3, "at": 2.73, "seconds": 0.8, "style": "ink", "why": None}]
+        (self.video / produce.REPORT_FILE).write_text(json.dumps(report), encoding="utf-8")
+        with mock.patch.object(produce.eyes, "frames_at", wraps=produce.eyes.frames_at) as taken:
+            _, request = produce.look_at(self.video)
+        times = taken.call_args.args[1]
+        self.assertIn(3.18, times)
+        self.assertEqual([t for t in times if 2.33 < t < 3.13], [])
+        self.assertIn("- scene 3, 2.73-9.00 s: WA0020.mp4 from 4.4 s; opens with ink, 0.8 s\n",
+                      request.read_text(encoding="utf-8"))
 
     def test_the_builds_own_picture_problems_reach_the_request(self):
         report = json.loads((self.video / produce.REPORT_FILE).read_text(encoding="utf-8"))

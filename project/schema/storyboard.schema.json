@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://frameflow.local/schema/storyboard.schema.json",
   "title": "FrameflowStoryboard",
-  "description": "The video scene by scene, in playing order. Each scene says what is seen, and optionally what a voice says and what text shows over it. Frameflow builds an editable project from it: picture on the main track, graphics on a Graphics track, the voice and the music on their own audio tracks.",
+  "description": "The video scene by scene, in playing order. Each scene says what is seen, and optionally what a voice says and what text shows over it. Frameflow builds an editable project from it: picture on the main track, titles on a Titles track, cards on a Graphics track, the voice and the music on their own audio tracks.",
   "type": "object",
   "required": ["script", "scenes"],
   "additionalProperties": false,
@@ -40,6 +40,10 @@
         "path": { "type": "string", "minLength": 1, "description": "One of the LUTs listed in the request: the creator's own, or one of OpenShot's by its file name." },
         "intensity": { "type": "number", "exclusiveMinimum": 0, "maximum": 1, "description": "Optional: how strongly it grades, 1 (the LUT as made) when absent." }
       }
+    },
+    "transitions": {
+      "enum": ["all", "simple", "none"],
+      "description": "Optional: which of the scenes' transitions the video uses. all (when absent); simple, only the ones that don't draw the eye, such as a crossfade or a dip; none, plain cuts."
     },
     "overlay": {
       "type": "object",
@@ -157,9 +161,18 @@
         },
         "moves": {
           "type": "array",
-          "minItems": 1,
           "items": { "$ref": "#/$defs/move" },
-          "description": "Optional, footage or a clip only (an image takes push and pull): camera moves on the scene's own picture, made as keyframes the creator can change in OpenShot. Times are seconds into the scene's own source, or on footage, words said in it, written as they are said there. One zoom at a time."
+          "description": "Optional, footage, a clip or an image only (an image takes push and pull): camera moves on the scene's own picture, an empty list to hold it still, made as keyframes the creator can change in OpenShot. Times are seconds into the scene's own source, or on footage, words said in it, written as they are said there. One zoom at a time."
+        },
+        "transition": {
+          "type": "object",
+          "required": ["style"],
+          "additionalProperties": false,
+          "description": "How the scene before is cut to this one; a plain cut when absent. It lies over the cut and moves nothing. The first scene has none.",
+          "properties": {
+            "style": { "type": "string", "minLength": 1, "description": "\"cut\" for a plain cut, or a transition by name." },
+            "seconds": { "type": "number", "minimum": 0.1, "maximum": 2, "description": "Optional: how long it takes, the style's own length when absent. At most a third of the shorter scene beside the cut." }
+          }
         },
         "reason": { "type": "string", "minLength": 1, "description": "Why this scene is here, for the creator." }
       }
@@ -244,7 +257,7 @@
       "type": "object",
       "required": ["type", "path"],
       "additionalProperties": false,
-      "description": "One of the creator's images or video clips. An image fills the frame with a slow push in; a clip plays from `start`.",
+      "description": "One of the creator's images or video clips. An image fills the frame, with a slow push in when the scene has no `moves`; a clip plays from `start`.",
       "properties": {
         "type": { "const": "asset" },
         "path": { "type": "string", "minLength": 1, "description": "As listed in the request." },
@@ -275,7 +288,7 @@
       "type": "object",
       "required": ["type", "kind", "prompt"],
       "additionalProperties": false,
-      "description": "A picture or a short clip made from a description, when nothing the creator provided shows it. A picture fills the frame with a slow push in; a clip plays from its start. With a paid generator it costs money: the build shows what, and stops above the video's cap.",
+      "description": "A picture or a short clip made from a description, when nothing the creator provided shows it. A picture fills the frame, with a slow push in when the scene has no `moves`; a clip plays from its start. With a paid generator it costs money: the build shows what, and stops above the video's cap.",
       "properties": {
         "type": { "const": "generated" },
         "kind": { "enum": ["picture", "clip"] },
