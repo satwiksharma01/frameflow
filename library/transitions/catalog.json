@@ -394,17 +394,6 @@
       ],
       "description": "Goes soft with discs of light, and comes back in the next scene"
     },
-    "overexposure": {
-      "shader": "Overexposure",
-      "group": "light",
-      "seconds": 0.6,
-      "fallback": "fadewhite",
-      "sound": "none",
-      "tags": [
-        "cinematic"
-      ],
-      "description": "The picture burns bright as it dissolves"
-    },
     "film-strip": {
       "shader": "FilmStrip",
       "group": "texture",
@@ -473,18 +462,6 @@
         "tech"
       ],
       "description": "A worn tape loses its tracking between the scenes"
-    },
-    "glitch": {
-      "shader": "GlitchMemories",
-      "group": "texture",
-      "seconds": 0.4,
-      "fallback": "fadefast",
-      "sound": "texture",
-      "tags": [
-        "tech",
-        "energetic"
-      ],
-      "description": "The colours split apart for a moment as the scenes change"
     },
     "reeded-glass": {
       "shader": "ReededGlass",
