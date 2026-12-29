@@ -80,8 +80,7 @@ def add(ir: dict, runs: list[dict], folder: Path, at: float | None = None, style
     project = ir["project"]
     fps, width, height = project["fps"], project["width"], project["height"]
     setting = styles.resolve(style, styles.video_slug(folder), hyperframes.brand_set())["words"]
-    # What fits on one line at the style's size: for frameflow, measured in Arial Black capitals.
-    found = lines(runs, fps, setting["lines"]["portrait" if width <= height else "landscape"]["chars"])
+    found = lines(runs, fps, draw.words_fit(setting, width, height)[1])
     if not found:
         return 0
     try:

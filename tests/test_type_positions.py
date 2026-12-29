@@ -1,8 +1,8 @@
-"""The position check: every card PicTex draws sits where today's HTML puts it.
+"""The position check: every card PicTex draws sits where it should.
 
-The expected boxes are written from `hyperframes.card_html`'s CSS at 7957bdf, so no browser is needed:
-the anchor edges (6% in from the sides, the top 12% down a reel and 4% otherwise, the bottom 11% up,
-side cards 39% or 26% up), the height of one line of text in its padding, and the width of the
+The expected boxes are written from `hyperframes.card_html`'s CSS at 7957bdf, so no browser is needed: the anchor
+edges (6% in from the sides, the top 4% down and the bottom 11% up; on a reel 15% and 37%, clear of what the apps
+cover; side cards above the captions, 49% up a reel, 33% a square and 26% otherwise), the height of one line of text in its padding, and the width of the
 text's advance (Arimo has Arial's measurements) in its padding.
 """
 import unittest
@@ -32,11 +32,11 @@ def expected(text, layout, place, size, w, h, subtitle=None):
     """The box card_html gives, as the measurements its CSS fixes."""
     unit = min(w, h) / 1080
     portrait = h > w
-    side_in, top, bottom = round(w * 0.06), round(h * (0.12 if portrait else 0.04)), round(h * 0.11)
+    side_in, top, bottom = round(w * 0.06), round(h * (0.15 if portrait else 0.04)), round(h * (0.37 if portrait else 0.11))
     if layout == "title":
         box = {"centre_x": w / 2, "centre_y": h / 2}
     elif layout in ("lower_third", "product"):
-        box = {"left": side_in, "bottom": h - round(h * (0.39 if portrait else 0.26))}
+        box = {"left": side_in, "bottom": h - round(h * (0.49 if portrait else 0.33 if h == w else 0.26))}
     else:
         box = {
             "low": {"centre_x": w / 2, "bottom": h - bottom},
@@ -48,8 +48,8 @@ def expected(text, layout, place, size, w, h, subtitle=None):
             "bottom_right": {"right": w - side_in, "bottom": h - bottom},
         }[place]
     if size == "small":
-        unit /= 2
-    px = round((96 if layout == "title" else 60) * unit)
+        unit *= 0.7
+    px = round({"title": 96, "lower": 72 if h >= w else 60}.get(layout, 60) * unit)
     box["height"] = 1.2 * px + 2 * round(26 * unit)
     width = advance(text, px, 700)
     if subtitle:
@@ -107,7 +107,7 @@ class PositionTest(unittest.TestCase):
                     self.check("product", self.style["card"], "product", "product", size, w, h)
 
     def test_words_sit_where_captions_page_put_them(self):
-        """captions.page put the line's middle 68% down a reel and 84% otherwise, or `at` down the frame."""
+        """The line's middle is 84% down the frame, or `at`; on a reel its bottom is 63% down."""
         from itertools import islice
 
         import numpy as np
@@ -119,10 +119,12 @@ class PositionTest(unittest.TestCase):
             for at in (None, 0.6):
                 with self.subTest(aspect=aspect, at=at):
                     frame = next(islice(draw._words_frames([line], self.style["words"], w, h, 30, at), 10, None))
-                    # the letters and their outline: the shadow under them is at most 0.55 opaque
-                    ys, xs = np.nonzero(frame[..., 3] > 0.55 * 255)
+                    # the letters and their outline: the shadow and the shade under them are less opaque
+                    ys, xs = np.nonzero(frame[..., 3] > 0.9 * 255)
                     off_x = abs((xs.min() + xs.max() + 1) / 2 - w / 2)
-                    off_y = abs((ys.min() + ys.max() + 1) / 2 - round(h * (at or (0.68 if h > w else 0.84))))
+                    line_high = 1.2 * 84 * min(w, h) / 1080
+                    middle = h * (at or 0.84) if at or h <= w else h * 0.63 - line_high / 2
+                    off_y = abs((ys.min() + ys.max() + 1) / 2 - round(middle))
                     self.worst["words_x"] = max(self.worst.get("words_x", 0), off_x)
                     self.worst["words_y"] = max(self.worst.get("words_y", 0), off_y)
                     self.assertLessEqual(off_x, TOLERANCE)

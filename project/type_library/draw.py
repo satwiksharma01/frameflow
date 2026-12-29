@@ -1,6 +1,7 @@
 """Titles, scene captions, side cards and word captions drawn with PicTex into transparent ProRes 4444 .mov files.
 
-The layout is today's `hyperframes.card_html` (at 7957bdf). A card is drawn once at rest, and each
+The layout is `hyperframes.card_html`'s (at 7957bdf), with the places, least sizes, line breaks and shade of
+docs/superpowers/specs/2026-12-29-readable-captions-design.md. A card is drawn once at rest, and each
 frame of its entrance and exit moves, scales and fades that one image with skia. Type-on is the
 exception: it is drawn again for each step. Word captions are laid out as `captions.page` laid them
 out, and drawn again whenever the word being said or a popping word's size changes.
@@ -14,6 +15,7 @@ import unicodedata
 import warnings
 from pathlib import Path
 
+import cv2
 import numpy as np
 import pictex
 import skia
@@ -26,6 +28,12 @@ from . import TypeLibraryError, faces
 
 TYPE_DIR = Path("graphics") / "type"
 _HIDDEN = "#00000000"
+SMALL = 0.7             # a small card or caption, against a regular one
+SHADE = 0.6             # how dark the soft shade behind letters with no plate is at its middle
+# The least size of a style's text, in 1080ths of the frame's short side, so it reads on a phone.
+CAPTION_LEAST, CAPTION_LEAST_WIDE = 72, 56      # a scene's caption on a reel or a square, and on a wide frame
+WORDS_LEAST = {"portrait": 84, "landscape": 64}
+_widths: dict[tuple[str, str], int] = {}        # each line measured, by its text and its look: type-on asks every step
 
 
 def contrast(colour: str) -> str:
@@ -105,9 +113,74 @@ def _logo(path: Path, most_high: int, most_wide: int, scratch: Path) -> pictex.I
     return pictex.Image(str(path)).resize(min(1, most_high / found.height(), most_wide / found.width()))
 
 
+def _size(setting: dict, width: int, height: int) -> int:
+    """A scene caption's size, no smaller than reads on a phone."""
+    return max(setting["size"], CAPTION_LEAST if height >= width else CAPTION_LEAST_WIDE)
+
+
+def words_fit(setting: dict, width: int, height: int) -> tuple[int, int]:
+    """The size of a style's word captions, no smaller than reads on a phone, and how many characters then fit on
+    a line: fewer, by as much as it was made bigger."""
+    way = "portrait" if height > width else "landscape"
+    drawn = setting["lines"][way]["size"]
+    size = max(drawn, WORDS_LEAST[way])
+    return size, setting["lines"]["portrait" if width <= height else "landscape"]["chars"] * drawn // size
+
+
+def _even_lines(text: str, wide, most: float) -> str:
+    """The text broken into as few lines as fit in `most`, as `wide` measures them, and those as alike as they
+    come, so no word is left alone. A word wider than `most` has a line of its own."""
+    def fill(words, limit):
+        found = []
+        for word in words:
+            if found and wide(f"{found[-1]} {word}") <= limit:
+                found[-1] += f" {word}"
+            else:
+                found.append(word)
+        return found
+    out = []
+    for part in text.split("\n"):
+        words = part.split(" ")
+        best = fill(words, most)
+        low, high = 0, most
+        for _ in range(8 if len(best) > 1 else 0):      # the narrowest limit that needs no more lines
+            limit = (low + high) / 2
+            lines = fill(words, limit)
+            low, high, best = (low, limit, lines) if len(lines) == len(best) else (limit, high, best)
+        out += best
+    return "\n".join(out)
+
+
+def _shaded(layer: skia.Image, setting: dict, unit: float) -> skia.Image:
+    """The letters over a soft shade of their own shape, so ones with no plate read on any picture."""
+    width, height = layer.width(), layer.height()
+    alpha = np.empty((height, width), np.uint8)
+    layer.readPixels(skia.ImageInfo.MakeA8(width, height), alpha, width)
+    rows = np.flatnonzero(alpha.any(axis=1))
+    if setting["plate"]["shape"] != "none" or not len(rows):
+        return layer
+    grow, blur = 17 * unit, max(34 * unit, 1)
+    reach = round(grow + 3 * blur)      # past this the shade is nothing, so only these rows are drawn
+    top, bottom = max(0, int(rows[0]) - reach), min(height, int(rows[-1]) + 1 + reach)
+    grown = cv2.dilate(alpha[top:bottom], np.ones((2 * round(grow) + 1,) * 2, np.uint8))
+    # Blurred an eighth of the size, by OpenCV: skia took seconds a frame, and a blur this wide looks the same.
+    small = cv2.resize(grown, (max(1, width // 8), max(1, (bottom - top) // 8)), interpolation=cv2.INTER_AREA)
+    shade = np.full((bottom - top, width, 4), int(contrast(setting["colour"])[1:3], 16), np.uint8)   # black, or white
+    shade[..., 3] = cv2.resize(cv2.GaussianBlur(small, (0, 0), blur / 8), (width, bottom - top)) * SHADE
+    surface = skia.Surface(width, height)
+    canvas = surface.getCanvas()
+    canvas.clear(skia.ColorTRANSPARENT)
+    canvas.drawImage(skia.Image.fromarray(shade, colorType=skia.kRGBA_8888_ColorType), 0, top)
+    canvas.drawImage(layer, 0, 0)
+    return surface.makeImageSnapshot()
+
+
 def _place(spot: str, width: int, height: int) -> tuple[dict, tuple]:
-    """Where one of the seven places puts a card or a line: its anchor's insets, and the shift onto the anchor."""
-    side_in, top, bottom = round(width * 0.06), round(height * (0.12 if height > width else 0.04)), round(height * 0.11)
+    """Where one of the seven places puts a card or a line: its anchor's insets, and the shift onto the anchor. On a
+    reel all of them are clear of the top 14% and the bottom 35%, which the apps cover."""
+    portrait = height > width
+    side_in = round(width * 0.06)
+    top, bottom = round(height * (0.15 if portrait else 0.04)), round(height * (0.37 if portrait else 0.11))
     return {
         "low": ({"left": "50%", "bottom": bottom}, ("-50%", 0)),
         "top": ({"left": "50%", "top": top}, ("-50%", 0)),
@@ -128,21 +201,33 @@ def _card(text, setting, layout, width, height, scratch, subtitle=None, price=No
     spot = place or setting.get("place") or "low"
     if layout == "title":
         at, shift = {"left": "50%", "top": "50%"}, ("-50%", "-50%")
-    elif side:      # just above the spoken captions' line, which word captions put 68% down a reel, 84% otherwise
-        at, shift = {"left": round(width * 0.06), "bottom": round(height * (0.39 if portrait else 0.26))}, (0, 0)
+    elif side:      # just above two lines of captions
+        at, shift = {"left": round(width * 0.06),
+                     "bottom": round(height * (0.49 if portrait else 0.33 if height == width else 0.26))}, (0, 0)
     else:
         at, shift = _place(spot, width, height)
     if size == "small":
-        unit /= 2
+        unit *= SMALL
     align = "left" if side or spot.endswith("_left") else "right" if spot.endswith("_right") else "center"
     face, plate = setting["face"], setting["plate"]
-    px = round(setting["size"] * unit)
+    px = round((_size(setting, width, height) if layout == "lower" else setting["size"]) * unit)
     pad_y, pad_x = (round(p * unit) for p in plate["padding"])
     most_wide = round(width * (0.45 if side and not portrait else 0.84))
     lines = []
     if layout == "title" and setting.get("logo"):
         lines.append(_logo(setting["logo"], round(240 * unit), most_wide - 2 * pad_x, scratch).margin_bottom(pad_y))
-    lines.append(_text(_case(text, setting), setting, face, px, unit, _case(shown, setting)).text_align(align))
+    look = json.dumps([setting, px], sort_keys=True, default=str)
+
+    def wide(line: str) -> int:
+        if (line, look) not in _widths:
+            _widths[line, look] = _render(pictex.Canvas(), _text(line, setting, face, px, unit),
+                                          crop_mode=pictex.CropMode.CONTENT_BOX).width
+        return _widths[line, look]
+    # Broken here, not by PicTex, whose own wrapping leaves out the space between letters.
+    room = most_wide - 2 * pad_x - (round(10 * unit) if layout == "lower_third" else 0)
+    text = _even_lines(_case(text, setting), wide, room)
+    shown = text[:len(_case(shown, setting))] if shown is not None else None
+    lines.append(_text(text, setting, face, px, unit, shown).text_align(align))
     if subtitle:
         lines.append(_text(_case(subtitle, setting), setting, {**face, "weight": 400},
                            round(setting["sub_size"] * unit), unit).text_align(align))
@@ -194,7 +279,8 @@ def _layer(text, setting, layout, width, height, **keywords) -> skia.Image:
     """The card at rest on a transparent frame (the title's screen is not on it)."""
     with tempfile.TemporaryDirectory() as scratch:     # for an SVG logo, drawn into a PNG for PicTex
         node = _card(text, setting, layout, width, height, Path(scratch), **keywords)
-        return _render(pictex.Canvas().size(width, height), node).skia_image
+        layer = _render(pictex.Canvas().size(width, height), node).skia_image
+    return _shaded(layer, setting, min(width, height) / 1080) if layout == "lower" else layer
 
 
 def _frame(layer, width, height, screen=None, dx=0.0, dy=0.0, scale=1.0, centre=(0, 0), alpha=1.0) -> np.ndarray:
@@ -239,7 +325,7 @@ def _frames(text, setting, layout, width, height, fps, duration, **keywords):
     layer = _layer(text, setting, layout, width, height, **keywords)
     ys, xs = np.nonzero(layer.toarray()[..., 3])
     centre = ((xs.min() + xs.max() + 1) / 2, (ys.min() + ys.max() + 1) / 2)
-    unit = min(width, height) / 1080 / (2 if keywords.get("size") == "small" else 1)
+    unit = min(width, height) / 1080 * (SMALL if keywords.get("size") == "small" else 1)
     entrance, leave = setting["entrance"], setting["exit"]
     steps = _steps(text)
     drawn = {len(steps): layer}     # type-on's layers, by the steps they show
@@ -299,7 +385,7 @@ def card_movie(text: str, setting: dict, layout: str, width: int, height: int, f
         files += faces.chain(_case(keywords["subtitle"], setting), faces.resolve_face({**face, "weight": 400}))
     if layout == "title" and setting.get("logo"):
         files.append(Path(setting["logo"]))
-    key = {"version": "type-1", "setting": setting, "text": text, "keywords": keywords, "layout": layout,
+    key = {"version": "type-2", "setting": setting, "text": text, "keywords": keywords, "layout": layout,
            "width": width, "height": height, "fps": fps, "duration": duration,
            "files": [faces.file_digest(f) if isinstance(f, Path) else f for f in files]}
     name = hashlib.sha256(json.dumps(key, sort_keys=True, default=str).encode()).hexdigest()[:16]
@@ -313,7 +399,7 @@ def _line(words, boxes, said, scales, setting, width, height, at) -> pictex.Elem
     """One line of words as captions.page laid it out: the first `said` shown and the last of them marked, each
     at its scale inside a slot of its full size, so a word pops as CSS's transform: scale does, moving no other."""
     unit = min(width, height) / 1080
-    px = round(setting["lines"]["portrait" if height > width else "landscape"]["size"] * unit)
+    px = round(words_fit(setting, width, height)[0] * unit)
     mark, accent = setting["word"]["mark"], setting["accent"]
     slots = []
     for i, (word, box) in enumerate(zip(words, boxes)):
@@ -336,8 +422,8 @@ def _line(words, boxes, said, scales, setting, width, height, at) -> pictex.Elem
     if get_base_level(" ".join(words)) == 1:
         slots.reverse()
     spot = "low" if at is not None else setting["place"]
-    if spot == "low":   # captions.page's line middle: 84% down, or 68% on a reel, above the app's buttons and text
-        middle = at if at is not None else 0.68 if height > width else 0.84
+    if spot == "low" and (at is not None or height <= width):   # the line's middle; on a reel, _place's low
+        middle = at if at is not None else 0.84
         anchor, shift = {"left": "50%", "top": round(height * middle)}, ("-50%", "-50%")
     else:
         anchor, shift = _place(spot, width, height)
@@ -358,20 +444,21 @@ def _boxes(words, setting, px, unit):
 def words_image(text: str, setting: dict, width: int, height: int, said: int) -> np.ndarray:
     """One RGBA frame of a line of words at rest, the first `said` + 1 shown and word number `said` marked."""
     unit = min(width, height) / 1080
-    px = round(setting["lines"]["portrait" if height > width else "landscape"]["size"] * unit)
+    px = round(words_fit(setting, width, height)[0] * unit)
     words = [_case(word, setting) for word in text.split()]
     said = min(said, len(words) - 1)    # past the last word, the last is the one marked
     node = _line(words, _boxes(words, setting, px, unit), said + 1, {}, setting, width, height, None)
-    return _render(pictex.Canvas().size(width, height), node).skia_image.toarray(colorType=skia.kRGBA_8888_ColorType)
+    layer = _shaded(_render(pictex.Canvas().size(width, height), node).skia_image, setting, unit)
+    return layer.toarray(colorType=skia.kRGBA_8888_ColorType)
 
 
 def _words_frames(found, setting, width, height, fps, at=None):
     """Every line back to back, a frame at a time: the words said so far, the last marked, each popping in.
     A frame showing what the one before it did is that same array, not drawn again."""
     unit = min(width, height) / 1080
-    px = round(setting["lines"]["portrait" if height > width else "landscape"]["size"] * unit)
+    px = round(words_fit(setting, width, height)[0] * unit)
     pop = setting["word"]["pop"]
-    last = layer = frame = None
+    last = layer = frame = moved = composed = None
     for n, line in enumerate(found):
         words = [_case(text, setting) for _, text in line["words"]]
         boxes = _boxes(words, setting, px, unit)
@@ -394,14 +481,16 @@ def _words_frames(found, setting, width, height, fps, at=None):
                     scales[i] = round(pop["from"] + (1 - pop["from"]) * (1 - (1 - k) ** 3), 2)
             if (n, said, scales) != last:
                 node = _line(words, boxes, said, scales, setting, width, height, at)
-                layer = _render(pictex.Canvas().size(width, height), node).skia_image
+                layer = _shaded(_render(pictex.Canvas().size(width, height), node).skia_image, setting, unit)
                 frame = layer.toarray(colorType=skia.kRGBA_8888_ColorType)
                 last = (n, said, scales)
             if entrance["kind"] == "none" and leave["kind"] == "none":
                 yield frame
             else:
-                yield _frame(layer, width, height, centre=centre,
-                             **_motion(entrance, leave, (f - line["start"]) / fps, seconds, unit)[1])
+                move = _motion(entrance, leave, (f - line["start"]) / fps, seconds, unit)[1]
+                if (last, move, centre) != moved:
+                    composed, moved = _frame(layer, width, height, centre=centre, **move), (last, move, centre)
+                yield composed
 
 
 def words_movie(found: list[dict], setting: dict, width: int, height: int, fps: float, folder: Path,
@@ -414,7 +503,7 @@ def words_movie(found: list[dict], setting: dict, width: int, height: int, fps: 
         total += line["end"] - line["start"]
     text = _case(" ".join(word for line in found for _, word in line["words"]), setting)
     files = faces.chain(text, faces.resolve_face(setting["face"]))
-    key = {"version": "words-2", "setting": setting, "found": found, "width": width, "height": height, "fps": fps,
+    key = {"version": "words-3", "setting": setting, "found": found, "width": width, "height": height, "fps": fps,
            "at": at, "files": [faces.file_digest(f) if isinstance(f, Path) else f for f in files]}
     name = hashlib.sha256(json.dumps(key, sort_keys=True, default=str).encode()).hexdigest()[:16]
     out = Path(folder) / TYPE_DIR / f"{name}.mov"

@@ -681,9 +681,63 @@ class DrawTest(unittest.TestCase):
                 image = self.draw.card_image(text, self.style["caption"], "lower", w, h, place=place, size=size)
                 left, top, right, bottom = box(image[..., 3])
                 self.assertTrue(0 < left and right < w and 0 < top and bottom < h, (left, top, right, bottom))
-                # width:max-content under max-width, as card_html: a card that wraps is as wide as it may be
-                self.assertAlmostEqual(right - left, round(w * 0.84), delta=1)
-                self.assertGreater(bottom - top, 2 * 1.2 * round(60 * (0.5 if size == "small" else 1)))
+                self.assertLessEqual(right - left, round(w * 0.84))
+                self.assertGreater(bottom - top, 2 * 1.2 * round(72 * (0.7 if size == "small" else 1)))
+
+    def test_lines_come_out_alike_and_no_word_is_left_alone(self):
+        broken = self.draw._even_lines("COME IN AND TRY ONE", len, 16)
+        self.assertEqual(broken, "COME IN AND\nTRY ONE")
+        self.assertEqual(self.draw._even_lines("Look closer.", len, 16), "Look closer.")
+        self.assertEqual(self.draw._even_lines("a\nline of its own", len, 40), "a\nline of its own")
+        self.assertEqual(self.draw._even_lines("Donaudampfschifffahrt is long", len, 10), "Donaudampfschifffahrt\nis long")
+
+    def test_widely_spaced_letters_stay_inside_the_frame(self):
+        from project.type_library import styles
+
+        setting = styles.resolve("quiet-luxury", None, {})["caption"]
+        for width, height in ((1080, 1080), (1080, 1920)):
+            image = self.draw.card_image("Some tools are worth holding.", setting, "lower", width, height)
+            left, _, right, _ = box(image[..., 3] > 0.9 * 255)
+            self.assertTrue(0.08 * width - 2 <= left and right <= 0.92 * width + 2, (left, right))
+
+    def test_every_style_is_big_enough_and_clear_of_what_the_apps_cover(self):
+        from project.type_library import styles
+
+        for name in styles.load(None):
+            style = styles.resolve(name, None, {})
+            low = self.draw.card_image("Make it move today", style["caption"], "lower", 540, 960, place="low")
+            top = self.draw.card_image("Make it move today", style["caption"], "lower", 540, 960, place="top")
+            said = self.draw.words_image("MEET THE EDITOR", style["words"], 540, 960, 2)
+            with self.subTest(name):
+                for image in (low, top, said):
+                    solid = image[..., 3] > 0.9 * 255       # the letters, or their plate, without the shade
+                    _, first, _, last = box(solid if solid.any() else image[..., 3])
+                    self.assertTrue(0.14 * 960 <= first and last <= 0.65 * 960, (first / 960, last / 960))
+                self.assertGreaterEqual(self.draw._size(style["caption"], 540, 960), 72)
+                self.assertGreaterEqual(self.draw.words_fit(style["words"], 540, 960)[0], 84)
+
+    def test_a_caption_with_no_plate_gets_a_soft_shade(self):
+        import numpy as np
+
+        from project.type_library import styles
+
+        def around(style, layout="caption"):
+            """How dark the picture is made just above the letters."""
+            image = self.draw.card_image("HHHH", styles.resolve(style, None, {})[layout], "lower", 1080, 1080,
+                                         place="centre")
+            top = box(image[..., 3] > 0.9 * 255)[1]
+            self.assertTrue((image[top - 14, 540, :3] < 40).all())
+            return image[top - 14, 540, 3] / 255
+        self.assertGreater(around("editorial"), 0.3)
+        plain = self.draw.card_image("HHHH", self.style["caption"], "lower", 1080, 1080, place="centre")
+        rows = np.nonzero(plain[..., 3].any(1))[0]
+        self.assertAlmostEqual(rows[-1] - rows[0] + 1, 1.2 * 72 + 2 * 26, delta=3)      # its plate, and nothing round it
+
+    def test_fewer_words_a_line_when_a_style_is_made_bigger(self):
+        from project.type_library import styles
+
+        self.assertEqual(self.draw.words_fit(self.style["words"], 1080, 1920), (84, 14))
+        self.assertEqual(self.draw.words_fit(styles.resolve("documentary", None, {})["words"], 1080, 1920), (84, 16))
 
     def test_a_pill_rounds_its_ends_and_a_bar_spans_the_frame(self):
         setting = self.style["caption"]
@@ -801,7 +855,7 @@ class WordsTest(unittest.TestCase):
         written.assert_not_called()
 
     def test_a_word_pops_from_seven_tenths(self):
-        first, rest = (box(self.frame([(0, "POP")], n)[..., 3]) for n in (0, 10))
+        first, rest = (box(self.frame([(0, "POP")], n)[..., 3] > 0.9 * 255) for n in (0, 10))
         self.assertAlmostEqual((first[2] - first[0]) / (rest[2] - rest[0]), 0.7, delta=0.7 * 0.04)
 
     def test_a_hindi_line_draws_in_devanagari(self):
@@ -815,10 +869,10 @@ class WordsTest(unittest.TestCase):
         self.setting["outline"] = self.setting["shadow"] = None
         with mock.patch("pictex.text.typeface_loader.TypefaceLoader.load_for_grapheme",
                         side_effect=AssertionError("PicTex searched the system's fonts")):
-            drawn = box(self.frame([(0, word)], 10)[..., 3])
+            drawn = box(self.frame([(0, word)], 10)[..., 3] > 0.75 * 255)      # less the shade round it
             alone = pictex.Canvas().render(pictex.Text(word).font_family(str(faces.face_file("Noto Sans Devanagari")))
                                            .font_size(72).font_weight(400))
-        alone = box(alone.to_numpy("RGBA")[..., 3])
+        alone = box(alone.to_numpy("RGBA")[..., 3] > 0.75 * 255)
         self.assertAlmostEqual(drawn[2] - drawn[0], alone[2] - alone[0], delta=2)
 
     def test_a_right_to_left_line_starts_at_the_right(self):

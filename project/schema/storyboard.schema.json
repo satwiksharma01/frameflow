@@ -87,7 +87,7 @@
         "properties": {
           "text": { "type": "string", "minLength": 1 },
           "place": { "enum": ["low", "top", "centre", "top_left", "top_right", "bottom_left", "bottom_right"], "description": "low when absent. In a 9:16 video nothing sits in the bottom-right quarter, where the platform's buttons are." },
-          "size": { "enum": ["regular", "small"], "description": "regular when absent; small is half its size." },
+          "size": { "enum": ["regular", "small"], "description": "regular when absent; small is 70% of it." },
           "scenes": {
             "type": "array",
             "minItems": 2,
@@ -104,7 +104,7 @@
       "description": "Optional: where every scene's own caption sits and how big it is, as a world sets its type: a label small in a corner, say. Not the spoken captions, cards or titles.",
       "properties": {
         "place": { "enum": ["low", "top", "centre", "top_left", "top_right", "bottom_left", "bottom_right"], "description": "low (centred low in the frame) when absent. In a 9:16 video nothing sits in the bottom-right quarter, where the platform's buttons are." },
-        "size": { "enum": ["regular", "small"], "description": "regular when absent; small is half its size." }
+        "size": { "enum": ["regular", "small"], "description": "regular when absent; small is 70% of it." }
       }
     },
     "spoken_captions": {
