@@ -10,10 +10,11 @@ edit keeps them.
 
 Faces come from OpenCV's frontal-face detector, which ships with OpenCV, on
 frames sampled four times a second. It misses a speaker who looks down or
-aside, so a face much smaller than theirs is someone behind them, not them:
-the window holds still until they are seen again. The window is kept inside the recording's
-picture, measured with FFmpeg's cropdetect, so black bars recorded into the
-file never come into view.
+aside, so a face much smaller than theirs, or far from where they usually
+are, is someone behind them: the window holds still until they are seen
+again. The window is kept inside the recording's picture, measured with
+FFmpeg's cropdetect, so black bars recorded into the file never come into
+view.
 """
 import statistics
 import subprocess
@@ -80,11 +81,11 @@ def face_centres(video: Path | str) -> list[tuple[float, float | None]]:
         [_find_tool("ffmpeg"), "-v", "error", "-i", str(video), "-vf",
          f"fps={SAMPLE_FPS},scale={ANALYSIS_WIDTH}:{height},format=gray", "-f", "rawvideo", "-"],
         stdout=subprocess.PIPE)
-    seen, size, n = [], ANALYSIS_WIDTH * height, 0
+    seen, size, n, scale = [], ANALYSIS_WIDTH * height, 0, info.width / ANALYSIS_WIDTH
     while len(chunk := process.stdout.read(size)) == size:
         frame = np.frombuffer(chunk, np.uint8).reshape(height, ANALYSIS_WIDTH)
         faces = detector.detectMultiScale(frame, 1.1, 5, minSize=(height // 10, height // 10))
-        seen.append((n / SAMPLE_FPS, [(float((x + w / 2) * info.width / ANALYSIS_WIDTH), float(w)) for x, _, w, _ in faces]))
+        seen.append((n / SAMPLE_FPS, [(float((x + w / 2) * scale), float(w * scale)) for x, _, w, _ in faces]))
         n += 1
     process.wait()
     return speaker(seen)

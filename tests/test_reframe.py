@@ -1,7 +1,12 @@
 """Keeping the speaker in a vertical crop: when the window moves, and how far."""
+import subprocess
+import tempfile
 import unittest
+from pathlib import Path
+from unittest import mock
 
 from project import reframe
+from project.media import _find_tool
 
 FRAME, SOURCE = (1080, 1920), (1280, 720)      # a 720p recording in a 9:16 frame
 WHOLE = (0, 1280)
@@ -73,6 +78,15 @@ class TestTheSpeakerInACrowd(unittest.TestCase):
     def test_a_speaker_alone_is_followed_however_far_they_walk(self):
         faces = [(n / 4, [(100 + 440 * (n // 8 % 2), 80)]) for n in range(240)]
         self.assertNotIn(None, [x for _, x in reframe.speaker(faces)])
+
+    def test_a_face_is_measured_in_the_recordings_own_pixels(self):
+        with tempfile.TemporaryDirectory() as tmp, mock.patch("cv2.CascadeClassifier") as detector, \
+                mock.patch.object(reframe, "speaker", side_effect=lambda faces: faces):
+            detector.return_value.detectMultiScale.return_value = [(100, 50, 40, 40)]     # in a frame 640 wide
+            video = Path(tmp) / "wide.mp4"
+            subprocess.run([_find_tool("ffmpeg"), "-v", "error", "-f", "lavfi", "-i", "color=s=1920x1080:r=4:d=0.5",
+                            str(video)], check=True)
+            self.assertEqual(reframe.face_centres(video)[0], (0.0, [(360.0, 120.0)]))
 
     def test_the_nearest_of_two_people_is_the_speaker(self):
         self.assertEqual(reframe.speaker([(0.0, [(100, 70), (400, 80)]), (0.25, [])]), [(0.0, 400), (0.25, None)])
