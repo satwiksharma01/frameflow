@@ -9,7 +9,9 @@ seconds of the recording, so the creator can change them in OpenShot and an
 edit keeps them.
 
 Faces come from OpenCV's frontal-face detector, which ships with OpenCV, on
-frames sampled four times a second. The window is kept inside the recording's
+frames sampled four times a second. It misses a speaker who looks down or
+aside, so a face much smaller than theirs is someone behind them, not them:
+the window holds still until they are seen again. The window is kept inside the recording's
 picture, measured with FFmpeg's cropdetect, so black bars recorded into the
 file never come into view.
 """
@@ -27,6 +29,9 @@ SMOOTH_SECONDS = 2.0    # detections are a median over this long, to ignore miss
 DEAD_ZONE = 0.25        # of the window's width the face may drift from its middle before it moves
 HOLD_SECONDS = 2.0      # the window holds still at least this long after a move
 MOVE_SECONDS = 0.6      # how long a move takes
+SPEAKER_SECONDS = 10.0  # the speaker's size is judged from the faces this long before and after,
+SPEAKER_SIZE = 0.8      # and a face under this much of it is someone else's,
+SPEAKER_REACH = 2.0     # as is one this many of its widths from their usual place, when others are in the picture
 
 
 def picture_area(video: Path | str) -> tuple[int, int]:
@@ -43,8 +48,28 @@ def picture_area(video: Path | str) -> tuple[int, int]:
     return x, x + w
 
 
+def speaker(faces: list[tuple[float, list[tuple[float, float]]]]) -> list[tuple[float, float | None]]:
+    """(seconds, the speaker's centre) from (seconds, every face's centre and width) at SAMPLE_FPS: the largest face,
+    or None where that is too small, or too far from where they usually are, to be the speaker's."""
+    nearest = [max(found, key=lambda f: f[1], default=None) for _, found in faces]
+    reach = round(SPEAKER_SECONDS * SAMPLE_FPS)
+    centres = []
+    for i, ((t, _), face) in enumerate(zip(faces, nearest)):
+        sizes = sorted(f[1] for f in nearest[max(0, i - reach):i + reach + 1] if f)
+        # Near the top of the sizes, not the very top, which may be a face that is not there.
+        theirs = face and face[1] >= SPEAKER_SIZE * sizes[int(0.9 * (len(sizes) - 1))]
+        centres.append((t, face[0] if theirs else None))
+    sized = list(centres)
+    for i, ((_, found), (t, x)) in enumerate(zip(faces, sized)):
+        if x is not None and len(found) > 1:
+            usual = statistics.median(c for _, c in sized[max(0, i - reach):i + reach + 1] if c is not None)
+            if abs(x - usual) > SPEAKER_REACH * nearest[i][1]:
+                centres[i] = (t, None)
+    return centres
+
+
 def face_centres(video: Path | str) -> list[tuple[float, float | None]]:
-    """(seconds, the face's centre in source pixels) at SAMPLE_FPS; None where no face is found."""
+    """(seconds, the speaker's centre in source pixels) at SAMPLE_FPS; None where they are not seen."""
     import cv2
     import numpy as np
 
@@ -55,18 +80,14 @@ def face_centres(video: Path | str) -> list[tuple[float, float | None]]:
         [_find_tool("ffmpeg"), "-v", "error", "-i", str(video), "-vf",
          f"fps={SAMPLE_FPS},scale={ANALYSIS_WIDTH}:{height},format=gray", "-f", "rawvideo", "-"],
         stdout=subprocess.PIPE)
-    centres, size, n = [], ANALYSIS_WIDTH * height, 0
+    seen, size, n = [], ANALYSIS_WIDTH * height, 0
     while len(chunk := process.stdout.read(size)) == size:
         frame = np.frombuffer(chunk, np.uint8).reshape(height, ANALYSIS_WIDTH)
         faces = detector.detectMultiScale(frame, 1.1, 5, minSize=(height // 10, height // 10))
-        x = None
-        if len(faces):
-            fx, _, fw, _ = max(faces, key=lambda f: f[2] * f[3])       # the nearest person
-            x = float((fx + fw / 2) * info.width / ANALYSIS_WIDTH)
-        centres.append((n / SAMPLE_FPS, x))
+        seen.append((n / SAMPLE_FPS, [(float((x + w / 2) * info.width / ANALYSIS_WIDTH), float(w)) for x, _, w, _ in faces]))
         n += 1
     process.wait()
-    return centres
+    return speaker(seen)
 
 
 def crop_keys(centres: list[tuple[float, float | None]], frame: tuple[int, int],

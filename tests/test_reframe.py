@@ -51,6 +51,33 @@ class TestCropKeys(unittest.TestCase):
         self.assertEqual(keys, [{"at": 0.0, "value": offset(700)}])
 
 
+class TestTheSpeakerInACrowd(unittest.TestCase):
+    """Faces as (centre, width). On Kennedy's Rice speech the detector misses him when he looks down, and finds people
+    behind him, whose faces are smaller."""
+
+    def test_a_face_in_the_crowd_is_not_taken_for_a_speaker_who_looks_down(self):
+        crowd = [(80, 57), (480, 60), (540, 54)]
+        faces = [(n / 4, crowd + ([(340, 80)] if n % 40 < 12 else [])) for n in range(240)]      # seen 3 s in 10
+        centres = reframe.speaker(faces)
+        self.assertEqual({x for _, x in centres}, {340, None})
+        self.assertEqual(len(reframe.crop_keys(centres, (1080, 1920), (640, 480), (0, 640))), 1)
+
+    def test_a_speaker_further_away_later_on_is_followed_there(self):
+        faces = [(n / 4, [(200, 100)] if n < 240 else [(400, 50)]) for n in range(480)]
+        self.assertEqual([x for t, x in reframe.speaker(faces) if t > 80], [400] * 159)
+
+    def test_a_face_as_large_but_far_from_where_the_speaker_is_is_someone_else(self):
+        faces = [(n / 4, [(570, 72), (90, 55)] + ([(340, 80)] if n % 10 < 6 else [])) for n in range(240)]
+        self.assertEqual({x for _, x in reframe.speaker(faces)}, {340, None})
+
+    def test_a_speaker_alone_is_followed_however_far_they_walk(self):
+        faces = [(n / 4, [(100 + 440 * (n // 8 % 2), 80)]) for n in range(240)]
+        self.assertNotIn(None, [x for _, x in reframe.speaker(faces)])
+
+    def test_the_nearest_of_two_people_is_the_speaker(self):
+        self.assertEqual(reframe.speaker([(0.0, [(100, 70), (400, 80)]), (0.25, [])]), [(0.0, 400), (0.25, None)])
+
+
 class TestPerClip(unittest.TestCase):
     KEYS = [{"at": 0.0, "value": 0.3}, {"at": 10.0, "value": 0.3}, {"at": 11.0, "value": -0.1}]
 
